@@ -1,50 +1,86 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+
+    // Adds the "active" class to the top-menu link of the current page
+    string? Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : null;
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - CoWorkingHub</title>
-    <script type="importmap"></script>
+    <title>@(ViewData["Title"] is string title ? $"{title} | CoWorkingHub" : "CoWorkingHub")</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/CoWorkingHub.styles.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">CoWorkingHub</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+<body class="d-flex flex-column min-vh-100">
+    <header class="site-header sticky-top">
+        <nav class="navbar navbar-expand-md">
+            <div class="container">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="navbar-brand logo">
+                    <span class="logo-mark">C</span>CoWorkingHub
+                </a>
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav main-nav me-auto ms-md-4">
+                        <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link @Active("Home", "Index")">Home</a></li>
+                        <li class="nav-item"><a asp-area="" asp-controller="Venues" asp-action="Index" class="nav-link @Active("Venues")">Venues</a></li>
+                        <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="About" class="nav-link @Active("Home", "About")">About</a></li>
+                        <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="Contact" class="nav-link @Active("Home", "Contact")">Contact</a></li>
                     </ul>
+
+                    <partial name="_HeaderActions" />
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main class="flex-grow-1">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer border-top bg-white pt-5">
         <div class="container">
-            &copy; 2026 - CoWorkingHub - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div class="row g-4 pb-4">
+                <div class="col-md-6">
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="logo d-inline-flex mb-2">
+                        <span class="logo-mark">C</span>CoWorkingHub
+                    </a>
+                    <p class="text-secondary small mb-0">The easy way to find and book coworking spaces.</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h4 class="footer-title">Pages</h4>
+                    <ul class="list-unstyled footer-links">
+                        <li><a asp-area="" asp-controller="Venues" asp-action="Index">Venues</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="About">About</a></li>
+                        <li><a asp-area="" asp-controller="Home" asp-action="Contact">Contact</a></li>
+                        <li><a asp-area="" asp-controller="VenueApplications" asp-action="Create">List Your Venue</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h4 class="footer-title">Contact</h4>
+                    <ul class="list-unstyled footer-links">
+                        <li>info@@coworkinghub.com</li>
+                        <li>İstanbul, Türkiye</li>
+                    </ul>
+                </div>
+            </div>
+            <p class="border-top py-3 mb-0 small text-secondary">© @DateTime.Now.Year CoWorkingHub. All rights reserved.</p>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/script.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

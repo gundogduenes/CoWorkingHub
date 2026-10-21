@@ -1,8 +1,298 @@
 ﻿@{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Home";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@* Hero: search card + headline *@
+<section class="glow-top py-5">
+    <div class="container py-lg-4">
+        <div class="row g-4 g-lg-5 align-items-center">
+
+            <div class="col-lg-5 order-2 order-lg-1">
+                <div class="card card-soft rounded-4 p-3 p-md-4">
+                    <span class="label-pill align-self-start mb-3"><span class="dot"></span>Live availability</span>
+                    <h2 class="h4 mb-1">Book the right space for you</h2>
+                    <p class="text-secondary small mb-4">Book a desk, meeting room or private office by the hour.</p>
+
+                    <form asp-controller="Venues" asp-action="Index" method="get">
+                        <div class="mb-3">
+                            <label for="city" class="form-label">City</label>
+                            <select id="city" name="city" class="form-select">
+                                <option value="">All cities</option>
+                                <option>İstanbul</option>
+                                <option>Ankara</option>
+                                <option>İzmir</option>
+                                <option>Bursa</option>
+                                <option>Antalya</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="date" class="form-label">Date</label>
+                            <input type="date" id="date" name="date" class="form-control" data-min-today>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label for="type" class="form-label">Space type</label>
+                                <select id="type" name="type" class="form-select">
+                                    <option value="">All</option>
+                                    <option value="Desk">Desk</option>
+                                    <option value="MeetingRoom">Meeting room</option>
+                                    <option value="PrivateOffice">Private office</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="capacity" class="form-label">People</label>
+                                <select id="capacity" name="capacity" class="form-select">
+                                    <option value="1">1 person</option>
+                                    <option value="2">2 - 4 people</option>
+                                    <option value="5">5 - 10 people</option>
+                                    <option value="10">10+ people</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100">Search Spaces</button>
+                    </form>
+
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mt-3 pt-3 border-top small text-secondary perks">
+                        <span>Hourly booking</span>
+                        <span>QR check-in</span>
+                        <span>Easy cancellation</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7 order-1 order-lg-2 d-flex flex-column gap-3">
+                <span class="label-pill label-pill-blue align-self-start">DESK • MEETING ROOM • PRIVATE OFFICE</span>
+                <h1 class="display-title">Easily find <span class="text-primary">the right place to work.</span></h1>
+                <p class="lead text-secondary">CoWorkingHub brings the coworking spaces in your city together in one place. Compare spaces, check open hours and book in just a few clicks.</p>
+
+                <div class="hero-image ratio ratio-16x9 rounded-4">
+                    <div>
+                        <div class="hero-stats">
+                            <div><strong>Hourly</strong><span>Booking</span></div>
+                            <div><strong>QR</strong><span>Check-in</span></div>
+                            <div><strong>Corporate</strong><span>Packages</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+@* Popular venues (once data is wired up, the 3 most-booked venues are rendered in a loop) *@
+<section class="py-5 bg-alt">
+    <div class="container py-lg-4">
+        <div class="section-head mb-4 mb-lg-5">
+            <span class="eyebrow">Featured</span>
+            <h2>Popular Venues</h2>
+            <p class="text-secondary mb-0">The most popular coworking spaces on the platform.</p>
+        </div>
+
+        <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <div class="col">
+                <article class="card venue-card h-100 border-0 rounded-4 overflow-hidden">
+                    <div id="venue1" class="carousel slide">
+                        <div class="carousel-indicators">
+                            <button type="button" data-bs-target="#venue1" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Photo 1"></button>
+                            <button type="button" data-bs-target="#venue1" data-bs-slide-to="1" aria-label="Photo 2"></button>
+                            <button type="button" data-bs-target="#venue1" data-bs-slide-to="2" aria-label="Photo 3"></button>
+                        </div>
+                        <div class="carousel-inner ratio ratio-16x10">
+                            <div class="carousel-item active"><img src="~/images/venues/moda-1.jpg" class="d-block w-100 h-100 object-fit-cover" alt="Moda Work Hub photo 1"></div>
+                            <div class="carousel-item"><img src="~/images/venues/moda-2.jpg" class="d-block w-100 h-100 object-fit-cover" alt="Moda Work Hub photo 2"></div>
+                            <div class="carousel-item"><img src="~/images/venues/moda-3.jpg" class="d-block w-100 h-100 object-fit-cover" alt="Moda Work Hub photo 3"></div>
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#venue1" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous photo</span></button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#venue1" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next photo</span></button>
+                        <span class="badge rounded-pill text-bg-light city-tag">İstanbul</span>
+                    </div>
+                    <div class="card-body">
+                        <span class="small text-secondary">Kadıköy, İstanbul</span>
+                        <h3 class="h5 mb-1">Moda Work Hub</h3>
+                        <p class="text-secondary small">A quiet, bright coworking office within walking distance of the seaside.</p>
+                        <p class="small text-secondary mb-0"><strong class="text-body">Opening hours:</strong> 08:00 - 22:00</p>
+                        <div class="venue-stats">
+                            <div><strong>40</strong><span>Desks</span></div>
+                            <div><strong>3</strong><span>Meeting rooms</span></div>
+                            <div><strong>4</strong><span>Private offices</span></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1"><span class="badge rounded-pill bg-soft">Wi-Fi</span><span class="badge rounded-pill bg-soft">Coffee</span><span class="badge rounded-pill bg-soft">Lockers</span></div>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 px-3 pb-3 pt-0">
+                        <a asp-controller="Venues" asp-action="Details" class="btn btn-outline-primary w-100">View Venue <span class="arrow">→</span></a>
+                    </div>
+                </article>
+            </div>
+
+            <div class="col">
+                <article class="card venue-card h-100 border-0 rounded-4 overflow-hidden">
+                    <div id="venue2" class="carousel slide">
+                        <div class="carousel-indicators">
+                            <button type="button" data-bs-target="#venue2" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Photo 1"></button>
+                            <button type="button" data-bs-target="#venue2" data-bs-slide-to="1" aria-label="Photo 2"></button>
+                            <button type="button" data-bs-target="#venue2" data-bs-slide-to="2" aria-label="Photo 3"></button>
+                        </div>
+                        <div class="carousel-inner ratio ratio-16x10">
+                            <div class="carousel-item active"><img src="~/images/venues/kavaklidere-1.jpg" class="d-block w-100 h-100 object-fit-cover" alt="Kavaklıdere Ofis photo 1"></div>
+                            <div class="carousel-item"><img src="~/images/venues/kavaklidere-2.jpg" class="d-block w-100 h-100 object-fit-cover" alt="Kavaklıdere Ofis photo 2"></div>
+                            <div class="carousel-item"><img src="~/images/venues/kavaklidere-3.jpg" class="d-block w-100 h-100 object-fit-cover" alt="Kavaklıdere Ofis photo 3"></div>
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#venue2" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous photo</span></button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#venue2" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next photo</span></button>
+                        <span class="badge rounded-pill text-bg-light city-tag">Ankara</span>
+                    </div>
+                    <div class="card-body">
+                        <span class="small text-secondary">Çankaya, Ankara</span>
+                        <h3 class="h5 mb-1">Kavaklıdere Ofis</h3>
+                        <p class="text-secondary small">A city-center workspace designed for teams and meetings.</p>
+                        <p class="small text-secondary mb-0"><strong class="text-body">Opening hours:</strong> 09:00 - 21:00</p>
+                        <div class="venue-stats">
+                            <div><strong>25</strong><span>Desks</span></div>
+                            <div><strong>5</strong><span>Meeting rooms</span></div>
+                            <div><strong>2</strong><span>Private offices</span></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1"><span class="badge rounded-pill bg-soft">Parking</span><span class="badge rounded-pill bg-soft">TV screen</span><span class="badge rounded-pill bg-soft">Air conditioning</span></div>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 px-3 pb-3 pt-0">
+                        <a asp-controller="Venues" asp-action="Details" class="btn btn-outline-primary w-100">View Venue <span class="arrow">→</span></a>
+                    </div>
+                </article>
+            </div>
+
+            <div class="col">
+                <article class="card venue-card h-100 border-0 rounded-4 overflow-hidden">
+                    <div class="position-relative">
+                        <div class="ratio ratio-16x10">
+                            <img src="~/images/venues/kordon-1.jpg" class="w-100 h-100 object-fit-cover" alt="Kordon Coworking photo 1">
+                        </div>
+                        <span class="badge rounded-pill text-bg-light city-tag">İzmir</span>
+                    </div>
+                    <div class="card-body">
+                        <span class="small text-secondary">Alsancak, İzmir</span>
+                        <h3 class="h5 mb-1">Kordon Coworking</h3>
+                        <p class="text-secondary small">A sea-view office ideal for solo workers and small teams.</p>
+                        <p class="small text-secondary mb-0"><strong class="text-body">Opening hours:</strong> 08:00 - 20:00</p>
+                        <div class="venue-stats">
+                            <div><strong>30</strong><span>Desks</span></div>
+                            <div><strong>2</strong><span>Meeting rooms</span></div>
+                            <div><strong>3</strong><span>Private offices</span></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-1"><span class="badge rounded-pill bg-soft">Wi-Fi</span><span class="badge rounded-pill bg-soft">Printer</span><span class="badge rounded-pill bg-soft">Kitchen</span></div>
+                    </div>
+                    <div class="card-footer bg-transparent border-0 px-3 pb-3 pt-0">
+                        <a asp-controller="Venues" asp-action="Details" class="btn btn-outline-primary w-100">View Venue <span class="arrow">→</span></a>
+                    </div>
+                </article>
+            </div>
+        </div>
+
+        <div class="text-center mt-4">
+            <a asp-controller="Venues" asp-action="Index" class="link-accent">See all venues →</a>
+        </div>
+    </div>
+</section>
+
+@* How it works *@
+<section class="py-5">
+    <div class="container py-lg-4">
+        <div class="row g-4 g-lg-5 align-items-center">
+            <div class="col-lg-6">
+                <div class="photo img-team ratio ratio-4x3 rounded-5"></div>
+            </div>
+
+            <div class="col-lg-6">
+                <span class="label-pill label-pill-blue">HOW IT WORKS</span>
+                <h2 class="section-title mt-2">Start working in three steps</h2>
+                <p class="text-secondary">Sign up, pick your space and check in with a QR code when you arrive.</p>
+
+                <ol class="list-unstyled d-grid gap-3 mb-0">
+                    <li class="d-flex gap-3 p-3 rounded-3 bg-alt">
+                        <span class="step-no">1</span>
+                        <div>
+                            <h3 class="h6 mb-1">Search</h3>
+                            <p class="text-secondary small mb-0">Find available spaces by city, date and space type.</p>
+                        </div>
+                    </li>
+                    <li class="d-flex gap-3 p-3 rounded-3 bg-alt">
+                        <span class="step-no">2</span>
+                        <div>
+                            <h3 class="h6 mb-1">Book</h3>
+                            <p class="text-secondary small mb-0">Choose the hours you want and pay with your saved card.</p>
+                        </div>
+                    </li>
+                    <li class="d-flex gap-3 p-3 rounded-3 bg-alt">
+                        <span class="step-no">3</span>
+                        <div>
+                            <h3 class="h6 mb-1">Check in with QR</h3>
+                            <p class="text-secondary small mb-0">Scan the QR code on the venue kiosk and start working.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</section>
+
+@* Companies and venue owners *@
+<section class="py-5 bg-alt">
+    <div class="container py-lg-4">
+        <div class="section-head text-center mx-auto mb-4 mb-lg-5">
+            <span class="eyebrow">Corporate</span>
+            <h2>For Companies and Venue Owners</h2>
+            <p class="text-secondary mb-0">Get a package for your team or list your venue on the platform.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <div class="photo img-corporate rounded-4 h-100 d-flex align-items-end p-3">
+                    <span class="text-white fs-5 fw-semibold position-relative">Corporate packages</span>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="row row-cols-1 row-cols-sm-2 g-3">
+                    <div class="col">
+                        <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+                            <h3 class="h6">Monthly packages</h3>
+                            <p class="text-secondary small mb-0">1-12 month packages with meeting room and private office hours.</p>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg></div>
+                            <h3 class="h6">Dedicated desks</h3>
+                            <p class="text-secondary small mb-0">Assign package desks to your employees so everyone has their own spot.</p>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line><line x1="6" y1="15" x2="10" y2="15"></line></svg></div>
+                            <h3 class="h6">Spending limits</h3>
+                            <p class="text-secondary small mb-0">Set a monthly spending limit for each employee.</p>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                            <div class="icon-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg></div>
+                            <h3 class="h6">Easy invites</h3>
+                            <p class="text-secondary small mb-0">Invite employees by email so they can easily join your company.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-navy text-white rounded-4 p-4 p-lg-5 mt-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+            <div>
+                <strong class="d-block fs-5">Own a venue?</strong>
+                <span class="text-white-50">Add your venue, manage your spaces and opening hours, and track bookings from one dashboard.</span>
+            </div>
+            <a asp-controller="VenueApplications" asp-action="Create" class="btn btn-primary flex-shrink-0">Apply as a Venue</a>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,6 @@
+﻿@* Right side of the top menu. For now only the guest buttons are shown.
+   The signed-in user menu (notifications, My Bookings, Log Out...) is added with Module 1 (user/auth). *@
+<div class="d-flex gap-2 py-2 py-md-0">
+    <a asp-area="" asp-controller="Account" asp-action="Login" class="btn btn-link text-body text-decoration-none fw-semibold">Log In</a>
+    <a asp-area="" asp-controller="Account" asp-action="Register" class="btn btn-dark">Sign Up</a>
+</div>
