@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.vs/
+.git/
+.gitignore
+.gitattributes
+*.user
+Dockerfile
+.dockerignore
+docker-compose.yml
+.env
