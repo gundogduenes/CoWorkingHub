@@ -1,0 +1,27 @@
+﻿using CoWorkingHub.Models.Enums;
+
+namespace CoWorkingHub.Models;
+
+public class VenueApplication
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public Guid ApplicantId { get; set; }
+    public User Applicant { get; set; } = default!;
+    public string Name { get; set; } = default!;
+    public string Description { get; set; } = default!;
+    public string Address { get; set; } = default!;
+    public string City { get; set; } = default!;
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public List<string> PhotoUrls { get; set; } = new();
+    public List<string> Amenities { get; set; } = new();
+    public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
+    public string? ReviewNote { get; set; }
+    public DateTime? SubmittedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public Guid? ReviewedById { get; set; }
+    public User? ReviewedBy { get; set; }
+    public Guid? VenueId { get; set; }
+    public Venue? Venue { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+}

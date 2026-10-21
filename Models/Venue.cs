@@ -1,0 +1,29 @@
+﻿using CoWorkingHub.Models.Enums;
+
+namespace CoWorkingHub.Models;
+
+public class Venue
+{
+    public Guid Id { get; set; } = Guid.CreateVersion7();
+    public string Name { get; set; } = default!;
+    public string Description { get; set; } = default!;
+    public string Address { get; set; } = default!;
+    public string City { get; set; } = default!;
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public List<string> PhotoUrls { get; set; } = new();
+    public List<string> Amenities { get; set; } = new();
+    public string TimeZoneId { get; set; } = "Europe/Istanbul";
+    public VenueStatus Status { get; set; } = VenueStatus.Active;
+    public string? SuspensionReason { get; set; }
+    public int FreeCancellationHours { get; set; } = 24;
+    public int LateCancellationRefundPercent { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<WorkingHour> WorkingHours { get; set; } = new List<WorkingHour>();
+    public ICollection<Zone> Zones { get; set; } = new List<Zone>();
+    public ICollection<Space> Spaces { get; set; } = new List<Space>();
+    public ICollection<VenueStaff> Staff { get; set; } = new List<VenueStaff>();
+    public ICollection<Package> Packages { get; set; } = new List<Package>();
+    public ICollection<KioskDevice> KioskDevices { get; set; } = new List<KioskDevice>();
+}
