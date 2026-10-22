@@ -193,12 +193,6 @@ h1, h2, h3, h4, h5, h6,
     color: var(--ch-accent);
 }
 
-.icon {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
-}
-
 .icon-btn {
     width: 40px;
     height: 40px;
@@ -427,9 +421,9 @@ h1, h2, h3, h4, h5, h6,
     margin-bottom: 16px;
 }
 
-.icon-box svg, .icon-box .icon {
-    width: 22px;
-    height: 22px;
+.icon-box .bi {
+    font-size: 22px;
+    line-height: 1;
 }
 
 .icon-box-lg {
@@ -460,9 +454,9 @@ h1, h2, h3, h4, h5, h6,
     place-items: center;
 }
 
-.social-btn svg {
-    width: 18px;
-    height: 18px;
+.social-btn .bi, .icon-btn .bi {
+    font-size: 18px;
+    line-height: 1;
 }
 
 /* ===== 5. Photos (background images) ===== */

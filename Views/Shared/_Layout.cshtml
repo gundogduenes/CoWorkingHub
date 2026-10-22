@@ -15,6 +15,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -45,6 +46,16 @@
     </header>
 
     <main class="flex-grow-1">
+        @* Post-action message: set TempData["Success"] / TempData["Error"] in the controller *@
+        @if (TempData["Success"] is string success)
+        {
+            <div class="container mt-4"><div class="alert alert-success d-flex align-items-center gap-2 mb-0"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div></div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="container mt-4"><div class="alert alert-danger d-flex align-items-center gap-2 mb-0"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@error</div></div>
+        }
+
         @RenderBody()
     </main>
 
@@ -77,6 +88,23 @@
             <p class="border-top py-3 mb-0 small text-secondary">© @DateTime.Now.Year CoWorkingHub. All rights reserved.</p>
         </div>
     </footer>
+
+    @* Shared confirmation dialog for actions such as delete or cancel (script.js, form[data-confirm]) *@
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 p-2">
+                <div class="modal-header border-0">
+                    <h3 class="modal-title fs-5" id="confirmTitle" data-confirm-title>Are you sure?</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-0 text-secondary" data-confirm-text></div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-dark" data-confirm-ok>Yes, continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

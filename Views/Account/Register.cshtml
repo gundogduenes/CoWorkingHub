@@ -1,0 +1,93 @@
+﻿@model RegisterViewModel
+@{
+    ViewData["Title"] = "Sign Up";
+}
+
+<section class="glow-top py-5">
+    <div class="container">
+        <div class="card auth-card card-soft border-0 rounded-5 overflow-hidden mx-auto">
+            <div class="row g-0">
+                <div class="col-lg-5 d-none d-lg-flex">
+                    <div class="auth-side d-flex flex-column gap-4 p-5 w-100">
+                        <span class="logo"><span class="logo-mark">C</span>CoWorkingHub</span>
+                        <div>
+                            <h2 class="h3">Easily find the right place to work.</h2>
+                            <p class="text-white-50 mb-0">Create a free account and book coworking spaces in your city by the hour.</p>
+                        </div>
+                        <ul class="check-list list-unstyled d-grid gap-3 mt-auto mb-0 small">
+                            <li>Desks, meeting rooms and private offices</li>
+                            <li>Pay only for the hours you use</li>
+                            <li>Free cancellation up to 24 hours before</li>
+                            <li>Fast QR check-in at the venue</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="col-lg-7 p-4 p-md-5">
+                    <h1 class="h2 mb-1">Create an account</h1>
+                    <p class="text-secondary mb-4">Already a member? <a asp-controller="Account" asp-action="Login" class="link-accent">Log in</a></p>
+
+                    <form asp-controller="Account" asp-action="Register" method="post">
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                        <div class="row g-3">
+                            <div class="col-sm-6">
+                                <label asp-for="FirstName" class="form-label">First name</label>
+                                <input asp-for="FirstName" class="form-control" autocomplete="given-name" placeholder="Ayşe">
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="LastName" class="form-label">Last name</label>
+                                <input asp-for="LastName" class="form-control" autocomplete="family-name" placeholder="Yılmaz">
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Email" class="form-label">Email</label>
+                                <input asp-for="Email" type="email" class="form-control" autocomplete="email" placeholder="example@@mail.com">
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <label asp-for="Phone" class="form-label">Phone <span class="text-secondary fw-normal">(optional)</span></label>
+                                <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" placeholder="05XX XXX XX XX">
+                                <span asp-validation-for="Phone" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-sm-6">
+                                <label asp-for="Password" class="form-label">Password</label>
+                                <input asp-for="Password" class="form-control" autocomplete="new-password">
+                                <div class="strength mt-2" data-strength-for="Password"><span></span><span></span><span></span><span></span></div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+                            <div class="col-sm-6">
+                                <label asp-for="ConfirmPassword" class="form-label">Confirm password</label>
+                                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password">
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <p class="form-text mt-0">At least 8 characters, one uppercase letter and one number.</p>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input asp-for="AcceptTerms" class="form-check-input">
+                                    <label asp-for="AcceptTerms" class="form-check-label small">I have read and accept the terms of use and privacy policy.</label>
+                                </div>
+                                <span asp-validation-for="AcceptTerms" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary btn-lg w-100">Sign Up</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

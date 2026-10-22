@@ -1,5 +1,5 @@
 ﻿// CoWorkingHub: small helpers used across the pages.
-// Menu, carousels and the FAQ accordion come from Bootstrap (bootstrap.bundle.js), so they need no code here.
+// Menu, dropdowns, carousels and the FAQ accordion come from Bootstrap (bootstrap.bundle.js), so they need no code here.
 // Rule: JS is only for polish and convenience; pages also work without JS.
 
 // Date fields: with data-min-today, past dates cannot be picked
@@ -62,3 +62,59 @@ if (contactForm) {
         document.getElementById("typeIndividual").checked = true;
     });
 }
+
+// Confirm dialog: a form with data-confirm="Message" asks in the Bootstrap modal (#confirmModal) before submitting
+const confirmModal = document.getElementById("confirmModal");
+
+if (confirmModal) {
+    const modal = bootstrap.Modal.getOrCreateInstance(confirmModal);
+    let pendingForm = null;
+
+    document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+            if (form.dataset.confirmed === "true") {
+                return;
+            }
+
+            event.preventDefault();
+            pendingForm = form;
+            confirmModal.querySelector("[data-confirm-title]").textContent = form.dataset.confirmTitle || "Are you sure?";
+            confirmModal.querySelector("[data-confirm-text]").textContent = form.dataset.confirm;
+            modal.show();
+        });
+    });
+
+    confirmModal.querySelector("[data-confirm-ok]").addEventListener("click", function () {
+        if (pendingForm) {
+            pendingForm.dataset.confirmed = "true";
+            pendingForm.requestSubmit();
+        }
+
+        modal.hide();
+    });
+
+    confirmModal.addEventListener("hidden.bs.modal", function () {
+        pendingForm = null;
+    });
+}
+
+// Password strength: 4 rules (length, uppercase letter, digit, symbol)
+document.querySelectorAll("[data-strength-for]").forEach(function (bar) {
+    const input = document.getElementById(bar.dataset.strengthFor);
+
+    if (!input) {
+        return;
+    }
+
+    input.addEventListener("input", function () {
+        const value = input.value;
+        let level = 0;
+
+        if (value.length >= 8) level++;
+        if (/[A-ZÇĞİÖŞÜ]/.test(value)) level++;
+        if (/[0-9]/.test(value)) level++;
+        if (/[^A-Za-z0-9]/.test(value)) level++;
+
+        bar.dataset.level = value === "" ? 0 : level;
+    });
+});

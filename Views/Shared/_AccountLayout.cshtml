@@ -1,0 +1,55 @@
+﻿@{
+    Layout = "_Layout";
+
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string? Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : null;
+
+    var fullName = User.Identity?.Name ?? "User";
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+}
+
+@* Shared skeleton for the My Account pages: menu on the left, page content on the right.
+   On small screens the menu becomes a horizontal scroll row above the content.
+   Usage: set Layout = "_AccountLayout"; at the top of the view. *@
+<div class="container py-4 py-lg-5">
+    <div class="row g-4">
+        <aside class="col-lg-3">
+            <div class="card border-0 rounded-4 shadow-sm p-3 side-nav">
+                <div class="d-flex align-items-center gap-3 p-2 mb-2 border-bottom pb-3">
+                    <span class="avatar avatar-lg">@initials</span>
+                    <div class="text-truncate">
+                        <strong class="d-block text-truncate">@fullName</strong>
+                        <span class="small text-secondary text-truncate d-block">@email</span>
+                    </div>
+                </div>
+                <nav class="nav nav-pills flex-lg-column flex-nowrap gap-1" aria-label="My account">
+                    @* Admin does not use the customer pages, so only Account Settings is shown to them. *@
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <a asp-area="" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar3" aria-hidden="true"></i>My Bookings</a>
+                        <a asp-area="" asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell" aria-hidden="true"></i>Notifications</a>
+                        <a asp-area="" asp-controller="PaymentMethods" asp-action="Index" class="nav-link @Active("PaymentMethods")"><i class="bi bi-credit-card" aria-hidden="true"></i>Saved Cards</a>
+                        <a asp-area="" asp-controller="Invitations" asp-action="Index" class="nav-link @Active("Invitations")"><i class="bi bi-envelope" aria-hidden="true"></i>My Invitations</a>
+                    }
+                    <a asp-area="" asp-controller="Account" asp-action="Profile" class="nav-link @Active("Account", "Profile")"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a>
+
+                    @if (!User.IsInRole("Admin"))
+                    {
+                        <span class="nav-label d-none d-lg-block">Own a venue?</span>
+                        <a asp-area="" asp-controller="VenueApplications" asp-action="Index" class="nav-link @Active("VenueApplications")"><i class="bi bi-shop" aria-hidden="true"></i>My Venue Applications</a>
+                    }
+                </nav>
+            </div>
+        </aside>
+
+        <div class="col-lg-9">
+            @RenderBody()
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

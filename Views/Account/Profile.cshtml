@@ -1,0 +1,99 @@
+﻿@model ProfileViewModel
+@{
+    ViewData["Title"] = "Account Settings";
+    Layout = "_AccountLayout";
+}
+
+@* Three separate forms: details, password, security. When the password changes or "log out of all devices" is used,
+   AuthVersion is incremented and refresh tokens are revoked (other sessions are signed out). *@
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">Account Settings</h1>
+    <p class="text-secondary mb-0">Manage your personal details, password and sessions.</p>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-1">Personal details</h2>
+        <p class="text-secondary small mb-4">These details are used on your bookings and invoices.</p>
+
+        <form asp-controller="Account" asp-action="Profile" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="FirstName" class="form-label">First name</label>
+                    <input asp-for="FirstName" class="form-control" autocomplete="given-name">
+                    <span asp-validation-for="FirstName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="LastName" class="form-label">Last name</label>
+                    <input asp-for="LastName" class="form-control" autocomplete="family-name">
+                    <span asp-validation-for="LastName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Email" class="form-label">Email</label>
+                    <input asp-for="Email" type="email" class="form-control" disabled>
+                    <div class="form-text">Your email address cannot be changed.</div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Phone" class="form-label">Phone <span class="text-secondary fw-normal">(optional)</span></label>
+                    <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" placeholder="05XX XXX XX XX">
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end mt-4">
+                <button type="submit" class="btn btn-dark">Save Details</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-1">Change password</h2>
+        <p class="text-secondary small mb-4">Changing your password signs you out on your other devices.</p>
+
+        @* A partial because it uses a separate model (ChangePasswordViewModel): field names and validation are generated correctly. *@
+        <partial name="_ChangePasswordForm" model="new ChangePasswordViewModel()" />
+    </div>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <h2 class="h5 mb-1">Security</h2>
+        <p class="text-secondary small mb-4">You are currently signed in on @Model.ActiveSessionCount device(s).</p>
+
+        <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
+            <div class="icon-box mb-0 flex-shrink-0"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></div>
+            <div class="flex-grow-1">
+                <strong class="d-block">Log out of all devices</strong>
+                <span class="small text-secondary">Use this if you lost your phone or noticed a suspicious login. You'll need to log in again everywhere, including this device.</span>
+            </div>
+            <form asp-controller="Account" asp-action="LogoutAll" method="post" class="flex-shrink-0"
+                  data-confirm-title="Log out of all devices" data-confirm="All your open sessions will be closed and you will need to log in again.">
+                <button type="submit" class="btn btn-dark d-inline-flex align-items-center gap-2"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Log out of all devices</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+@* The admin account cannot be deleted (it is created by the seed), so this card is not shown to Admin. *@
+@if (!User.IsInRole("Admin"))
+{
+    <div class="card border border-danger-subtle rounded-4">
+        <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
+            <div class="flex-grow-1">
+                <h2 class="h5 text-danger mb-1">Delete account</h2>
+                <span class="small text-secondary">Your account will be closed and your upcoming bookings cancelled. This cannot be undone.</span>
+            </div>
+            <form asp-controller="Account" asp-action="Delete" method="post" class="flex-shrink-0"
+                  data-confirm-title="Delete account" data-confirm="Your account will be permanently closed. Are you sure?">
+                <button type="submit" class="btn btn-danger">Delete my account</button>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
