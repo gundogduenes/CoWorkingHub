@@ -1,0 +1,13 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Subtitle"] = "Platform overview";
+
+    var firstName = (User.Identity?.Name ?? "Admin").Split(' ')[0];
+}
+
+@* Admin panel home page.*@
+
+<div class="bg-navy text-white rounded-4 px-4 py-3">
+    <h2 class="h5 mb-1">Hello, @firstName</h2>
+    <p class="small text-white-50 mb-0">Welcome to the admin panel.</p>
+</div>

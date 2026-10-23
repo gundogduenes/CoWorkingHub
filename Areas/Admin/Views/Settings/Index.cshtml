@@ -1,0 +1,52 @@
+﻿@model PlatformSettingsViewModel
+@{
+    ViewData["Title"] = "Commission Settings";
+    ViewData["Subtitle"] = "The platform's share of every payment";
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post" class="card border-0 rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-1">Commission rates</h2>
+                <p class="text-secondary small mb-4">Rates are percentages between 0 and 100.</p>
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label asp-for="BookingCommissionRate" class="form-label">Booking commission</label>
+                        <div class="input-group">
+                            <input asp-for="BookingCommissionRate" type="number" min="0" max="100" step="0.01" class="form-control">
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-text">Taken from hourly booking payments.</div>
+                        <span asp-validation-for="BookingCommissionRate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SubscriptionCommissionRate" class="form-label">Subscription commission</label>
+                        <div class="input-group">
+                            <input asp-for="SubscriptionCommissionRate" type="number" min="0" max="100" step="0.01" class="form-control">
+                            <span class="input-group-text">%</span>
+                        </div>
+                        <div class="form-text">Taken from corporate package sales.</div>
+                        <span asp-validation-for="SubscriptionCommissionRate" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning d-flex gap-2 small mt-4 mb-0">
+                    <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                    <span>New rates apply only to new payments. Existing bookings and subscriptions keep the rate they were created with.</span>
+                </div>
+
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="submit" class="btn btn-dark">Save Changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

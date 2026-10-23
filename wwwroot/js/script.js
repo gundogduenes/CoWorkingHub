@@ -13,7 +13,7 @@ document.querySelectorAll("input[type=date][data-min-today]").forEach(function (
     }
 });
 
-// Contact form: checks the fields, shows an error or success message (not sent to the server)
+// Contact form: checks the fields, shows an error or success message
 const contactForm = document.getElementById("contactForm");
 
 if (contactForm) {
@@ -63,7 +63,7 @@ if (contactForm) {
     });
 }
 
-// Confirm dialog: a form with data-confirm="Message" asks in the Bootstrap modal (#confirmModal) before submitting
+// Confirm dialog
 const confirmModal = document.getElementById("confirmModal");
 
 if (confirmModal) {
