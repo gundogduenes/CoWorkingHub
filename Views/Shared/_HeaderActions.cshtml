@@ -1,5 +1,4 @@
-﻿@* Right side of the top menu: log in/sign up for guests, notifications + user menu for signed-in users.
-   Name and roles are read from the cookie claims (AuthService). Customer links are not shown to Admin. *@
+﻿@* Right side of the top menu *@
 @if (User.Identity?.IsAuthenticated == true)
 {
     var fullName = User.Identity.Name ?? "User";
@@ -10,7 +9,6 @@
         {
             <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-light icon-btn" aria-label="Notifications">
                 <i class="bi bi-bell" aria-hidden="true"></i>
-                @* Unread notification count: <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-primary">3</span> *@
             </a>
         }
 
@@ -22,7 +20,7 @@
             <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2">
                 @if (User.IsInRole("Admin"))
                 {
-                    @* Admin can only view the site; customer actions are disabled for them. *@
+                    @* Admin can only view the site *@
                     <li><a class="dropdown-item" asp-area="Admin" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-shield-check" aria-hidden="true"></i>Admin Panel</a></li>
                     <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a></li>
                 }

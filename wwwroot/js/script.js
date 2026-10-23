@@ -1,6 +1,4 @@
-﻿// CoWorkingHub: small helpers used across the pages.
-// Menu, dropdowns, carousels and the FAQ accordion come from Bootstrap (bootstrap.bundle.js), so they need no code here.
-// Rule: JS is only for polish and convenience; pages also work without JS.
+﻿// Small helpers used across the pages. Pages also work without JS.
 
 // Date fields: with data-min-today, past dates cannot be picked
 document.querySelectorAll("input[type=date][data-min-today]").forEach(function (input) {
@@ -13,7 +11,7 @@ document.querySelectorAll("input[type=date][data-min-today]").forEach(function (
     }
 });
 
-// Contact form: checks the fields, shows an error or success message
+// Contact form check
 const contactForm = document.getElementById("contactForm");
 
 if (contactForm) {
@@ -98,7 +96,7 @@ if (confirmModal) {
     });
 }
 
-// Password strength: 4 rules (length, uppercase letter, digit, symbol)
+// Password strength (length, uppercase, digit, symbol)
 document.querySelectorAll("[data-strength-for]").forEach(function (bar) {
     const input = document.getElementById(bar.dataset.strengthFor);
 
@@ -116,5 +114,38 @@ document.querySelectorAll("[data-strength-for]").forEach(function (bar) {
         if (/[^A-Za-z0-9]/.test(value)) level++;
 
         bar.dataset.level = value === "" ? 0 : level;
+    });
+});
+
+// City -> district list (data-district-for, data-source)
+document.querySelectorAll("select[data-district-for]").forEach(function (districtSelect) {
+    const citySelect = document.getElementById(districtSelect.dataset.districtFor);
+    let districtsByCode = null;
+
+    if (!citySelect) {
+        return;
+    }
+
+    citySelect.addEventListener("change", async function () {
+        const code = citySelect.selectedOptions[0]?.dataset.code;
+
+        // Loaded once
+        if (code && !districtsByCode) {
+            const response = await fetch(districtSelect.dataset.source);
+            districtsByCode = await response.json();
+        }
+
+        // Another city may have been picked meanwhile
+        if (code !== citySelect.selectedOptions[0]?.dataset.code) {
+            return;
+        }
+
+        // Keep only the first "Choose a district" option
+        districtSelect.length = 1;
+        districtSelect.disabled = !code;
+
+        (districtsByCode?.[code] || []).forEach(function (name) {
+            districtSelect.add(new Option(name, name));
+        });
     });
 });

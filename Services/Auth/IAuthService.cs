@@ -10,13 +10,13 @@ public interface IAuthService
 
     Task<ServiceResult> LoginAsync(LoginViewModel model);
 
-    // If there is no session cookie, starts a new session using the refresh token cookie. Called by the middleware.
+    // Called by the middleware when the session cookie has expired.
     Task<bool> TryRefreshAsync();
 
-    // Does the cookie's AuthVersion match the database, and is the user not deleted? Checked on every request.
+    // Checked on every request.
     Task<bool> IsPrincipalValidAsync(ClaimsPrincipal principal);
 
-    // Rewrites the cookie for the same session when the name or roles change (does not issue a new refresh token).
+    // Rewrites the cookie after a name or role change.
     Task RefreshClaimsAsync(Guid userId);
 
     // Signs out of this device only.
@@ -25,6 +25,6 @@ public interface IAuthService
     // Increments AuthVersion and revokes all refresh tokens, so every device is signed out.
     Task LogoutAllAsync(Guid userId);
 
-    // When the password changes, other devices are signed out and this device continues with a new session.
+    // Signs out the other devices; this device continues with a new session.
     Task<ServiceResult> ChangePasswordAsync(Guid userId, ChangePasswordViewModel model);
 }

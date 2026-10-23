@@ -9,12 +9,12 @@ public class LoginViewModel
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 
-    // Password rules are not checked at sign-in; it only needs to be non-empty.
+    // No password rules at sign-in
     [Required(ErrorMessage = "Password is required.")]
     [DataType(DataType.Password)]
     [Display(Name = "Password")]
     public string Password { get; set; } = string.Empty;
 
-    // Page to return to after sign-in. The controller only redirects to local URLs.
+    // Only local URLs are used
     public string? ReturnUrl { get; set; }
 }

@@ -1,0 +1,13 @@
+﻿@model ApplicationStatus
+@{
+    // Status names and colors
+    var (text, css) = Model switch
+    {
+        ApplicationStatus.Pending => ("Under review", "bg-warning-subtle text-warning-emphasis"),
+        ApplicationStatus.RevisionRequested => ("Changes requested", "bg-primary-subtle text-primary-emphasis"),
+        ApplicationStatus.Approved => ("Approved", "bg-success-subtle text-success-emphasis"),
+        ApplicationStatus.Rejected => ("Rejected", "bg-danger-subtle text-danger-emphasis"),
+        _ => ("Draft", "bg-secondary-subtle text-secondary-emphasis")
+    };
+}
+<span class="badge rounded-pill @css">@text</span>

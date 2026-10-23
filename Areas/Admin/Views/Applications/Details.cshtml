@@ -1,0 +1,218 @@
+﻿@model ApplicationDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Subtitle"] = "Venue application";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/glightbox/glightbox.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/glightbox/glightbox.min.js"></script>
+    <script>
+        // Photo viewer (GLightbox)
+        GLightbox({ selector: ".glightbox" });
+    </script>
+}
+
+@section Actions {
+    <a asp-area="Admin" asp-controller="Applications" asp-action="Index" class="btn btn-light btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Back to list
+    </a>
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <p class="small text-secondary mb-2"><i class="bi bi-eye me-1" aria-hidden="true"></i>Preview of the venue page</p>
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            @if (Model.PhotoUrls.Count > 0)
+            {
+                @* Bootstrap carousel + GLightbox *@
+                <div id="venuePhotos" class="carousel slide">
+                    <div class="position-relative">
+                        <div class="carousel-inner">
+                            @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                            {
+                                <div class="carousel-item @(i == 0 ? "active" : "")">
+                                    <a href="@Model.PhotoUrls[i]" class="glightbox cover-photo d-block" data-gallery="venue-photos">
+                                        <img src="@Model.PhotoUrls[i]" alt="@Model.Name, photo @(i + 1)" class="w-100 h-100 object-fit-cover">
+                                    </a>
+                                </div>
+                            }
+                        </div>
+
+                        @if (Model.PhotoUrls.Count > 1)
+                        {
+                            <button class="carousel-control-prev" type="button" data-bs-target="#venuePhotos" data-bs-slide="prev">
+                                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Previous photo</span>
+                            </button>
+                            <button class="carousel-control-next" type="button" data-bs-target="#venuePhotos" data-bs-slide="next">
+                                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                <span class="visually-hidden">Next photo</span>
+                            </button>
+                        }
+                    </div>
+
+                    @if (Model.PhotoUrls.Count > 1)
+                    {
+                        <div class="carousel-indicators photo-thumbs">
+                            @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                            {
+                                <button type="button" data-bs-target="#venuePhotos" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")"
+                                        aria-current="@(i == 0 ? "true" : null)" aria-label="Photo @(i + 1)">
+                                    <img src="@Model.PhotoUrls[i]" alt="" class="w-100 h-100 object-fit-cover">
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="bg-alt text-secondary small text-center p-5">No photos.</div>
+            }
+
+            <div class="card-body p-4 p-md-5">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <div>
+                        <h2 class="h3 mb-1">@Model.Name</h2>
+                        <span class="small text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address, @Model.District / @Model.City</span>
+                    </div>
+                    <partial name="_ApplicationStatusBadge" model="Model.Status" />
+                </div>
+                <p class="text-pre-line text-secondary mt-3 mb-0">@Model.Description</p>
+                <hr class="my-4">
+                <h3 class="h6 mb-3">Workspaces</h3>
+                <div class="row g-2">
+                    @foreach (var (label, icon, count) in new[] { ("Shared desks", "bi-people", Model.SharedDeskCount), ("Private offices", "bi-door-closed", Model.PrivateOfficeCount), ("Meeting rooms", "bi-easel", Model.MeetingRoomCount) })
+                    {
+                        <div class="col-4">
+                            <div class="space-count bg-alt rounded-3 text-center p-3 h-100 @(count == 0 ? "opacity-50" : null)">
+                                <i class="bi @icon" aria-hidden="true"></i>
+                                <strong class="d-block h4 mb-0">@count</strong>
+                                <span class="small text-secondary">@label</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <hr class="my-4">
+
+                <h3 class="h6 mb-3">Amenities</h3>
+                @if (Model.Amenities.Count == 0)
+                {
+                    <p class="text-secondary small mb-0">No amenities chosen.</p>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var amenity in Model.Amenities)
+                        {
+                            <span class="badge rounded-pill bg-soft fw-medium px-3 py-2">@amenity</span>
+                        }
+                    </div>
+                }
+
+                <hr class="my-4">
+
+                <h3 class="h6 mb-3">Contact</h3>
+                <div class="row g-3 small">
+                    <div class="col-sm-6"><span class="info-label">Phone</span>@Model.Phone</div>
+                    <div class="col-sm-6"><span class="info-label">Email</span>@Model.Email</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <aside class="col-xl-4">
+        <div class="card border-0 rounded-4 shadow-sm mb-4">
+            <div class="card-body p-4">
+                <span class="info-label mb-2">Applicant</span>
+                <strong class="d-block">@Model.ApplicantName</strong>
+                <a href="mailto:@Model.ApplicantEmail" class="small d-block">@Model.ApplicantEmail</a>
+                @if (Model.ApplicantPhone is not null)
+                {
+                    <span class="small text-secondary d-block">@Model.ApplicantPhone</span>
+                }
+                <span class="small text-secondary d-block border-top pt-2 mt-3">Submitted on @Model.SubmittedAt?.ToString("dd.MM.yyyy")</span>
+            </div>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.PreviousReviewNote))
+        {
+            @* Note from the last revision request *@
+            <div class="card border-0 rounded-4 shadow-sm mb-4">
+                <button class="btn collapse-toggle collapsed d-flex align-items-center justify-content-between gap-2 w-100 p-4 text-start" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#previousNote" aria-expanded="false" aria-controls="previousNote">
+                    <span>
+                        <span class="info-label">Previous note</span>
+                        <span class="small text-secondary">Changes requested on @Model.PreviousReviewedAt?.ToString("dd.MM.yyyy")</span>
+                    </span>
+                    <i class="bi bi-chevron-down" aria-hidden="true"></i>
+                </button>
+                <div class="collapse" id="previousNote">
+                    <p class="small bg-alt rounded-3 p-3 mx-4 mb-4 text-pre-line">@Model.PreviousReviewNote</p>
+                </div>
+            </div>
+        }
+
+        @if (Model.CanReview)
+        {
+            <div class="bg-navy text-white rounded-4 p-4 mb-4">
+                <span class="eyebrow">Decision</span>
+                <h2 class="h5 mb-2">Approve the application</h2>
+                <form asp-area="Admin" asp-controller="Applications" asp-action="Approve" method="post"
+                      data-confirm-title="Approve application" data-confirm="@Model.Name will be created and @Model.ApplicantName will become its manager.">
+                    <input type="hidden" name="id" value="@Model.Id">
+                    <button type="submit" class="btn btn-primary w-100">Approve</button>
+                </form>
+            </div>
+
+            <form asp-area="Admin" asp-controller="Applications" asp-action="RequestRevision" method="post" class="card border-0 rounded-4 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h2 class="h6 mb-1">Request changes</h2>
+                    <p class="small text-secondary mb-3">The applicant sees your note, edits the application and submits it again.</p>
+                    <input type="hidden" name="Id" value="@Model.Id">
+                    <label for="revisionNote" class="form-label">Note to the applicant</label>
+                    <textarea id="revisionNote" name="Note" class="form-control mb-3" rows="4" maxlength="2000" required ></textarea>
+                    <button type="submit" class="btn btn-light w-100">Request Changes</button>
+                </div>
+            </form>
+
+            <form asp-area="Admin" asp-controller="Applications" asp-action="Reject" method="post" class="card border-0 rounded-4 shadow-sm"
+                  data-confirm-title="Reject application" data-confirm="The application will be rejected. This cannot be undone.">
+                <div class="card-body p-4">
+                    <h2 class="h6 mb-1">Reject</h2>
+                    <p class="small text-secondary mb-3">Final decision. Your note is shown to the applicant as the reason.</p>
+                    <input type="hidden" name="Id" value="@Model.Id">
+                    <label for="rejectNote" class="form-label">Reason</label>
+                    <textarea id="rejectNote" name="Note" class="form-control mb-3" rows="3" maxlength="2000" required></textarea>
+                    <button type="submit" class="btn btn-outline-danger w-100">Reject Application</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <span class="info-label mb-2">Decision</span>
+                    <div class="mb-2"><partial name="_ApplicationStatusBadge" model="Model.Status" /></div>
+                    @if (Model.ReviewedAt is not null)
+                    {
+                        <p class="small text-secondary mb-2">By @Model.ReviewedByName on @Model.ReviewedAt?.ToString("dd.MM.yyyy")</p>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(Model.ReviewNote))
+                    {
+                        <p class="small bg-alt rounded-3 p-3 mb-0">@Model.ReviewNote</p>
+                    }
+                    @if (Model.Status == ApplicationStatus.RevisionRequested)
+                    {
+                        <p class="small text-secondary mt-2 mb-0">Waiting for the applicant to update and resubmit.</p>
+                    }
+                </div>
+            </div>
+        }
+    </aside>
+</div>

@@ -54,7 +54,7 @@ public class AuthService(
 
         if (user is null)
         {
-            // A hash is computed even when the user does not exist, so response time does not reveal whether the email is registered.
+            // Hash anyway, so the response time does not reveal registered emails.
             passwordHasher.HashPassword(new User(), model.Password);
             return ServiceResult.Fail(InvalidLoginMessage);
         }
@@ -65,7 +65,7 @@ public class AuthService(
             return ServiceResult.Fail(InvalidLoginMessage);
         }
 
-        // If the hash was created with older algorithm settings, it is rehashed with the current settings.
+        // Rehash if the hash uses older settings.
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
             user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
@@ -105,8 +105,7 @@ public class AuthService(
                     return false;
                 }
 
-                // An old token that has already been replaced came back: the token may have been stolen.
-                // The whole chain from that sign-in is revoked, and the real owner signs in again too.
+                // A replaced token came back: possible theft, so the whole chain is revoked.
                 await db.RefreshTokens
                     .Where(t => t.SessionId == token.SessionId && t.RevokedAt == null)
                     .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, (DateTime?)now));
@@ -125,7 +124,7 @@ public class AuthService(
             return false;
         }
 
-        // Conditionally mark the token as "used". If two requests arrive at the same time, only one wins.
+        // Only one of two parallel requests can claim the token.
         var claimed = await db.RefreshTokens
             .Where(t => t.Id == token.Id && t.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.RevokedAt, (DateTime?)now));
@@ -219,13 +218,12 @@ public class AuthService(
         user.AuthVersion++;
         await RevokeAllTokensAsync(user.Id, DateTime.UtcNow);
 
-        // The password, AuthVersion, revoked tokens and this device's new token are saved in a single SaveChanges call.
+        // Saved together in one SaveChanges
         await SignInAsync(user, Guid.CreateVersion7());
         return ServiceResult.Success();
     }
 
-    // Shared sign-in step: creates a refresh token, saves it to the database and sets both cookies.
-    // If replacing is set, this is a refresh: the old token is linked to the new one (same SessionId chain).
+    // Creates a refresh token and sets both cookies. replacing = refresh of an existing session.
     private async Task SignInAsync(User user, Guid sessionId, RefreshToken? replacing = null)
     {
         var rawToken = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
@@ -252,7 +250,7 @@ public class AuthService(
         Http.Response.Cookies.Append(AuthDefaults.RefreshCookieName, rawToken, new CookieOptions
         {
             HttpOnly = true,
-            // Secure on HTTPS; the Docker container runs on plain HTTP, so the cookie must work there too
+            // Docker runs on plain HTTP
             Secure = Http.Request.IsHttps,
             SameSite = SameSiteMode.Lax,
             IsEssential = true,
@@ -274,7 +272,7 @@ public class AuthService(
             AllowRefresh = false
         });
 
-        // SignInAsync only writes the cookie to the response; this lets the rest of this request see the user too.
+        // Lets the rest of this request see the user
         Http.User = principal;
     }
 
@@ -330,7 +328,7 @@ public class AuthService(
             .FirstOrDefaultAsync();
     }
 
-    // Revoked tokens are tracked and saved together with the calling method's SaveChanges.
+    // Saved by the caller's SaveChanges
     private async Task RevokeAllTokensAsync(Guid userId, DateTime now)
     {
         var activeTokens = await db.RefreshTokens
@@ -361,7 +359,7 @@ public class AuthService(
         });
     }
 
-    // The database stores the token's SHA-256 hash, not the token itself (64 hex characters).
+    // SHA-256 hash of the token (64 hex characters)
     private static string HashToken(string rawToken) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
 }

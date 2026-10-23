@@ -71,7 +71,7 @@
 
                             <div class="col-12">
                                 <div class="form-check">
-                                    <input asp-for="AcceptTerms" class="form-check-input">
+                                    <input asp-for="AcceptTerms" class="form-check-input" data-val="true" data-val-mustaccept="You must accept the terms of use to continue.">
                                     <label asp-for="AcceptTerms" class="form-check-label small">I have read and accept the terms of use and privacy policy.</label>
                                 </div>
                                 <span asp-validation-for="AcceptTerms" class="text-danger small"></span>
@@ -90,4 +90,11 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        // [Required] does not work for a checkbox, so it is also checked here
+        $.validator.addMethod("mustaccept", function (value, element) {
+            return element.checked;
+        });
+        $.validator.unobtrusive.adapters.addBool("mustaccept");
+    </script>
 }

@@ -1,0 +1,324 @@
+﻿@model VenueApplicationFormViewModel
+@inject CoWorkingHub.Services.Locations.ILocationService Locations
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? "List Your Venue" : "Edit Application";
+
+    // Places left for new photos
+    const int maxPhotos = CoWorkingHub.Services.VenueApplications.VenueApplicationService.MaxPhotos;
+    const int maxFileSizeMb = CoWorkingHub.Services.Files.PhotoStorage.MaxFileSizeMb;
+    var photosLeft = maxPhotos - Model.PhotoUrls.Count;
+
+    // The steps shown in the box on the right
+    var steps = new (string Title, string Text)[]
+    {
+        ("Venue details", "Name, location and description"),
+        ("Workspaces", "The spaces you offer"),
+        ("Contact & amenities", "How to reach you, what you offer"),
+        ("Photos", "Show your space"),
+        ("Review", "Check everything and submit")
+    };
+
+    // Space types for the Workspaces step (counts only)
+    var spaceTypes = new (string Field, string Label, string Text, string Icon, int Count)[]
+    {
+        (nameof(Model.SharedDeskCount), "Shared desks", "Open desks people book by the hour", "bi-people", Model.SharedDeskCount),
+        (nameof(Model.PrivateOfficeCount), "Private offices", "Closed rooms for one person or team", "bi-door-closed", Model.PrivateOfficeCount),
+        (nameof(Model.MeetingRoomCount), "Meeting rooms", "Rooms for meetings and calls", "bi-easel", Model.MeetingRoomCount)
+    };
+}
+
+@* One form for create and edit, split into steps by venue-application.js *@
+
+<section class="glow-top py-5">
+    <div class="container">
+        <a asp-action="Index" class="link-accent small d-inline-flex align-items-center gap-1 mb-3"><i class="bi bi-arrow-left" aria-hidden="true"></i>My venue applications</a>
+        <div class="page-intro">
+            <span class="label-pill label-pill-accent"><span class="dot"></span>For venue owners</span>
+            <h1 class="display-title mb-3">@(isNew ? "List your venue on CoWorkingHub" : Model.Name)</h1>
+            <p class="text-secondary fs-5 mb-0">Fill in your application. After our team reviews it, your venue goes live and starts taking bookings.</p>
+        </div>
+    </div>
+</section>
+
+<section class="pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <div class="col-lg-8">
+                @if (Model.Status == ApplicationStatus.RevisionRequested && !string.IsNullOrWhiteSpace(Model.ReviewNote))
+                {
+                    <div class="alert alert-warning d-flex gap-2">
+                        <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                        <span><strong>The admin asked for changes:</strong> @Model.ReviewNote</span>
+                    </div>
+                }
+
+                <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data"
+                      id="applicationForm" class="card border-0 rounded-4 shadow-sm wizard-form" data-editing="@(isNew ? "false" : "true")">
+                    <div class="card-body p-4 p-md-5">
+                        @* Current step on small screens *@
+                        <div class="d-lg-none mb-4" data-wizard-progress hidden>
+                            <div class="d-flex justify-content-between small mb-2">
+                                <span class="fw-semibold" data-wizard-title></span>
+                                <span class="text-secondary" data-wizard-count></span>
+                            </div>
+                            <div class="progress wizard-progress" role="progressbar" aria-label="Application progress">
+                                <div class="progress-bar" data-wizard-bar></div>
+                            </div>
+                        </div>
+
+                        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                        @* Step 1 *@
+                        <fieldset class="wizard-step" data-title="Venue details">
+                            <h2 class="h5 mb-1">Venue details</h2>
+                            <p class="text-secondary small mb-4">Tell us where your venue is and what it is like.</p>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label asp-for="Name" class="form-label">Venue name</label>
+                                    <input asp-for="Name" class="form-control" placeholder="e.g. Moda Work Hub">
+                                    <span asp-validation-for="Name" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="City" class="form-label">City</label>
+                                    <select asp-for="City" class="form-select">
+                                        <option value="">Choose a city</option>
+                                        @foreach (var city in Locations.GetCities())
+                                        {
+                                            <option value="@city.Name" data-code="@city.Code">@city.Name</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="City" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    @{ var districts = Locations.GetDistricts(Model.City); }
+                                    <label asp-for="District" class="form-label">District</label>
+                                    <select asp-for="District" class="form-select" disabled="@(districts.Count == 0)"
+                                            data-district-for="City" data-source="@Url.Content("~/lib/turkey-neighbourhoods/districtsByCityCode.json")">
+                                        <option value="">Choose a district</option>
+                                        @foreach (var district in districts)
+                                        {
+                                            <option value="@district">@district</option>
+                                        }
+                                    </select>
+                                    <span asp-validation-for="District" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Address" class="form-label">Address</label>
+                                    <input asp-for="Address" class="form-control" placeholder="Neighbourhood, street, building number">
+                                    <span asp-validation-for="Address" class="text-danger small"></span>
+                                </div>
+                                <div class="col-12">
+                                    <label asp-for="Description" class="form-label">Description</label>
+                                    <textarea asp-for="Description" class="form-control" rows="5" placeholder="The atmosphere, the floors, the spaces you offer..."></textarea>
+                                    <div class="form-text">Shown on your venue page. At least 30 characters.</div>
+                                    <span asp-validation-for="Description" class="text-danger small"></span>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        @* Step 2 *@
+                        <fieldset class="wizard-step" data-title="Workspaces" data-space-step>
+                            <h2 class="h5 mb-1">Workspaces</h2>
+                            <p class="text-secondary small mb-4">Choose the types of space your venue has and how many of each. After approval you set up the floors, spaces and prices in your venue panel.</p>
+                            <div class="d-grid gap-3">
+                                @foreach (var space in spaceTypes)
+                                {
+                                    <div class="card space-type" data-space-label="@space.Label">
+                                        <div class="card-body d-flex flex-wrap align-items-center gap-3">
+                                            <label class="d-flex align-items-center gap-3 flex-grow-1" for="has-@space.Field">
+                                                <input class="form-check-input flex-shrink-0 m-0" type="checkbox" id="has-@space.Field" data-space-toggle checked="@(space.Count > 0)">
+                                                <span class="icon-box flex-shrink-0 mb-0"><i class="bi @space.Icon" aria-hidden="true"></i></span>
+                                                <span>
+                                                    <strong class="d-block">@space.Label</strong>
+                                                    <span class="small text-secondary">@space.Text</span>
+                                                </span>
+                                            </label>
+                                            <div data-space-count>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <label for="@space.Field" class="small text-secondary text-nowrap">How many?</label>
+                                                    @Html.TextBox(space.Field, null, new { type = "number", min = 0, max = 1000, @class = "form-control space-count-input" })
+                                                </div>
+                                                @Html.ValidationMessage(space.Field, new { @class = "text-danger small" })
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <p class="text-danger small mt-3 mb-0" data-space-error hidden>Choose at least one type of space.</p>
+                        </fieldset>
+
+                        @* Step 3 *@
+                        <fieldset class="wizard-step" data-title="Contact & amenities">
+                            <h2 class="h5 mb-1">Contact & amenities</h2>
+                            <p class="text-secondary small mb-4">How customers can reach you and what your venue offers.</p>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label asp-for="Phone" class="form-label">Phone</label>
+                                    <input asp-for="Phone" type="tel" class="form-control" placeholder="0212 000 00 00">
+                                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label asp-for="Email" class="form-label">Email</label>
+                                    <input asp-for="Email" type="email" class="form-control" placeholder="hello@@yourvenue.com">
+                                    <span asp-validation-for="Email" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <h3 class="h6 mt-4 mb-3">Amenities</h3>
+                            <div class="d-flex flex-wrap gap-2">
+                                @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
+                                {
+                                    var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
+                                    <input type="checkbox" class="btn-check" id="amenity-@i" name="Amenities" value="@amenity" autocomplete="off" checked="@Model.Amenities.Contains(amenity)">
+                                    <label class="btn btn-outline-primary btn-sm rounded-pill" for="amenity-@i">@amenity</label>
+                                }
+                            </div>
+                        </fieldset>
+
+                        @* Step 4 *@
+                        <fieldset class="wizard-step" data-title="Photos" data-photo-step>
+                            <h2 class="h5 mb-1">Photos</h2>
+                            <p class="text-secondary small mb-4">Good photos bring more bookings. The first photo is used as the cover.</p>
+
+                            @if (Model.PhotoUrls.Count > 0)
+                            {
+                                <div class="row g-3 mb-4">
+                                    @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                                    {
+                                        var url = Model.PhotoUrls[i];
+                                        <div class="col-6 col-md-4">
+                                            <div class="ratio ratio-4x3 rounded-3 overflow-hidden mb-2">
+                                                <img src="@url" alt="Venue photo @(i + 1)" class="object-fit-cover">
+                                            </div>
+                                            <div class="form-check small">
+                                                <input class="form-check-input" type="checkbox" id="remove-photo-@i" name="RemovePhotoUrls" value="@url">
+                                                <label class="form-check-label" for="remove-photo-@i">Remove</label>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+
+                            @if (photosLeft > 0)
+                            {
+                                <label for="NewPhotos" class="form-label">@(Model.PhotoUrls.Count > 0 ? "Add more photos" : "Upload photos")</label>
+                                <input type="file" id="NewPhotos" name="NewPhotos" class="form-control" multiple accept="image/jpeg,image/png,image/webp" data-max-files="@photosLeft" data-max-file-size="@(maxFileSizeMb)MB">
+                                <div class="form-text">Up to @maxPhotos photos in total, JPG/PNG/WebP, max @maxFileSizeMb MB each.</div>
+                            }
+                            else
+                            {
+                                <p class="small text-secondary mb-0">You have @maxPhotos photos, the maximum. Remove one and save to add a new photo.</p>
+                            }
+                        </fieldset>
+
+                        @* Step 5: review, filled by venue-application.js *@
+                        <fieldset class="wizard-step" data-title="Review">
+                            <h2 class="h5 mb-1">Review your application</h2>
+                            <p class="text-secondary small mb-4">This is what our team will see. You can go back to any step to change something.</p>
+
+                            <div class="border rounded-4 overflow-hidden">
+                                <div class="row g-1" data-review-photos></div>
+                                <div class="p-3 p-md-4">
+                                    <div class="d-flex justify-content-between align-items-start gap-2">
+                                        <div>
+                                            <h3 class="h4 mb-1" data-review="Name"></h3>
+                                            <span class="small text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i><span data-review="Address"></span>, <span data-review="District"></span> / <span data-review="City"></span></span>
+                                        </div>
+                                        <button type="button" class="btn btn-link btn-sm p-0 link-accent" data-goto="0">Edit</button>
+                                    </div>
+                                    <p class="text-pre-line text-secondary mt-3 mb-0" data-review="Description"></p>
+
+                                    <hr class="my-4">
+
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 class="h6 mb-0">Workspaces</h4>
+                                        <button type="button" class="btn btn-link btn-sm p-0 link-accent" data-goto="1">Edit</button>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2" data-review-spaces></div>
+
+                                    <hr class="my-4">
+
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 class="h6 mb-0">Amenities</h4>
+                                        <button type="button" class="btn btn-link btn-sm p-0 link-accent" data-goto="2">Edit</button>
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2" data-review-amenities></div>
+
+                                    <hr class="my-4">
+
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 class="h6 mb-0">Contact</h4>
+                                        <button type="button" class="btn btn-link btn-sm p-0 link-accent" data-goto="2">Edit</button>
+                                    </div>
+                                    <div class="row g-3 small">
+                                        <div class="col-sm-6"><span class="info-label">Phone</span><span data-review="Phone"></span></div>
+                                        <div class="col-sm-6"><span class="info-label">Email</span><span data-review="Email"></span></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-info d-flex gap-2 small mt-4 mb-0">
+                                <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+                                <span>After you submit, the application can only be changed if our team asks for changes.</span>
+                            </div>
+                        </fieldset>
+
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-5 pt-4 border-top">
+                            <button type="button" class="btn btn-light border" data-wizard-back hidden><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back</button>
+                            <button type="submit" name="Submit" value="false" class="btn btn-light border ms-auto">Save Draft</button>
+                            <button type="button" class="btn btn-dark" data-wizard-next hidden>Next<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></button>
+                            <button type="submit" name="Submit" value="true" class="btn btn-primary" data-wizard-submit>Submit for Review</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="col-lg-4">
+                <div class="side-sticky">
+                    @* Step list *@
+                    <div class="bg-navy text-white rounded-4 p-4 mb-3 d-none d-lg-block">
+                        <span class="eyebrow">Your application</span>
+                        <h2 class="h5 mb-3">@steps.Length steps to apply</h2>
+                        <ol class="list-unstyled d-grid gap-1 mb-0">
+                            @for (var i = 0; i < steps.Length; i++)
+                            {
+                                <li>
+                                    <button type="button" class="wizard-step-link" data-step-link="@i">
+                                        <span class="step-no"><span class="step-number">@(i + 1)</span><i class="bi bi-check-lg step-check" aria-hidden="true"></i></span>
+                                        <span>
+                                            <strong class="d-block">@steps[i].Title</strong>
+                                            <span class="small text-white-50">@steps[i].Text</span>
+                                        </span>
+                                    </button>
+                                </li>
+                            }
+                        </ol>
+                        <p class="small text-white-50 border-top border-light border-opacity-25 pt-3 mt-3 mb-0">After you submit, our team reviews your application. Once it is approved, your venue panel opens.</p>
+                    </div>
+
+                    <div class="card border-0 rounded-4 shadow-sm">
+                        <div class="card-body p-4">
+                            <strong class="d-block mb-1">No setup fee</strong>
+                            <p class="small text-secondary mb-0">The platform only takes a commission from completed bookings and package sales.</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/filepond/filepond.min.css" />
+    <link rel="stylesheet" href="~/lib/filepond/filepond-plugin-image-preview.min.css" />
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/filepond/filepond-plugin-image-preview.min.js"></script>
+    <script src="~/lib/filepond/filepond-plugin-file-validate-type.min.js"></script>
+    <script src="~/lib/filepond/filepond-plugin-file-validate-size.min.js"></script>
+    <script src="~/lib/filepond/filepond.min.js"></script>
+    <script src="~/js/venue-application.js" asp-append-version="true"></script>
+}

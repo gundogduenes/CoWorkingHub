@@ -856,7 +856,13 @@ namespace CoWorkingHub.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<string>("District")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Email")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -872,6 +878,7 @@ namespace CoWorkingHub.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("Phone")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -927,9 +934,18 @@ namespace CoWorkingHub.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
-                    b.Property<string>("Email")
+                    b.Property<string>("District")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("MeetingRoomCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -937,12 +953,16 @@ namespace CoWorkingHub.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("Phone")
+                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
                     b.Property<string>("PhotoUrls")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("PrivateOfficeCount")
+                        .HasColumnType("integer");
 
                     b.Property<string>("ReviewNote")
                         .HasMaxLength(2000)
@@ -953,6 +973,9 @@ namespace CoWorkingHub.Migrations
 
                     b.Property<Guid?>("ReviewedById")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("SharedDeskCount")
+                        .HasColumnType("integer");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");

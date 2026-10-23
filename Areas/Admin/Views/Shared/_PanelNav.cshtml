@@ -1,12 +1,23 @@
-﻿@{
+﻿@inject CoWorkingHub.Services.VenueApplications.IVenueApplicationReviewService Reviews
+@{
     var area = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     string? Active(string a, string c) => area == a && controller == c ? "active" : null;
+
+    // Pending applications badge
+    var pendingCount = await Reviews.CountPendingAsync();
 }
 
 @* Admin panel menu. *@
 <nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Admin menu">
     <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Admin", "Dashboard")"><i class="bi bi-speedometer2" aria-hidden="true"></i>Dashboard</a>
+    <a asp-area="Admin" asp-controller="Applications" asp-action="Index" class="nav-link @Active("Admin", "Applications")">
+        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>Venue Applications
+        @if (pendingCount > 0)
+        {
+            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-auto">@pendingCount</span>
+        }
+    </a>
     <a asp-area="Admin" asp-controller="Settings" asp-action="Index" class="nav-link @Active("Admin", "Settings")"><i class="bi bi-percent" aria-hidden="true"></i>Commission Settings</a>
     <a asp-area="" asp-controller="Account" asp-action="Profile" class="nav-link @Active("", "Account")"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a>
 </nav>

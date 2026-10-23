@@ -1,0 +1,85 @@
+﻿@model ApplicationIndexViewModel
+@{
+    ViewData["Title"] = "Venue Applications";
+    ViewData["Subtitle"] = "Review the venues that applied to join the platform";
+
+    // Filter tabs: null = all.
+    var tabs = new (ApplicationStatus? Status, string Text)[]
+    {
+        (null, "All"),
+        (ApplicationStatus.Pending, "Under review"),
+        (ApplicationStatus.RevisionRequested, "Changes requested"),
+        (ApplicationStatus.Approved, "Approved"),
+        (ApplicationStatus.Rejected, "Rejected")
+    };
+}
+
+<nav class="nav nav-pills filter-tabs gap-1 mb-3 flex-nowrap overflow-x-auto" aria-label="Application status">
+    @foreach (var tab in tabs)
+    {
+        <a asp-area="Admin" asp-controller="Applications" asp-action="Index" asp-route-status="@tab.Status"
+           class="nav-link text-nowrap @(Model.Status == tab.Status ? "active" : "")">
+            @tab.Text
+            @if (tab.Status == ApplicationStatus.Pending && Model.PendingCount > 0)
+            {
+                <span class="badge rounded-pill text-bg-primary ms-1">@Model.PendingCount</span>
+            }
+        </a>
+    }
+</nav>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body p-5 text-center">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+            <h2 class="h5 mb-1">No applications here</h2>
+            <p class="text-secondary mb-0">Applications appear here once a venue owner submits them.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-semibold">Venue</th>
+                        <th class="fw-semibold">Applicant</th>
+                        <th class="fw-semibold">Submitted</th>
+                        <th class="fw-semibold">Status</th>
+                        <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        var initials = string.Concat(item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="icon-box flex-shrink-0 mb-0 fw-bold small">@initials</span>
+                                    <div>
+                                        <strong class="d-block text-nowrap">@item.Name</strong>
+                                        <span class="small text-secondary text-nowrap">@item.District, @item.City</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="d-block text-nowrap">@item.ApplicantName</span>
+                                <span class="small text-secondary">@item.ApplicantEmail</span>
+                            </td>
+                            <td class="text-nowrap">@item.SubmittedAt?.ToString("dd.MM.yyyy")</td>
+                            <td><partial name="_ApplicationStatusBadge" model="item.Status" /></td>
+                            <td class="pe-4 text-end">
+                                <a asp-area="Admin" asp-controller="Applications" asp-action="Details" asp-route-id="@item.Id"
+                                   class="btn btn-sm @(item.Status == ApplicationStatus.Pending ? "btn-dark" : "btn-light")">
+                                    @(item.Status == ApplicationStatus.Pending ? "Review" : "View")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

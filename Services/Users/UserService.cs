@@ -28,7 +28,7 @@ public class UserService(AppDbContext db, IAuthService authService) : IUserServi
             return null;
         }
 
-        // Each sign-in is a separate SessionId chain; the number of chains with an active token = the number of signed-in devices.
+        // One SessionId chain per signed-in device
         profile.ActiveSessionCount = await db.RefreshTokens
             .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > now)
             .Select(t => t.SessionId)
@@ -46,13 +46,12 @@ public class UserService(AppDbContext db, IAuthService authService) : IUserServi
             return ServiceResult.Fail("User not found.");
         }
 
-        // The email is not changed, even if it is posted by the form.
         user.FirstName = model.FirstName.Trim();
         user.LastName = model.LastName.Trim();
         user.Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim();
         await db.SaveChangesAsync();
 
-        // The name in the top menu is read from the cookie, so the cookie is rewritten with the new name.
+        // The name in the menu comes from the cookie
         await authService.RefreshClaimsAsync(userId);
         return ServiceResult.Success();
     }
@@ -65,13 +64,12 @@ public class UserService(AppDbContext db, IAuthService authService) : IUserServi
             return ServiceResult.Fail("User not found.");
         }
 
-        // The system administrator is created by the seed; if it were deleted, nobody could manage the platform.
         if (user.IsSystemAdmin)
         {
             return ServiceResult.Fail("The system administrator account cannot be deleted.");
         }
 
-        // If a company or venue manager leaves, the company or venue is left without a manager.
+        // A company or venue cannot be left without a manager.
         var isCompanyAdmin = await db.CompanyMemberships.AnyAsync(m =>
             m.UserId == userId && m.EndedAt == null && m.Role == CompanyRole.Admin && m.Company.ClosedAt == null);
         if (isCompanyAdmin)
@@ -105,11 +103,8 @@ public class UserService(AppDbContext db, IAuthService authService) : IUserServi
             staff.IsActive = false;
         }
 
-        // TODO (Bookings module): cancel upcoming bookings and apply the refund rules.
-
         await db.SaveChangesAsync();
 
-        // Signs out of all devices.
         await authService.LogoutAllAsync(userId);
         return ServiceResult.Success();
     }

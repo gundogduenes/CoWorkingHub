@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace CoWorkingHub.Controllers;
 
-// Thin controller: receives the form, validates it, passes it to the service and returns a page based on the result. Business rules live in the service.
 [Authorize]
 public class AccountController(IAuthService authService, IUserService userService) : Controller
 {
@@ -108,7 +107,7 @@ public class AccountController(IAuthService authService, IUserService userServic
 
         if (!ModelState.IsValid)
         {
-            // Display-only fields that are not posted by the form (email, session count) are filled in again.
+            // Fields that are not posted by the form are filled again.
             var current = await userService.GetProfileAsync(userId);
             model.Email = current?.Email ?? string.Empty;
             model.ActiveSessionCount = current?.ActiveSessionCount ?? 0;
@@ -128,7 +127,6 @@ public class AccountController(IAuthService authService, IUserService userServic
         return RedirectToAction(nameof(Profile));
     }
 
-    // Second form on the profile page. The page is rendered with ProfileViewModel, so the error message is carried in TempData.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
@@ -176,7 +174,7 @@ public class AccountController(IAuthService authService, IUserService userServic
         return RedirectToAction("Index", "Home");
     }
 
-    // The cookie settings redirect here when a user opens a page they are not authorized for. A message is shown instead of a separate page.
+    // Shown when the user opens a page they are not allowed to see.
     [AllowAnonymous]
     [HttpGet]
     public IActionResult AccessDenied()
@@ -185,8 +183,7 @@ public class AccountController(IAuthService authService, IUserService userServic
         return RedirectToAction("Index", "Home");
     }
 
-    // Open redirect protection: only redirects to local URLs.
-    // Without a return URL, the admin lands in the admin panel and everyone else on the home page.
+    // Only local URLs, against open redirects.
     private IActionResult RedirectToLocal(string? returnUrl)
     {
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))

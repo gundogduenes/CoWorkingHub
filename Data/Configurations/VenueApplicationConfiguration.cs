@@ -12,6 +12,7 @@ public class VenueApplicationConfiguration : IEntityTypeConfiguration<VenueAppli
         builder.Property(x => x.Description).HasMaxLength(4000);
         builder.Property(x => x.Address).HasMaxLength(255);
         builder.Property(x => x.City).HasMaxLength(100);
+        builder.Property(x => x.District).HasMaxLength(100);
         builder.Property(x => x.Phone).HasMaxLength(100);
         builder.Property(x => x.Email).HasMaxLength(100);
         builder.Property(x => x.ReviewNote).HasMaxLength(2000);

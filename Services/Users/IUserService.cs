@@ -8,6 +8,6 @@ public interface IUserService
 
     Task<ServiceResult> UpdateProfileAsync(Guid userId, ProfileViewModel model);
 
-    // The account is not deleted; DeletedAt is set instead (soft delete), so past bookings and payments are kept.
+    // Soft delete: only DeletedAt is set, past bookings and payments are kept.
     Task<ServiceResult> DeleteAccountAsync(Guid userId);
 }

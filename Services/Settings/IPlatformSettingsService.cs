@@ -6,6 +6,6 @@ public interface IPlatformSettingsService
 {
     Task<PlatformSettingsViewModel> GetAsync();
 
-    // New rates apply only to new payments; bookings and subscriptions keep the rate they were created with.
+    // New rates apply only to new bookings and subscriptions.
     Task<ServiceResult> UpdateAsync(PlatformSettingsViewModel model);
 }

@@ -3,14 +3,11 @@
     ViewData["Title"] = "Account Settings";
     ViewData["Subtitle"] = "Manage your personal details, password and sessions.";
 
-    // Admin sees this page inside the admin panel; everyone else inside the My Account pages.
+    // Admin sees it inside the admin panel
     Layout = User.IsInRole("Admin") ? "_PanelLayout" : "_AccountLayout";
 }
 
-@* Three separate forms: details, password, security. When the password changes or "log out of all devices" is used,
-   AuthVersion is incremented and refresh tokens are revoked (other sessions are signed out). *@
-
-@* The panel shows the title on its top bar, so the page heading is only needed in the My Account layout. *@
+@* The panel already shows the title *@
 @if (!User.IsInRole("Admin"))
 {
     <div class="mb-4">
@@ -60,7 +57,7 @@
         <h2 class="h5 mb-1">Change password</h2>
         <p class="text-secondary small mb-4">Changing your password signs you out on your other devices.</p>
 
-        @* A partial because it uses a separate model (ChangePasswordViewModel): field names and validation are generated correctly. *@
+        @* Partial with its own model (ChangePasswordViewModel) *@
         <partial name="_ChangePasswordForm" model="new ChangePasswordViewModel()" />
     </div>
 </div>
@@ -84,7 +81,7 @@
     </div>
 </div>
 
-@* The admin account cannot be deleted (it is created by the seed), so this card is not shown to Admin. *@
+@* The admin account cannot be deleted *@
 @if (!User.IsInRole("Admin"))
 {
     <div class="card border border-danger-subtle rounded-4">

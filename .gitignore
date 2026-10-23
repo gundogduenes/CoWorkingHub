@@ -364,3 +364,6 @@ FodyWeavers.xsd
 
 # Local environment variables (database password)
 .env
+
+# Photos uploaded while the app runs
+wwwroot/uploads/

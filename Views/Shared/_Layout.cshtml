@@ -16,6 +16,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    @* Page-specific library styles, before style.css *@
+    @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -46,7 +48,7 @@
     </header>
 
     <main class="flex-grow-1">
-        @* Post-action message: set TempData["Success"] / TempData["Error"] in the controller *@
+        @* TempData messages *@
         @if (TempData["Success"] is string success)
         {
             <div class="container mt-4"><div class="alert alert-success d-flex align-items-center gap-2 mb-0"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div></div>
@@ -89,7 +91,7 @@
         </div>
     </footer>
 
-    @* Shared confirmation dialog for actions such as delete or cancel (script.js, form[data-confirm]) *@
+    @* Confirm dialog (form[data-confirm]) *@
     <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4 p-2">
