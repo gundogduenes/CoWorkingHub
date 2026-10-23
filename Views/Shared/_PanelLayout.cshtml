@@ -1,0 +1,122 @@
+﻿@{
+    // Area of the current page. Pages outside an area use the panel of the user's role.
+    var area = ViewContext.RouteData.Values["area"]?.ToString();
+    if (string.IsNullOrEmpty(area) && User.IsInRole("Admin"))
+    {
+        area = "Admin";
+    }
+
+    var panelName = area switch
+    {
+        "Admin" => "Admin Panel",
+        "Venue" => "Venue Panel",
+        "Company" => "Company Panel",
+        _ => "Panel"
+    };
+
+    var fullName = User.Identity?.Name ?? "User";
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | @panelName | CoWorkingHub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
+</head>
+@* Shared skeleton of the Admin, Venue and Company panels.
+   The left menu *@
+<body>
+    <div class="d-lg-flex min-vh-100">
+        <div class="panel-sidebar">
+            @* On large screens the menu is fixed on the left; on small screens it opens as a Bootstrap offcanvas. *@
+            <aside class="offcanvas-lg offcanvas-start panel-offcanvas" tabindex="-1" id="panelSidebar" aria-labelledby="panelSidebarLabel">
+                <div class="offcanvas-header">
+                    <span class="logo text-white" id="panelSidebarLabel"><span class="logo-mark">C</span>CoWorkingHub</span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#panelSidebar" aria-label="Close menu"></button>
+                </div>
+                <div class="offcanvas-body d-flex flex-column gap-4 p-3 p-lg-4 w-100">
+                    <a asp-area="" asp-controller="Home" asp-action="Index" class="logo text-white d-none d-lg-inline-flex">
+                        <span class="logo-mark">C</span>CoWorkingHub
+                    </a>
+
+                    <div>
+                        <span class="panel-label">@panelName</span>
+                        <partial name="@($"~/Areas/{area}/Views/Shared/_PanelNav.cshtml")" />
+                    </div>
+
+                    <div class="nav flex-column gap-1 panel-nav mt-auto pt-3 border-top border-light border-opacity-25">
+                        <a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>View site</a>
+                        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                            <button type="submit" class="nav-link w-100 text-start"><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Log Out</button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <div class="panel-main flex-grow-1 d-flex flex-column">
+            <header class="panel-topbar sticky-top d-flex align-items-center gap-3 px-3 px-lg-4 py-3">
+                <button type="button" class="btn btn-light icon-btn d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#panelSidebar" aria-controls="panelSidebar" aria-label="Open menu">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+
+                <div class="me-auto panel-title">
+                    <h1 class="h4 mb-0 text-truncate">@ViewData["Title"]</h1>
+                    @if (ViewData["Subtitle"] is string subtitle)
+                    {
+                        <p class="small text-secondary mb-0 d-none d-sm-block">@subtitle</p>
+                    }
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    @await RenderSectionAsync("Actions", required: false)
+                    <span class="avatar" title="@fullName">@initials</span>
+                    <span class="fw-semibold small d-none d-md-inline">@fullName</span>
+                </div>
+            </header>
+
+            <main class="flex-grow-1 p-3 p-lg-4">
+                @if (TempData["Success"] is string success)
+                {
+                    <div class="alert alert-success d-flex align-items-center gap-2"><i class="bi bi-check-circle-fill" aria-hidden="true"></i>@success</div>
+                }
+                @if (TempData["Error"] is string error)
+                {
+                    <div class="alert alert-danger d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>@error</div>
+                }
+
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    @* Shared confirmation dialog for actions such as delete or cancel (script.js, form[data-confirm]) *@
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 p-2">
+                <div class="modal-header border-0">
+                    <h3 class="modal-title fs-5" id="confirmTitle" data-confirm-title>Are you sure?</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-0 text-secondary" data-confirm-text></div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-dark" data-confirm-ok>Yes, continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/script.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

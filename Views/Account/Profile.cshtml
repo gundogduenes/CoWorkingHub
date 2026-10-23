@@ -1,16 +1,23 @@
 ﻿@model ProfileViewModel
 @{
     ViewData["Title"] = "Account Settings";
-    Layout = "_AccountLayout";
+    ViewData["Subtitle"] = "Manage your personal details, password and sessions.";
+
+    // Admin sees this page inside the admin panel; everyone else inside the My Account pages.
+    Layout = User.IsInRole("Admin") ? "_PanelLayout" : "_AccountLayout";
 }
 
 @* Three separate forms: details, password, security. When the password changes or "log out of all devices" is used,
    AuthVersion is incremented and refresh tokens are revoked (other sessions are signed out). *@
 
-<div class="mb-4">
-    <h1 class="h2 mb-1">Account Settings</h1>
-    <p class="text-secondary mb-0">Manage your personal details, password and sessions.</p>
-</div>
+@* The panel shows the title on its top bar, so the page heading is only needed in the My Account layout. *@
+@if (!User.IsInRole("Admin"))
+{
+    <div class="mb-4">
+        <h1 class="h2 mb-1">@ViewData["Title"]</h1>
+        <p class="text-secondary mb-0">@ViewData["Subtitle"]</p>
+    </div>
+}
 
 <div class="card border-0 rounded-4 shadow-sm mb-4">
     <div class="card-body p-4">

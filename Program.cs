@@ -3,6 +3,7 @@ using CoWorkingHub.Data;
 using CoWorkingHub.Middleware;
 using CoWorkingHub.Models;
 using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Settings;
 using CoWorkingHub.Services.Users;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -72,6 +73,7 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IPlatformSettingsService, PlatformSettingsService>();
 
 var app = builder.Build();
 
@@ -94,6 +96,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// The site is in English: numbers and dates are read and shown in en-US format ("10.5", not "10,5"),
+// whatever the language of the computer the app runs on.
+app.UseRequestLocalization("en-US");
+
 app.UseRouting();
 
 // Order matters: first identify the user (Authentication), then refresh if needed, and authorization (Authorization) last
@@ -103,6 +110,12 @@ app.UseMiddleware<RefreshTokenMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
+// Panels: /Admin
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

@@ -186,11 +186,17 @@ public class AccountController(IAuthService authService, IUserService userServic
     }
 
     // Open redirect protection: only redirects to local URLs.
+    // Without a return URL, the admin lands in the admin panel and everyone else on the home page.
     private IActionResult RedirectToLocal(string? returnUrl)
     {
         if (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
         {
             return LocalRedirect(returnUrl);
+        }
+
+        if (User.IsInRole(AppRoles.Admin))
+        {
+            return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
         }
 
         return RedirectToAction("Index", "Home");
