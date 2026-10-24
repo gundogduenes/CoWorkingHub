@@ -8,6 +8,7 @@ using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Settings;
 using CoWorkingHub.Services.Users;
 using CoWorkingHub.Services.VenueApplications;
+using CoWorkingHub.Services.Venues;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -81,6 +82,8 @@ builder.Services.AddSingleton<ILocationService, LocationService>();
 builder.Services.AddScoped<IPhotoStorage, PhotoStorage>();
 builder.Services.AddScoped<IVenueApplicationService, VenueApplicationService>();
 builder.Services.AddScoped<IVenueApplicationReviewService, VenueApplicationReviewService>();
+builder.Services.AddScoped<IVenueAccessService, VenueAccessService>();
+builder.Services.AddScoped<IVenueSettingsService, VenueSettingsService>();
 
 var app = builder.Build();
 

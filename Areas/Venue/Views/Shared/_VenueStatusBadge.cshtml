@@ -1,0 +1,10 @@
+﻿@model VenueStatus
+@{
+    var (text, css) = Model switch
+    {
+        VenueStatus.Active => ("Live", "bg-success-subtle text-success-emphasis"),
+        VenueStatus.Suspended => ("Suspended", "bg-danger-subtle text-danger-emphasis"),
+        _ => ("Not live", "bg-warning-subtle text-warning-emphasis")
+    };
+}
+<span class="badge rounded-pill @css">@text</span>

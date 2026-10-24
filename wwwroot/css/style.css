@@ -1021,3 +1021,189 @@ h1, h2, h3, h4, h5, h6,
     font-size: 22px;
     color: var(--ch-accent);
 }
+
+/* ===== 14. Venue panel ===== */
+/* Current venue box in the sidebar */
+.panel-venue {
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* Venue picker on the navy sidebar (dark theme form) */
+.panel-venue-select {
+    --bs-body-bg: rgba(255, 255, 255, 0.08);
+    --bs-border-color: rgba(255, 255, 255, 0.2);
+    font-weight: 600;
+}
+
+/* Setup list on the overview */
+.setup-item + .setup-item {
+    border-top: 1px solid var(--ch-line);
+}
+
+.setup-check {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ch-line);
+    border-radius: 50%;
+    color: transparent;
+}
+
+.setup-check.is-done {
+    border-color: var(--bs-success);
+    background: var(--bs-success);
+    color: #fff;
+}
+
+/* Working hours */
+.working-day + .working-day {
+    border-top: 1px solid var(--ch-line);
+}
+
+.working-day-name {
+    width: 110px;
+}
+
+.hour-select {
+    width: 104px;
+}
+
+/* Cancellation policy preview */
+.policy-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--ch-bg-alt);
+}
+
+/* Saved photos on venue details: star = cover, cross = remove */
+.photo-tile {
+    position: relative;
+}
+
+.photo-tile img {
+    transition: opacity 0.2s, filter 0.2s;
+}
+
+.photo-tile-btn {
+    position: absolute;
+    top: 8px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ch-navy);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+}
+
+.photo-tile-btn:hover {
+    background: #fff;
+    color: var(--ch-accent);
+}
+
+.photo-tile-star {
+    left: 8px;
+}
+
+.photo-tile-remove {
+    right: 8px;
+}
+
+.photo-tile-star .bi-star-fill,
+.photo-tile-remove .bi-arrow-counterclockwise,
+.photo-tile-cover,
+.photo-tile-note {
+    display: none;
+}
+
+.photo-tile .badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+}
+
+/* Cover photo */
+.photo-tile.is-cover .bi-star {
+    display: none;
+}
+
+.photo-tile.is-cover .bi-star-fill,
+.photo-tile.is-cover .photo-tile-cover {
+    display: inline-block;
+}
+
+.photo-tile.is-cover .photo-tile-star {
+    color: var(--ch-accent);
+}
+
+.photo-tile.is-cover .photo-tile-remove {
+    display: none;
+}
+
+.photo-tile-cover {
+    background: var(--ch-accent);
+}
+
+/* Marked for removal */
+.photo-tile:has([data-remove-photo]:checked) img {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.photo-tile:has([data-remove-photo]:checked) .photo-tile-star {
+    display: none;
+}
+
+.photo-tile:has([data-remove-photo]:checked) .bi-x-lg {
+    display: none;
+}
+
+.photo-tile:has([data-remove-photo]:checked) .bi-arrow-counterclockwise,
+.photo-tile:has([data-remove-photo]:checked) .photo-tile-note {
+    display: inline-block;
+}
+
+.photo-tile-note {
+    background: var(--ch-navy);
+}
+
+.photo-tile .photo-tile-note {
+    top: 50%;
+    left: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+}
+
+[data-remove-photo]:focus-visible + .photo-tile-remove {
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+}
+
+/* Taller FilePond drop area */
+.photo-drop-lg .filepond--drop-label {
+    min-height: 160px;
+}
+
+.photo-drop-lg .filepond--drop-label label {
+    font-size: 15px;
+}
+
+.photo-drop-lg .filepond--drop-label .bi {
+    color: var(--ch-accent);
+}
+
+.photo-drop-lg .filepond--panel-root {
+    border: 2px dashed var(--ch-blue-soft);
+}
+

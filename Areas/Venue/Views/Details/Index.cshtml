@@ -1,0 +1,176 @@
+﻿@model VenueDetailsViewModel
+@inject CoWorkingHub.Services.Locations.ILocationService Locations
+@{
+    ViewData["Title"] = "Venue Details";
+    ViewData["Subtitle"] = "What customers see on your venue page";
+
+    const int maxPhotos = CoWorkingHub.Services.VenueApplications.VenueApplicationService.MaxPhotos;
+    const int maxFileSizeMb = CoWorkingHub.Services.Files.PhotoStorage.MaxFileSizeMb;
+    var photosLeft = maxPhotos - Model.PhotoUrls.Count;
+    var districts = Locations.GetDistricts(Model.City);
+    var current = (CurrentVenueViewModel)ViewData["CurrentVenue"]!;
+    var coverUrl = Model.CoverPhotoUrl ?? Model.PhotoUrls.FirstOrDefault();
+}
+
+@section Actions {
+    <partial name="_VenueStatusBadge" model="current.Status" />
+}
+
+<form asp-area="Venue" asp-controller="Details" asp-action="Index" method="post" enctype="multipart/form-data">
+    <div class="row g-4">
+        <div class="col-xl-8 d-grid gap-4 align-content-start">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-4">Basic information</h2>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="Name" class="form-label">Venue name</label>
+                            <input asp-for="Name" class="form-control">
+                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="City" class="form-label">City</label>
+                            <select asp-for="City" class="form-select">
+                                <option value="">Choose a city</option>
+                                @foreach (var city in Locations.GetCities())
+                                {
+                                    <option value="@city.Name" data-code="@city.Code">@city.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="City" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="District" class="form-label">District</label>
+                            <select asp-for="District" class="form-select" disabled="@(districts.Count == 0)"
+                                    data-district-for="City" data-source="@Url.Content("~/lib/turkey-neighbourhoods/districtsByCityCode.json")">
+                                <option value="">Choose a district</option>
+                                @foreach (var district in districts)
+                                {
+                                    <option value="@district">@district</option>
+                                }
+                            </select>
+                            <span asp-validation-for="District" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Address" class="form-label">Address</label>
+                            <input asp-for="Address" class="form-control">
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="6"></textarea>
+                            <div class="form-text">At least 30 characters.</div>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-4">Contact and amenities</h2>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label">Phone</label>
+                            <input asp-for="Phone" type="tel" class="form-control">
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label">Email</label>
+                            <input asp-for="Email" type="email" class="form-control">
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <h3 class="h6 mt-4 mb-3">Amenities</h3>
+                    <div class="d-flex flex-wrap gap-2">
+                        @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
+                        {
+                            var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
+                            <input type="checkbox" class="btn-check" id="amenity-@i" name="Amenities" value="@amenity" autocomplete="off" checked="@Model.Amenities.Contains(amenity)">
+                            <label class="btn btn-outline-primary btn-sm rounded-pill" for="amenity-@i">@amenity</label>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1">Photos</h2>
+                    <p class="text-secondary small mb-4">Use the star to choose the cover photo. Removed photos are deleted when you save.</p>
+
+                    @if (Model.PhotoUrls.Count > 0)
+                    {
+                        @* Star: choose the cover. Cross: mark for removal, saved with the form *@
+                        <input type="hidden" name="CoverPhotoUrl" value="@coverUrl" data-cover-input>
+                        <div class="row g-3 mb-4">
+                            @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                            {
+                                var url = Model.PhotoUrls[i];
+                                var isCover = url == coverUrl;
+                                <div class="col-6 col-md-4">
+                                    <div class="photo-tile @(isCover ? "is-cover" : null)" data-photo-tile>
+                                        <div class="ratio ratio-4x3 rounded-3 overflow-hidden">
+                                            <img src="@url" alt="Venue photo @(i + 1)" class="object-fit-cover">
+                                        </div>
+                                        <button type="button" class="photo-tile-btn photo-tile-star" data-cover-url="@url" title="Make cover photo" aria-label="Make cover photo">
+                                            <i class="bi bi-star" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
+                                        </button>
+                                        <input type="checkbox" class="visually-hidden" id="remove-photo-@i" name="RemovePhotoUrls" value="@url" data-remove-photo>
+                                        <label for="remove-photo-@i" class="photo-tile-btn photo-tile-remove" title="Remove or keep photo">
+                                            <i class="bi bi-x-lg" aria-hidden="true"></i><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+                                            <span class="visually-hidden">Remove photo @(i + 1)</span>
+                                        </label>
+                                        <span class="badge photo-tile-cover">Cover</span>
+                                        <span class="badge photo-tile-note">Will be removed</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    @if (photosLeft > 0)
+                    {
+                        <label for="NewPhotos" class="form-label">Add photos</label>
+                        <div class="photo-drop-lg">
+                            <input type="file" id="NewPhotos" name="NewPhotos" class="form-control" multiple accept="image/jpeg,image/png,image/webp" data-max-files="@photosLeft" data-max-file-size="@(maxFileSizeMb)MB"
+                                   data-label-idle='<i class="bi bi-cloud-arrow-up d-block fs-2 mb-1"></i>Drag & drop photos here or <span class="filepond--label-action">browse</span>'>
+                        </div>
+                        <div class="form-text">Up to @maxPhotos photos in total, JPG/PNG/WebP, max @maxFileSizeMb MB each.</div>
+                    }
+                    else
+                    {
+                        <p class="small text-secondary mb-0">You have @maxPhotos photos, the maximum. Remove one and save to add a new photo.</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <aside class="col-xl-4">
+            <div class="side-sticky card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h6 mb-1">Save your changes</h2>
+                    <p class="small text-secondary mb-3">Changes show on your venue page right away.</p>
+                    <button type="submit" class="btn btn-primary w-100">Save Changes</button>
+                </div>
+            </div>
+        </aside>
+    </div>
+</form>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/filepond/filepond.min.css" />
+    <link rel="stylesheet" href="~/lib/filepond/filepond-plugin-image-preview.min.css" />
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/filepond/filepond-plugin-image-preview.min.js"></script>
+    <script src="~/lib/filepond/filepond-plugin-file-validate-type.min.js"></script>
+    <script src="~/lib/filepond/filepond-plugin-file-validate-size.min.js"></script>
+    <script src="~/lib/filepond/filepond.min.js"></script>
+    <script src="~/js/photo-upload.js" asp-append-version="true"></script>
+    <script src="~/js/venue-panel.js" asp-append-version="true"></script>
+}

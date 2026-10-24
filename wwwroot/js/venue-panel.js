@@ -1,0 +1,96 @@
+﻿// Venue panel: details, working hours and cancellation policy pages
+
+// ----- Working hours -----
+const workingHoursForm = document.querySelector("[data-working-hours]");
+
+if (workingHoursForm) {
+    const days = Array.from(workingHoursForm.querySelectorAll("[data-working-day]"));
+
+    // Closed and Open 24 hours turn each other off; both hide the hour selects
+    function updateDay(day) {
+        const [closed, allDay] = day.querySelectorAll("[data-day-toggle]");
+        const hours = day.querySelector("[data-day-hours]");
+        const note = day.querySelector("[data-day-note]");
+        const noHours = closed.checked || allDay.checked;
+
+        hours.hidden = noHours;
+        hours.querySelectorAll("select").forEach(function (select) {
+            select.disabled = noHours;
+        });
+        note.hidden = !noHours;
+        note.textContent = closed.checked ? "Closed all day" : "Open all day";
+    }
+
+    days.forEach(function (day) {
+        const toggles = day.querySelectorAll("[data-day-toggle]");
+
+        toggles.forEach(function (toggle, i) {
+            toggle.addEventListener("change", function () {
+                if (toggle.checked) {
+                    toggles[1 - i].checked = false;
+                }
+                updateDay(day);
+            });
+        });
+
+        updateDay(day);
+    });
+
+    workingHoursForm.querySelector("[data-copy-first-day]").addEventListener("click", function () {
+        const first = days[0];
+        const toggles = first.querySelectorAll("[data-day-toggle]");
+        const selects = first.querySelectorAll("select");
+
+        days.slice(1).forEach(function (day) {
+            day.querySelectorAll("[data-day-toggle]").forEach(function (toggle, i) {
+                toggle.checked = toggles[i].checked;
+            });
+            day.querySelectorAll("select").forEach(function (select, i) {
+                select.value = selects[i].value;
+            });
+            updateDay(day);
+        });
+    });
+}
+
+// ----- Cancellation policy -----
+const policyForm = document.querySelector("[data-cancellation-policy]");
+
+if (policyForm) {
+    const hoursInput = document.getElementById("FreeCancellationHours");
+    const percentInput = document.getElementById("LateCancellationRefundPercent");
+
+    function updatePreview() {
+        const hours = Number(hoursInput.value) || 0;
+        const percent = Number(percentInput.value) || 0;
+
+        document.querySelector("[data-policy-free-when]").textContent = hours === 0 ? "Any time before the start" : "More than " + hours + " hours before the start";
+        document.querySelector("[data-policy-late-when]").textContent = "Less than " + hours + " hours before the start";
+        document.querySelector("[data-policy-late-row]").hidden = hours === 0;
+        document.querySelector("[data-policy-late]").textContent = percent === 0 ? "No refund" : percent + "% refund";
+    }
+
+    hoursInput.addEventListener("input", updatePreview);
+    percentInput.addEventListener("input", updatePreview);
+    updatePreview();
+}
+
+// ----- Venue details: cover photo -----
+const coverInput = document.querySelector("[data-cover-input]");
+
+if (coverInput) {
+    document.querySelectorAll("[data-cover-url]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const tile = button.closest("[data-photo-tile]");
+
+            document.querySelectorAll("[data-photo-tile].is-cover").forEach(function (other) {
+                other.classList.remove("is-cover");
+            });
+
+            // The cover can't be removed
+            tile.classList.add("is-cover");
+            tile.querySelector("[data-remove-photo]").checked = false;
+            coverInput.value = button.dataset.coverUrl;
+        });
+    });
+}

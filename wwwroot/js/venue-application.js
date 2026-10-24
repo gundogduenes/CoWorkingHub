@@ -1,30 +1,10 @@
-﻿// Venue application form: FilePond photos and the steps.
+﻿// Venue application form: the steps and the review
 const applicationForm = document.getElementById("applicationForm");
 
 if (applicationForm) {
-    // ----- Photos -----
-    // storeAsFile: photos go with the normal form submit as NewPhotos
-    const photoInput = document.getElementById("NewPhotos");
-    let pond = null;
-
-    if (photoInput) {
-        FilePond.registerPlugin(FilePondPluginImagePreview, FilePondPluginFileValidateType, FilePondPluginFileValidateSize);
-
-        pond = FilePond.create(photoInput, {
-            storeAsFile: true,
-            allowMultiple: true,
-            maxFiles: Number(photoInput.dataset.maxFiles),
-            acceptedFileTypes: ["image/jpeg", "image/png", "image/webp"],
-            maxFileSize: photoInput.dataset.maxFileSize,
-            credits: false,
-            imagePreviewHeight: 140,
-            labelIdle: 'Drag & drop your photos or <span class="filepond--label-action">browse</span>',
-            labelFileTypeNotAllowed: "Only JPG, PNG or WebP",
-            fileValidateTypeLabelExpectedTypes: "",
-            labelMaxFileSizeExceeded: "File is too large",
-            labelMaxFileSize: "Maximum size is {filesize}"
-        });
-    }
+    // Photos are set up by photo-upload.js
+    const pondRoot = applicationForm.querySelector(".filepond--root");
+    const pond = pondRoot ? FilePond.find(pondRoot) : null;
 
     // ----- Steps -----
     const steps = Array.from(applicationForm.querySelectorAll(".wizard-step"));

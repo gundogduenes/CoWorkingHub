@@ -149,3 +149,10 @@ document.querySelectorAll("select[data-district-for]").forEach(function (distric
         });
     });
 });
+
+// Select that submits its form on change (venue picker)
+document.querySelectorAll("[data-submit-on-change]").forEach(function (select) {
+    select.addEventListener("change", function () {
+        select.form.submit();
+    });
+});

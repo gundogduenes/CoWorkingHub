@@ -17,6 +17,7 @@ public class Venue
     public string TimeZoneId { get; set; } = "Europe/Istanbul";
     public VenueStatus Status { get; set; } = VenueStatus.Inactive;
     public string? SuspensionReason { get; set; }
+    public DateTime? PublishedAt { get; set; }
     public int FreeCancellationHours { get; set; } = 24;
     public int LateCancellationRefundPercent { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

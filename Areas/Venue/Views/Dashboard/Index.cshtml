@@ -1,0 +1,128 @@
+﻿@model VenueDashboardViewModel
+@{
+    var current = (CurrentVenueViewModel)ViewData["CurrentVenue"]!;
+    ViewData["Title"] = "Overview";
+    ViewData["Subtitle"] = Model.Name;
+
+    var setup = new (string Title, string Text, bool Done, string? Controller)[]
+    {
+        ("Venue details and photos", $"{Model.PhotoCount} photos on your venue page", Model.PhotoCount > 0, "Details"),
+        ("Working hours", Model.HasWorkingHours ? "Opening hours are set" : "Not set yet", Model.HasWorkingHours, "WorkingHours"),
+        ("Cancellation policy", $"Free up to {Model.FreeCancellationHours} hours before the start, then {Model.LateCancellationRefundPercent}% refund", true, "CancellationPolicy"),
+        ("Zones and spaces", Model.SpaceCount > 0 ? $"{Model.ZoneCount} zones, {Model.SpaceCount} spaces" : "Add the spaces customers can book", Model.SpaceCount > 0, null)
+    };
+
+    var stats = new (string Label, int Value, string Icon)[]
+    {
+        ("Zones", Model.ZoneCount, "bi-layers"),
+        ("Spaces", Model.SpaceCount, "bi-grid-3x3-gap"),
+        ("Staff", Model.StaffCount, "bi-people"),
+        ("Photos", Model.PhotoCount, "bi-images")
+    };
+}
+
+@* Until the venue goes live, only the setup steps are shown *@
+@if (!Model.IsPublished)
+{
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="alert alert-warning d-flex gap-2">
+                <i class="bi bi-eye-slash-fill" aria-hidden="true"></i>
+                <span><strong>Your venue is not live yet.</strong> Complete the steps below so customers can find and book it.</span>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-1">Venue setup</h2>
+                    <p class="text-secondary small mb-3">What customers need to find and book your venue.</p>
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var item in setup)
+                        {
+                            <li class="setup-item d-flex align-items-center gap-3 py-3">
+                                <span class="setup-check @(item.Done ? "is-done" : null)"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                                <span class="flex-grow-1">
+                                    <strong class="d-block">@item.Title</strong>
+                                    <span class="small text-secondary">@item.Text</span>
+                                </span>
+                                @if (current.IsManager && item.Controller is not null)
+                                {
+                                    <a asp-controller="@item.Controller" asp-action="Index" class="btn btn-link btn-sm link-accent p-0">@(item.Done ? "Edit" : "Set up")</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    if (Model.Status == VenueStatus.Inactive)
+    {
+        <div class="alert alert-warning d-flex gap-2">
+            <i class="bi bi-eye-slash-fill" aria-hidden="true"></i>
+            <span><strong>Your venue is offline.</strong> Customers can't find or book it.</span>
+        </div>
+    }
+    else if (Model.Status == VenueStatus.Suspended)
+    {
+        <div class="alert alert-danger d-flex gap-2">
+            <i class="bi bi-slash-circle-fill" aria-hidden="true"></i>
+            <span><strong>Your venue has been suspended by our team.</strong> @Model.SuspensionReason</span>
+        </div>
+    }
+
+    <div class="row g-4">
+        <div class="col-xl-8">
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                <div class="row g-0">
+                    <div class="col-md-5">
+                        @if (Model.CoverPhotoUrl is not null)
+                        {
+                            <div class="ratio ratio-4x3 h-100">
+                                <img src="@Model.CoverPhotoUrl" alt="@Model.Name" class="object-fit-cover">
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="ratio ratio-4x3 bg-alt"><span class="d-flex align-items-center justify-content-center text-secondary small">No photos</span></div>
+                        }
+                    </div>
+                    <div class="col-md-7">
+                        <div class="card-body p-4 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <h2 class="h4 mb-1">@Model.Name</h2>
+                                <partial name="_VenueStatusBadge" model="Model.Status" />
+                            </div>
+                            <span class="small text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address, @Model.District / @Model.City</span>
+                            @if (current.IsManager)
+                            {
+                                <div class="mt-auto pt-4">
+                                    <a asp-controller="Details" asp-action="Index" class="btn btn-light border btn-sm"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit details</a>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-4">
+            <div class="row g-3">
+                @foreach (var stat in stats)
+                {
+                    <div class="col-6">
+                        <div class="card border-0 rounded-4 shadow-sm h-100">
+                            <div class="card-body p-4">
+                                <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                                <strong class="d-block h3 mb-0">@stat.Value</strong>
+                                <span class="small text-secondary">@stat.Label</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
