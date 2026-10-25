@@ -94,3 +94,50 @@ if (coverInput) {
         });
     });
 }
+
+// ----- Zones and spaces: fill the modal with the clicked space or zone -----
+const maintenanceModal = document.getElementById("maintenanceModal");
+
+if (maintenanceModal) {
+    maintenanceModal.addEventListener("show.bs.modal", function (event) {
+        const button = event.relatedTarget;
+
+        maintenanceModal.querySelector("[data-space-id]").value = button.dataset.spaceId;
+        maintenanceModal.querySelector("[data-space-name]").textContent = button.dataset.spaceName;
+        maintenanceModal.querySelector("textarea").value = "";
+    });
+}
+
+const renameZoneModal = document.getElementById("renameZoneModal");
+
+if (renameZoneModal) {
+    renameZoneModal.addEventListener("show.bs.modal", function (event) {
+        const button = event.relatedTarget;
+
+        renameZoneModal.querySelector("[data-zone-id]").value = button.dataset.zoneId;
+        renameZoneModal.querySelector("[data-zone-name]").value = button.dataset.zoneName;
+    });
+}
+
+// ----- Space form: a desk is for one person -----
+const spaceForm = document.querySelector("[data-space-form]");
+
+if (spaceForm) {
+    const capacity = spaceForm.querySelector("[data-space-capacity]");
+    const deskNote = spaceForm.querySelector("[data-desk-note]");
+
+    function updateCapacity() {
+        const isDesk = spaceForm.querySelector("[data-space-type]:checked")?.value === "Desk";
+
+        if (isDesk) {
+            capacity.value = 1;
+        }
+        capacity.readOnly = isDesk;
+        deskNote.hidden = !isDesk;
+    }
+
+    spaceForm.querySelectorAll("[data-space-type]").forEach(function (radio) {
+        radio.addEventListener("change", updateCapacity);
+    });
+    updateCapacity();
+}

@@ -1,0 +1,83 @@
+﻿using CoWorkingHub.Services;
+using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Venues;
+using CoWorkingHub.ViewModels.VenuePanel;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CoWorkingHub.Areas.Venue.Controllers;
+
+// Zone changes are made on the Spaces page
+[VenueManagerOnly]
+public class ZonesController(IZoneService zoneService) : VenuePanelController
+{
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(ZoneFormViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BackWithError();
+        }
+
+        var result = await zoneService.CreateAsync(User.GetUserId(), CurrentVenue.Id, model.Name);
+        return Back(result, "The zone has been added.");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Rename(ZoneFormViewModel model)
+    {
+        if (!ModelState.IsValid || model.Id is null)
+        {
+            return BackWithError();
+        }
+
+        var result = await zoneService.RenameAsync(User.GetUserId(), CurrentVenue.Id, model.Id.Value, model.Name);
+        return Back(result, "The zone has been renamed.");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        var result = await zoneService.DeleteAsync(User.GetUserId(), CurrentVenue.Id, id);
+        return Back(result, "The zone has been deleted.");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MoveUp(Guid id)
+    {
+        var result = await zoneService.MoveAsync(User.GetUserId(), CurrentVenue.Id, id, -1);
+        return Back(result, null);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MoveDown(Guid id)
+    {
+        var result = await zoneService.MoveAsync(User.GetUserId(), CurrentVenue.Id, id, 1);
+        return Back(result, null);
+    }
+
+    private IActionResult Back(ServiceResult result, string? success)
+    {
+        if (!result.Succeeded)
+        {
+            TempData["Error"] = result.Error;
+        }
+        else if (success is not null)
+        {
+            TempData["Success"] = success;
+        }
+
+        return RedirectToAction("Index", "Spaces");
+    }
+
+    private IActionResult BackWithError()
+    {
+        TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage).FirstOrDefault()
+            ?? "The zone name is not valid.";
+        return RedirectToAction("Index", "Spaces");
+    }
+}

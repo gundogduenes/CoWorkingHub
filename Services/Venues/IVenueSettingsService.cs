@@ -18,4 +18,8 @@ public interface IVenueSettingsService
     Task<CancellationPolicyViewModel?> GetCancellationPolicyAsync(Guid venueId);
 
     Task<ServiceResult> UpdateCancellationPolicyAsync(Guid userId, Guid venueId, CancellationPolicyViewModel model);
+
+    Task<ServiceResult> GoLiveAsync(Guid userId, Guid venueId);
+
+    Task<ServiceResult> TakeOfflineAsync(Guid userId, Guid venueId);
 }

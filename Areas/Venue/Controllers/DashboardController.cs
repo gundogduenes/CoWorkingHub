@@ -19,6 +19,42 @@ public class DashboardController(IVenueSettingsService settingsService, IVenueAc
         return View(model);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [VenueManagerOnly]
+    public async Task<IActionResult> GoLive()
+    {
+        var result = await settingsService.GoLiveAsync(User.GetUserId(), CurrentVenue.Id);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Your venue is live. Customers can now find and book it.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [VenueManagerOnly]
+    public async Task<IActionResult> TakeOffline()
+    {
+        var result = await settingsService.TakeOfflineAsync(User.GetUserId(), CurrentVenue.Id);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Your venue is offline. Customers can't find or book it now.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     // Venue picker: remembers the chosen venue in a cookie
     [HttpPost]
     [ValidateAntiForgeryToken]

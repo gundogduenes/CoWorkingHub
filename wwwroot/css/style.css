@@ -1207,3 +1207,134 @@ h1, h2, h3, h4, h5, h6,
     border: 2px dashed var(--ch-blue-soft);
 }
 
+
+/* Zones and spaces list */
+.space-row + .space-row {
+    border-top: 1px solid var(--ch-line);
+}
+
+.space-row-main {
+    min-width: 200px;
+}
+
+.space-thumb {
+    width: 72px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--ch-accent-soft);
+    color: var(--ch-accent-dark);
+    font-size: 22px;
+}
+
+.space-thumb img {
+    width: 100%;
+    height: 100%;
+}
+
+/* Radio cards (space type) */
+.choice-card {
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.btn-check:checked + .choice-card {
+    border-color: var(--ch-accent);
+    box-shadow: 0 0 0 1px var(--ch-accent);
+}
+
+.btn-check:focus-visible + .choice-card {
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+}
+
+/* Venue overview banner */
+.venue-banner {
+    position: relative;
+    height: 220px;
+    background: var(--ch-navy);
+}
+
+.venue-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0) 30%, rgba(15, 23, 42, 0.8) 100%);
+}
+
+.venue-banner-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+}
+
+.venue-banner.is-offline img {
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
+.venue-state {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 50rem;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ch-navy);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.venue-state-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--bs-success);
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.2);
+}
+
+.venue-banner.is-offline .venue-state-dot {
+    background: #94a3b8;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.25);
+}
+
+.venue-banner.is-suspended .venue-state-dot {
+    background: var(--bs-danger);
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2);
+}
+
+.stat-strip > div {
+    padding: 1.25rem 1rem;
+}
+
+@media (min-width: 768px) {
+    .stat-strip > div + div {
+        border-left: 1px solid var(--bs-border-color);
+    }
+}
+
+@media (max-width: 767.98px) {
+    .venue-banner {
+        height: 260px;
+    }
+
+    .venue-banner::after {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.2) 0%, rgba(15, 23, 42, 0.9) 65%);
+    }
+
+    .stat-strip > div:nth-child(n + 3) {
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    .stat-strip > div:nth-child(even) {
+        border-left: 1px solid var(--bs-border-color);
+    }
+}

@@ -1,5 +1,6 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models;
+using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.VenueApplications;
@@ -38,8 +39,10 @@ public class VenueSettingsService(
                 v.SuspensionReason,
                 IsPublished = v.PublishedAt != null,
                 HasWorkingHours = v.WorkingHours.Any(),
+                HasOpenDay = v.WorkingHours.Any(w => !w.IsClosed),
                 ZoneCount = v.Zones.Count,
-                SpaceCount = v.Spaces.Count,
+                SpaceCount = v.Spaces.Count(s => !s.IsDeleted),
+                ActivePricedSpaceCount = v.Spaces.Count(s => !s.IsDeleted && s.Status == SpaceStatus.Active && s.HourlyPrice > 0),
                 StaffCount = v.Staff.Count(s => s.IsActive),
                 v.FreeCancellationHours,
                 v.LateCancellationRefundPercent
@@ -63,8 +66,13 @@ public class VenueSettingsService(
             SuspensionReason = venue.SuspensionReason,
             IsPublished = venue.IsPublished,
             HasWorkingHours = venue.HasWorkingHours,
+            HasPhoto = venue.PhotoUrls.Count > 0,
+            HasOpenDay = venue.HasOpenDay,
             ZoneCount = venue.ZoneCount,
             SpaceCount = venue.SpaceCount,
+            ActivePricedSpaceCount = venue.ActivePricedSpaceCount,
+            CanGoLive = venue.Status != VenueStatus.Suspended && venue.PhotoUrls.Count > 0 && venue.HasOpenDay
+                && venue.ZoneCount > 0 && venue.ActivePricedSpaceCount > 0,
             StaffCount = venue.StaffCount,
             FreeCancellationHours = venue.FreeCancellationHours,
             LateCancellationRefundPercent = venue.LateCancellationRefundPercent
@@ -312,6 +320,66 @@ public class VenueSettingsService(
 
         venue.FreeCancellationHours = model.FreeCancellationHours;
         venue.LateCancellationRefundPercent = model.LateCancellationRefundPercent;
+        await db.SaveChangesAsync();
+
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> GoLiveAsync(Guid userId, Guid venueId)
+    {
+        if (!await accessService.IsManagerAsync(userId, venueId))
+        {
+            return ServiceResult.Fail(NotManager);
+        }
+
+        var dashboard = await GetDashboardAsync(venueId);
+        if (dashboard is null)
+        {
+            return ServiceResult.Fail("Venue not found.");
+        }
+
+        if (dashboard.Status == VenueStatus.Suspended)
+        {
+            return ServiceResult.Fail("This venue is suspended by the admin.");
+        }
+
+        if (dashboard.Status == VenueStatus.Active)
+        {
+            return ServiceResult.Success();
+        }
+
+        if (!dashboard.CanGoLive)
+        {
+            return ServiceResult.Fail("Please complete all setup steps first.");
+        }
+
+        var venue = await db.Venues.FirstAsync(v => v.Id == venueId);
+        venue.Status = VenueStatus.Active;
+        venue.PublishedAt ??= DateTime.UtcNow;
+        await db.SaveChangesAsync();
+
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> TakeOfflineAsync(Guid userId, Guid venueId)
+    {
+        if (!await accessService.IsManagerAsync(userId, venueId))
+        {
+            return ServiceResult.Fail(NotManager);
+        }
+
+        var venue = await db.Venues.FirstOrDefaultAsync(v => v.Id == venueId);
+        if (venue is null)
+        {
+            return ServiceResult.Fail("Venue not found.");
+        }
+
+        if (venue.Status != VenueStatus.Active)
+        {
+            return ServiceResult.Fail("Only a live venue can be taken offline.");
+        }
+
+        venue.Status = VenueStatus.Inactive;
         await db.SaveChangesAsync();
 
         return ServiceResult.Success();

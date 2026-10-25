@@ -19,6 +19,11 @@ public class VenueDashboardViewModel
     public int SpaceCount { get; set; }
     public int StaffCount { get; set; }
 
+    public bool HasPhoto { get; set; }
+    public bool HasOpenDay { get; set; }
+    public int ActivePricedSpaceCount { get; set; }
+    public bool CanGoLive { get; set; }
+
     public int FreeCancellationHours { get; set; }
     public int LateCancellationRefundPercent { get; set; }
 }

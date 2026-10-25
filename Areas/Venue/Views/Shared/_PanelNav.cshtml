@@ -30,6 +30,7 @@
 
 <nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Venue menu">
     <a asp-area="Venue" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Dashboard")"><i class="bi bi-speedometer2" aria-hidden="true"></i>Overview</a>
+    <a asp-area="Venue" asp-controller="Spaces" asp-action="Index" class="nav-link @Active("Spaces")"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Zones & spaces</a>
     @if (current.IsManager)
     {
         <a asp-area="Venue" asp-controller="Details" asp-action="Index" class="nav-link @Active("Details")"><i class="bi bi-building" aria-hidden="true"></i>Venue details</a>
