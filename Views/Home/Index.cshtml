@@ -1,4 +1,5 @@
-﻿@{
+﻿@model HomeIndexViewModel
+@{
     ViewData["Title"] = "Home";
 }
 
@@ -15,26 +16,25 @@
 
                     <form asp-controller="Venues" asp-action="Index" method="get">
                         <div class="mb-3">
-                            <label for="city" class="form-label">City</label>
-                            <select id="city" name="city" class="form-select">
+                            <label for="City" class="form-label">City</label>
+                            <select id="City" name="City" class="form-select">
                                 <option value="">All cities</option>
-                                <option>İstanbul</option>
-                                <option>Ankara</option>
-                                <option>İzmir</option>
-                                <option>Bursa</option>
-                                <option>Antalya</option>
+                                @foreach (var city in Model.Cities)
+                                {
+                                    <option value="@city">@city</option>
+                                }
                             </select>
                         </div>
 
                         <div class="mb-3">
-                            <label for="date" class="form-label">Date</label>
-                            <input type="date" id="date" name="date" class="form-control" data-min-today>
+                            <label for="Date" class="form-label">Date</label>
+                            <input type="date" id="Date" name="Date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control">
                         </div>
 
                         <div class="row g-3 mb-3">
                             <div class="col-sm-6">
-                                <label for="type" class="form-label">Space type</label>
-                                <select id="type" name="type" class="form-select">
+                                <label for="Type" class="form-label">Space type</label>
+                                <select id="Type" name="Type" class="form-select">
                                     <option value="">All</option>
                                     <option value="Desk">Desk</option>
                                     <option value="MeetingRoom">Meeting room</option>
@@ -42,11 +42,12 @@
                                 </select>
                             </div>
                             <div class="col-sm-6">
-                                <label for="capacity" class="form-label">People</label>
-                                <select id="capacity" name="capacity" class="form-select">
-                                    <option value="1">1 person</option>
-                                    <option value="2">2 - 4 people</option>
-                                    <option value="5">5 - 10 people</option>
+                                <label for="People" class="form-label">People</label>
+                                <select id="People" name="People" class="form-select">
+                                    <option value="">Any</option>
+                                    <option value="1">1+ person</option>
+                                    <option value="2">2+ people</option>
+                                    <option value="5">5+ people</option>
                                     <option value="10">10+ people</option>
                                 </select>
                             </div>

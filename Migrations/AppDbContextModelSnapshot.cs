@@ -872,6 +872,12 @@ namespace CoWorkingHub.Migrations
                     b.Property<int>("LateCancellationRefundPercent")
                         .HasColumnType("integer");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)

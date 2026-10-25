@@ -93,6 +93,8 @@ public class VenueSettingsService(
                 Phone = v.Phone,
                 Email = v.Email,
                 Amenities = v.Amenities,
+                Latitude = v.Latitude,
+                Longitude = v.Longitude,
                 PhotoUrls = v.PhotoUrls
             })
             .FirstOrDefaultAsync();
@@ -129,6 +131,11 @@ public class VenueSettingsService(
         if (amenities.Any(a => !VenueAmenities.All.Contains(a)))
         {
             return ServiceResult.Fail("Please choose amenities from the list.");
+        }
+
+        if ((model.Latitude is null) != (model.Longitude is null))
+        {
+            return ServiceResult.Fail("Please pick the location on the map again.");
         }
 
         var removedPhotos = venue.PhotoUrls.Intersect(model.RemovePhotoUrls).ToList();
@@ -182,6 +189,8 @@ public class VenueSettingsService(
             venue.Phone = model.Phone.Trim();
             venue.Email = model.Email.Trim();
             venue.Amenities = amenities;
+            venue.Latitude = model.Latitude is null ? null : Math.Round(model.Latitude.Value, 6);
+            venue.Longitude = model.Longitude is null ? null : Math.Round(model.Longitude.Value, 6);
             venue.PhotoUrls = keptPhotos.Concat(newPhotos).ToList();
 
             await db.SaveChangesAsync();

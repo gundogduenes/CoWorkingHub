@@ -3,6 +3,7 @@ using CoWorkingHub.Data;
 using CoWorkingHub.Middleware;
 using CoWorkingHub.Models;
 using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Catalog;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Settings;
@@ -87,6 +88,8 @@ builder.Services.AddScoped<IVenueSettingsService, VenueSettingsService>();
 builder.Services.AddScoped<IZoneService, ZoneService>();
 builder.Services.AddScoped<ISpaceService, SpaceService>();
 builder.Services.AddScoped<IStaffService, StaffService>();
+builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+builder.Services.AddScoped<ICatalogService, CatalogService>();
 
 var app = builder.Build();
 

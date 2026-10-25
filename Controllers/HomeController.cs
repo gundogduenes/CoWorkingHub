@@ -1,15 +1,17 @@
 ﻿using System.Diagnostics;
 using CoWorkingHub.Models;
+using CoWorkingHub.Services.Catalog;
+using CoWorkingHub.ViewModels.Home;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Controllers;
 
-// Static pages: home, about, contact and error page.
-public class HomeController : Controller
+// Home, about, contact and error page.
+public class HomeController(ICatalogService catalogService) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View();
+        return View(new HomeIndexViewModel { Cities = await catalogService.GetCitiesAsync() });
     }
 
     public IActionResult About()
