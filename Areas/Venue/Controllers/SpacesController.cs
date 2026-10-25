@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Areas.Venue.Controllers;
 
-public class SpacesController(ISpaceService spaceService) : VenuePanelController
+public class SpacesController(ISpaceService spaceService, IVenueSettingsService settingsService) : VenuePanelController
 {
     // 10 photos of 5 MB each, plus the form fields
     private const long MaxRequestSize = 60 * 1024 * 1024;
@@ -99,6 +99,7 @@ public class SpacesController(ISpaceService spaceService) : VenuePanelController
     {
         var result = await spaceService.DeleteAsync(User.GetUserId(), CurrentVenue.Id, id);
         SetMessage(result, "The space has been deleted.");
+        await CheckSetupAsync(result);
         return RedirectToAction(nameof(Index));
     }
 
@@ -114,6 +115,7 @@ public class SpacesController(ISpaceService spaceService) : VenuePanelController
 
         var result = await spaceService.SetMaintenanceAsync(CurrentVenue.Id, model.Id, model.Note);
         SetMessage(result, "The space is now under maintenance.");
+        await CheckSetupAsync(result);
         return RedirectToAction(nameof(Index));
     }
 
@@ -124,6 +126,14 @@ public class SpacesController(ISpaceService spaceService) : VenuePanelController
         var result = await spaceService.EndMaintenanceAsync(CurrentVenue.Id, id);
         SetMessage(result, "The space is open for bookings again.");
         return RedirectToAction(nameof(Index));
+    }
+
+    private async Task CheckSetupAsync(ServiceResult result)
+    {
+        if (result.Succeeded && await settingsService.TakeOfflineIfIncompleteAsync(CurrentVenue.Id))
+        {
+            TempData["Error"] = VenueOfflineMessage;
+        }
     }
 
     private void SetMessage(ServiceResult result, string success)

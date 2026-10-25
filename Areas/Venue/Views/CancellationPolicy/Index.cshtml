@@ -1,15 +1,15 @@
 ﻿@model CancellationPolicyViewModel
 @{
     ViewData["Title"] = "Cancellation Policy";
-    ViewData["Subtitle"] = "Refunds when a customer cancels a booking";
 }
 
 <div class="row g-4">
     <div class="col-xl-7">
         <form asp-area="Venue" asp-controller="CancellationPolicy" asp-action="Index" method="post" class="card border-0 rounded-4 shadow-sm" data-cancellation-policy>
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Cancellation rules</h2>
+            </div>
             <div class="card-body p-4">
-                <h2 class="h5 mb-1">Cancellation rules</h2>
-                <p class="text-secondary small mb-4">Applies to hourly bookings paid by card.</p>
 
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
 
@@ -44,8 +44,10 @@
     @* Filled from the inputs by venue-panel.js *@
     <aside class="col-xl-5">
         <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">What customers see</h2>
+            </div>
             <div class="card-body p-4">
-                <h2 class="h6 mb-3">What customers see</h2>
                 <ul class="list-unstyled d-grid gap-2 mb-0 small">
                     <li class="policy-row">
                         <span data-policy-free-when>More than @Model.FreeCancellationHours hours before the start</span>

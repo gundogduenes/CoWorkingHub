@@ -8,7 +8,7 @@ namespace CoWorkingHub.Areas.Venue.Controllers;
 
 // Zone changes are made on the Spaces page
 [VenueManagerOnly]
-public class ZonesController(IZoneService zoneService) : VenuePanelController
+public class ZonesController(IZoneService zoneService, IVenueSettingsService settingsService) : VenuePanelController
 {
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -41,6 +41,12 @@ public class ZonesController(IZoneService zoneService) : VenuePanelController
     public async Task<IActionResult> Delete(Guid id)
     {
         var result = await zoneService.DeleteAsync(User.GetUserId(), CurrentVenue.Id, id);
+        if (result.Succeeded && await settingsService.TakeOfflineIfIncompleteAsync(CurrentVenue.Id))
+        {
+            TempData["Error"] = VenueOfflineMessage;
+            return RedirectToAction("Index", "Spaces");
+        }
+
         return Back(result, "The zone has been deleted.");
     }
 

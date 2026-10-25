@@ -1,7 +1,6 @@
 ﻿@model ApplicationIndexViewModel
 @{
     ViewData["Title"] = "Venue Applications";
-    ViewData["Subtitle"] = "Review the venues that applied to join the platform";
 
     // Filter tabs: null = all.
     var tabs = new (ApplicationStatus? Status, string Text)[]
@@ -33,8 +32,7 @@
     {
         <div class="card-body p-5 text-center">
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-inbox" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-1">No applications here</h2>
-            <p class="text-secondary mb-0">Applications appear here once a venue owner submits them.</p>
+            <h2 class="h5 mb-0">No applications here</h2>
         </div>
     }
     else

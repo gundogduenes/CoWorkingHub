@@ -385,6 +385,21 @@ public class VenueSettingsService(
         return ServiceResult.Success();
     }
 
+    public async Task<bool> TakeOfflineIfIncompleteAsync(Guid venueId)
+    {
+        var dashboard = await GetDashboardAsync(venueId);
+        if (dashboard is null || dashboard.Status != VenueStatus.Active || dashboard.CanGoLive)
+        {
+            return false;
+        }
+
+        var venue = await db.Venues.FirstAsync(v => v.Id == venueId);
+        venue.Status = VenueStatus.Inactive;
+        await db.SaveChangesAsync();
+
+        return true;
+    }
+
     // 24:00 is stored as 23:59:59
     private static TimeOnly ToTime(int hour) => hour == 24 ? new TimeOnly(23, 59, 59) : new TimeOnly(hour, 0);
 

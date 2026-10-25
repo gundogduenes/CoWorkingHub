@@ -2,7 +2,6 @@
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
     ViewData["Title"] = "Working Hours";
-    ViewData["Subtitle"] = "When customers can book your spaces";
 
     // Whole hours; 24:00 is midnight
     var openHours = Enumerable.Range(0, 24).Select(h => new SelectListItem($"{h:00}:00", h.ToString())).ToList();
@@ -12,14 +11,10 @@
 <div class="row g-4">
     <div class="col-xxl-8">
         <form asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" method="post" class="card border-0 rounded-4 shadow-sm" data-working-hours>
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Opening hours</h2>
+            </div>
             <div class="card-body p-4">
-                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
-                    <div>
-                        <h2 class="h5 mb-1">Opening hours</h2>
-                        <p class="text-secondary small mb-0">Whole hours only. 24:00 means midnight.</p>
-                    </div>
-                    <button type="button" class="btn btn-light border btn-sm" data-copy-first-day><i class="bi bi-copy me-1" aria-hidden="true"></i>Copy Monday to all days</button>
-                </div>
 
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
 
@@ -57,11 +52,21 @@
     </div>
 
     <aside class="col-xxl-4">
-        <div class="card border-0 rounded-4 shadow-sm">
+        <div class="side-sticky card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">This week</h2>
+            </div>
             <div class="card-body p-4">
-                <span class="icon-box"><i class="bi bi-clock" aria-hidden="true"></i></span>
-                <h2 class="h6 mb-1">How hours are used</h2>
-                <p class="small text-secondary mb-0">Customers can only book inside these hours. Closed days can't be booked, and every booking ends by closing time.</p>
+                <ul class="list-unstyled small mb-0">
+                    @foreach (var day in Model.Days)
+                    {
+                        <li class="d-flex justify-content-between py-1">
+                            <span>@day.Day</span>
+                            <span class="fw-semibold" data-summary-day></span>
+                        </li>
+                    }
+                </ul>
+                <p class="small text-secondary border-top pt-3 mt-3 mb-0" data-summary-total></p>
             </div>
         </div>
     </aside>

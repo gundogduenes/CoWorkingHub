@@ -171,9 +171,10 @@
             </div>
 
             <form asp-area="Admin" asp-controller="Applications" asp-action="RequestRevision" method="post" class="card border-0 rounded-4 shadow-sm mb-4">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Request changes</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h6 mb-1">Request changes</h2>
-                    <p class="small text-secondary mb-3">The applicant sees your note, edits the application and submits it again.</p>
                     <input type="hidden" name="Id" value="@Model.Id">
                     <label for="revisionNote" class="form-label">Note to the applicant</label>
                     <textarea id="revisionNote" name="Note" class="form-control mb-3" rows="4" maxlength="2000" required ></textarea>
@@ -183,9 +184,10 @@
 
             <form asp-area="Admin" asp-controller="Applications" asp-action="Reject" method="post" class="card border-0 rounded-4 shadow-sm"
                   data-confirm-title="Reject application" data-confirm="The application will be rejected. This cannot be undone.">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Reject</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h6 mb-1">Reject</h2>
-                    <p class="small text-secondary mb-3">Final decision. Your note is shown to the applicant as the reason.</p>
                     <input type="hidden" name="Id" value="@Model.Id">
                     <label for="rejectNote" class="form-label">Reason</label>
                     <textarea id="rejectNote" name="Note" class="form-control mb-3" rows="3" maxlength="2000" required></textarea>

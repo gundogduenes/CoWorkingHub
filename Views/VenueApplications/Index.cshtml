@@ -1,7 +1,6 @@
 ﻿@model VenueApplicationIndexViewModel
 @{
     ViewData["Title"] = "My Venue Applications";
-    ViewData["Subtitle"] = "Follow the status of the venues you applied with.";
     Layout = "_AccountLayout";
 
     // Filter tabs: null = all
@@ -18,8 +17,7 @@
 
 <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
     <div>
-        <h1 class="h2 mb-1">@ViewData["Title"]</h1>
-        <p class="text-secondary mb-0">@ViewData["Subtitle"]</p>
+        <h1 class="h2 mb-0">@ViewData["Title"]</h1>
     </div>
     @if (Model.ApplyBlockedReason is null)
     {
@@ -49,13 +47,11 @@
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-shop" aria-hidden="true"></i></span>
             @if (Model.Status is null)
             {
-                <h2 class="h5 mb-1">No applications yet</h2>
-                <p class="text-secondary mb-0">Tell us about your venue. After our review it goes live and you can start taking bookings.</p>
+                <h2 class="h5 mb-0">No applications yet</h2>
             }
             else
             {
-                <h2 class="h5 mb-1">No applications here</h2>
-                <p class="text-secondary mb-0">You have no applications with this status.</p>
+                <h2 class="h5 mb-0">No applications here</h2>
             }
         </div>
     }

@@ -12,7 +12,12 @@
         ("Spaces", Model.ActivePricedSpaceCount > 0 ? $"{Model.ActivePricedSpaceCount} bookable {(Model.ActivePricedSpaceCount == 1 ? "space" : "spaces")}" : "Add at least one space with a price", Model.ActivePricedSpaceCount > 0, "Spaces"),
         ("Cancellation policy", $"Free up to {Model.FreeCancellationHours} hours before the start, then {Model.LateCancellationRefundPercent}% refund", true, "CancellationPolicy")
     };
-    var missing = setup.Where(s => !s.Done).Select(s => s.Title.ToLower()).ToList();
+    var todo = new List<string>();
+    if (!Model.HasPhoto) todo.Add("add at least one venue photo");
+    if (!Model.HasOpenDay) todo.Add("open at least one day in working hours");
+    if (Model.ZoneCount == 0) todo.Add("create a zone");
+    if (Model.ActivePricedSpaceCount == 0) todo.Add("add a space with a price");
+    var todoText = todo.Count > 1 ? string.Join(", ", todo.Take(todo.Count - 1)) + " and " + todo.Last() : todo.FirstOrDefault();
 
     var stats = new (string Label, int Value, string Icon)[]
     {
@@ -34,9 +39,10 @@
             </div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Venue setup</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-1">Venue setup</h2>
-                    <p class="text-secondary small mb-3">What customers need to find and book your venue.</p>
                     <ul class="list-unstyled mb-0">
                         @foreach (var item in setup)
                         {
@@ -61,13 +67,13 @@
                                   data-confirm-title="Go live" data-confirm="Customers will be able to find and book @Model.Name.">
                                 <button type="submit" class="btn btn-primary" disabled="@(!Model.CanGoLive)"><i class="bi bi-rocket-takeoff me-1" aria-hidden="true"></i>Go live</button>
                                 <span class="small text-secondary">
-                                    @(Model.CanGoLive ? "Everything is ready." : $"To go live, complete: {string.Join(", ", missing)}.")
+                                    @(Model.CanGoLive ? "Everything is ready." : $"To go live, {todoText}.")
                                 </span>
                             </form>
                         }
                         else
                         {
-                            <p class="small text-secondary mb-0">The venue manager can publish the venue when every step is done.</p>
+                            <p class="small text-secondary mb-0">Only a manager can publish the venue.</p>
                         }
                     </div>
                 </div>
@@ -118,7 +124,7 @@ else
                         {
                             <form asp-controller="Dashboard" asp-action="TakeOffline" method="post"
                                   data-confirm-title="Take offline" data-confirm="Customers won't be able to find or book @Model.Name until you go live again.">
-                                <button type="submit" class="btn btn-outline-danger btn-sm bg-white"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Take offline</button>
+                                <button type="submit" class="btn btn-light border btn-sm text-danger"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Take offline</button>
                             </form>
                         }
                         else if (Model.Status == VenueStatus.Inactive)
@@ -148,7 +154,10 @@ else
 
         @if (current.IsManager && Model.Status == VenueStatus.Inactive && !Model.CanGoLive)
         {
-            <p class="small text-secondary border-top px-4 py-3 mb-0">To go live again, complete: @(string.Join(", ", missing)).</p>
+            <div class="alert alert-warning d-flex gap-2 small m-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span><strong>Your venue can't go live yet.</strong> Before customers can book it again, please @todoText.</span>
+            </div>
         }
     </div>
 }

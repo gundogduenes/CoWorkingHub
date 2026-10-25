@@ -22,4 +22,7 @@ public interface IVenueSettingsService
     Task<ServiceResult> GoLiveAsync(Guid userId, Guid venueId);
 
     Task<ServiceResult> TakeOfflineAsync(Guid userId, Guid venueId);
+
+    // Returns true if a live venue was taken offline
+    Task<bool> TakeOfflineIfIncompleteAsync(Guid venueId);
 }

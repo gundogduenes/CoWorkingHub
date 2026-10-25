@@ -36,21 +36,38 @@ if (workingHoursForm) {
         updateDay(day);
     });
 
-    workingHoursForm.querySelector("[data-copy-first-day]").addEventListener("click", function () {
-        const first = days[0];
-        const toggles = first.querySelectorAll("[data-day-toggle]");
-        const selects = first.querySelectorAll("select");
+    // Week summary next to the form
+    const summaryDays = document.querySelectorAll("[data-summary-day]");
+    const summaryTotal = document.querySelector("[data-summary-total]");
 
-        days.slice(1).forEach(function (day) {
-            day.querySelectorAll("[data-day-toggle]").forEach(function (toggle, i) {
-                toggle.checked = toggles[i].checked;
-            });
-            day.querySelectorAll("select").forEach(function (select, i) {
-                select.value = selects[i].value;
-            });
-            updateDay(day);
+    function updateSummary() {
+        let openDays = 0;
+        let totalHours = 0;
+
+        days.forEach(function (day, i) {
+            const [closed, allDay] = day.querySelectorAll("[data-day-toggle]");
+            const [open, close] = day.querySelectorAll("select");
+
+            if (closed.checked) {
+                summaryDays[i].textContent = "Closed";
+            } else if (allDay.checked) {
+                summaryDays[i].textContent = "24 hours";
+                openDays++;
+                totalHours += 24;
+            } else {
+                summaryDays[i].textContent = open.selectedOptions[0].text + " - " + close.selectedOptions[0].text;
+                openDays++;
+                totalHours += Math.max(close.value - open.value, 0);
+            }
+
+            summaryDays[i].classList.toggle("text-secondary", closed.checked);
         });
-    });
+
+        summaryTotal.textContent = openDays + " open days, " + totalHours + " hours a week";
+    }
+
+    workingHoursForm.addEventListener("change", updateSummary);
+    updateSummary();
 }
 
 // ----- Cancellation policy -----

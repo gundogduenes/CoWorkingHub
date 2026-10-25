@@ -13,6 +13,7 @@ namespace CoWorkingHub.Areas.Venue.Controllers;
 public abstract class VenuePanelController : Controller
 {
     protected const string CurrentVenueCookie = "CurrentVenue";
+    protected const string VenueOfflineMessage = "Your venue is offline now. Add a zone and a bookable space to go live again.";
 
     protected CurrentVenueViewModel CurrentVenue { get; private set; } = default!;
 

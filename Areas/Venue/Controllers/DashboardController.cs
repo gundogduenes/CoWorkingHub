@@ -27,7 +27,7 @@ public class DashboardController(IVenueSettingsService settingsService, IVenueAc
         var result = await settingsService.GoLiveAsync(User.GetUserId(), CurrentVenue.Id);
         if (result.Succeeded)
         {
-            TempData["Success"] = "Your venue is live. Customers can now find and book it.";
+            TempData["Success"] = "Your venue is live.";
         }
         else
         {
@@ -45,7 +45,7 @@ public class DashboardController(IVenueSettingsService settingsService, IVenueAc
         var result = await settingsService.TakeOfflineAsync(User.GetUserId(), CurrentVenue.Id);
         if (result.Succeeded)
         {
-            TempData["Success"] = "Your venue is offline. Customers can't find or book it now.";
+            TempData["Success"] = "Your venue is offline.";
         }
         else
         {

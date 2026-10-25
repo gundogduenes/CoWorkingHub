@@ -2,7 +2,6 @@
 @inject CoWorkingHub.Services.Locations.ILocationService Locations
 @{
     ViewData["Title"] = "Venue Details";
-    ViewData["Subtitle"] = "What customers see on your venue page";
 
     const int maxPhotos = CoWorkingHub.Services.VenueApplications.VenueApplicationService.MaxPhotos;
     const int maxFileSizeMb = CoWorkingHub.Services.Files.PhotoStorage.MaxFileSizeMb;
@@ -22,8 +21,10 @@
             <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Basic information</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-4">Basic information</h2>
                     <div class="row g-3">
                         <div class="col-12">
                             <label asp-for="Name" class="form-label">Venue name</label>
@@ -69,8 +70,10 @@
             </div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Contact and amenities</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-4">Contact and amenities</h2>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label asp-for="Phone" class="form-label">Phone</label>
@@ -97,9 +100,10 @@
             </div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Photos</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-1">Photos</h2>
-                    <p class="text-secondary small mb-4">Use the star to choose the cover photo. Removed photos are deleted when you save.</p>
 
                     @if (Model.PhotoUrls.Count > 0)
                     {
@@ -125,9 +129,10 @@
 
         <aside class="col-xl-4">
             <div class="side-sticky card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Save your changes</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h6 mb-1">Save your changes</h2>
-                    <p class="small text-secondary mb-3">Changes show on your venue page right away.</p>
                     <button type="submit" class="btn btn-primary w-100">Save Changes</button>
                 </div>
             </div>

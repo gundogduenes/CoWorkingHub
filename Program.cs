@@ -86,6 +86,7 @@ builder.Services.AddScoped<IVenueAccessService, VenueAccessService>();
 builder.Services.AddScoped<IVenueSettingsService, VenueSettingsService>();
 builder.Services.AddScoped<IZoneService, ZoneService>();
 builder.Services.AddScoped<ISpaceService, SpaceService>();
+builder.Services.AddScoped<IStaffService, StaffService>();
 
 var app = builder.Build();
 

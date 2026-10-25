@@ -36,7 +36,7 @@
         <div class="page-intro">
             <span class="label-pill label-pill-accent"><span class="dot"></span>For venue owners</span>
             <h1 class="display-title mb-3">@(isNew ? "List your venue on CoWorkingHub" : Model.Name)</h1>
-            <p class="text-secondary fs-5 mb-0">Fill in your application. After our team reviews it, your venue goes live and starts taking bookings.</p>
+            <p class="text-secondary fs-5 mb-0">List your venue on CoWorkingHub.</p>
         </div>
     </div>
 </section>
@@ -71,8 +71,7 @@
 
                         @* Step 1 *@
                         <fieldset class="wizard-step" data-title="Venue details">
-                            <h2 class="h5 mb-1">Venue details</h2>
-                            <p class="text-secondary small mb-4">Tell us where your venue is and what it is like.</p>
+                            <h2 class="h5 mb-4">Venue details</h2>
                             <div class="row g-3">
                                 <div class="col-12">
                                     <label asp-for="Name" class="form-label">Venue name</label>
@@ -119,8 +118,7 @@
 
                         @* Step 2 *@
                         <fieldset class="wizard-step" data-title="Workspaces" data-space-step>
-                            <h2 class="h5 mb-1">Workspaces</h2>
-                            <p class="text-secondary small mb-4">Choose the types of space your venue has and how many of each. After approval you set up the floors, spaces and prices in your venue panel.</p>
+                            <h2 class="h5 mb-4">Workspaces</h2>
                             <div class="d-grid gap-3">
                                 @foreach (var space in spaceTypes)
                                 {
@@ -150,8 +148,7 @@
 
                         @* Step 3 *@
                         <fieldset class="wizard-step" data-title="Contact & amenities">
-                            <h2 class="h5 mb-1">Contact & amenities</h2>
-                            <p class="text-secondary small mb-4">How customers can reach you and what your venue offers.</p>
+                            <h2 class="h5 mb-4">Contact & amenities</h2>
                             <div class="row g-3">
                                 <div class="col-md-6">
                                     <label asp-for="Phone" class="form-label">Phone</label>
@@ -178,8 +175,7 @@
 
                         @* Step 4 *@
                         <fieldset class="wizard-step" data-title="Photos" data-photo-step>
-                            <h2 class="h5 mb-1">Photos</h2>
-                            <p class="text-secondary small mb-4">Good photos bring more bookings. The first photo is used as the cover.</p>
+                            <h2 class="h5 mb-4">Photos</h2>
 
                             @if (Model.PhotoUrls.Count > 0)
                             {
@@ -214,8 +210,7 @@
 
                         @* Step 5: review, filled by venue-application.js *@
                         <fieldset class="wizard-step" data-title="Review">
-                            <h2 class="h5 mb-1">Review your application</h2>
-                            <p class="text-secondary small mb-4">This is what our team will see. You can go back to any step to change something.</p>
+                            <h2 class="h5 mb-4">Review your application</h2>
 
                             <div class="border rounded-4 overflow-hidden">
                                 <div class="row g-1" data-review-photos></div>
@@ -294,7 +289,7 @@
                                 </li>
                             }
                         </ol>
-                        <p class="small text-white-50 border-top border-light border-opacity-25 pt-3 mt-3 mb-0">After you submit, our team reviews your application. Once it is approved, your venue panel opens.</p>
+                        <p class="small text-white-50 border-top border-light border-opacity-25 pt-3 mt-3 mb-0">Once approved, your venue panel opens.</p>
                     </div>
 
                     <div class="card border-0 rounded-4 shadow-sm">

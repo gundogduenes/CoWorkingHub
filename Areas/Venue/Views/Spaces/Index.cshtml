@@ -1,7 +1,6 @@
 ﻿@model SpacesIndexViewModel
 @{
     ViewData["Title"] = "Zones & Spaces";
-    ViewData["Subtitle"] = "The spaces customers can book";
 
     (string Label, string Icon) TypeInfo(SpaceType type) => type switch
     {
@@ -25,8 +24,7 @@
     <div class="card border-0 rounded-4 shadow-sm">
         <div class="card-body p-5 text-center">
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-layers" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-1">Start with a zone</h2>
-            <p class="text-secondary small mb-4">A zone groups your spaces, for example a floor or an area. Then add desks and rooms to it.</p>
+            <h2 class="h5 mb-4">Start with a zone</h2>
             @if (Model.IsManager)
             {
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#zoneModal">Add your first zone</button>

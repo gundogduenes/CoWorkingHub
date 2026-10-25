@@ -3,7 +3,7 @@
 @{
     var isNew = Model.Id is null;
     ViewData["Title"] = isNew ? "Add Space" : "Edit Space";
-    ViewData["Subtitle"] = isNew ? "A desk or room customers can book" : Model.Name;
+    ViewData["Subtitle"] = isNew ? null : Model.Name;
 
     const int maxPhotos = CoWorkingHub.Services.Venues.SpaceService.MaxPhotos;
     const int maxFileSizeMb = CoWorkingHub.Services.Files.PhotoStorage.MaxFileSizeMb;
@@ -32,8 +32,10 @@
             <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Space</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-4">Space</h2>
                     <div class="row g-3">
                         <div class="col-12">
                             <span class="form-label d-block">Type</span>
@@ -76,8 +78,10 @@
             </div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Price and booking rules</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-4">Price and booking rules</h2>
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label asp-for="HourlyPrice" class="form-label">Hourly price</label>
@@ -126,9 +130,10 @@
             </div>
 
             <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Photos <span class="text-secondary fw-normal fs-6">(optional)</span></h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-1">Photos <span class="text-secondary fw-normal fs-6">(optional)</span></h2>
-                    <p class="text-secondary small mb-4">Use the star to choose the cover photo. Removed photos are deleted when you save.</p>
 
                     @if (Model.PhotoUrls.Count > 0)
                     {
@@ -154,9 +159,10 @@
 
         <aside class="col-xl-4">
             <div class="side-sticky card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">@(isNew ? "Add this space" : "Save your changes")</h2>
+                </div>
                 <div class="card-body p-4">
-                    <h2 class="h6 mb-1">@(isNew ? "Add this space" : "Save your changes")</h2>
-                    <p class="small text-secondary mb-3">Spaces with a price can be booked once your venue is live.</p>
                     <button type="submit" class="btn btn-primary w-100 mb-2">@(isNew ? "Add Space" : "Save Changes")</button>
                     <a asp-action="Index" class="btn btn-light w-100">Cancel</a>
                 </div>
