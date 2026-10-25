@@ -1,0 +1,271 @@
+﻿@model VenuePageViewModel
+@{
+    ViewData["Title"] = Model.Name;
+
+    var spaceCount = Model.Zones.Sum(z => z.Spaces.Count);
+    var prices = Model.Zones.SelectMany(z => z.Spaces).Select(s => s.HourlyPrice).ToList();
+    var hasMap = Model.Latitude is not null && Model.Longitude is not null;
+    var today = DateTime.Today.DayOfWeek;
+
+    string Hours(CoWorkingHub.ViewModels.VenuePanel.WorkingDayViewModel day) =>
+        day.IsClosed ? "Closed" : day.IsOpen24Hours ? "24 hours" : $"{day.OpenHour:00}:00 - {day.CloseHour:00}:00";
+
+    string BookingHours(CatalogSpaceViewModel space) =>
+        space.MaxBookingHours is not null ? $"{space.MinBookingHours}-{space.MaxBookingHours} hours"
+        : space.MinBookingHours > 1 ? $"Min. {space.MinBookingHours} hours"
+        : "From 1 hour";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/glightbox/glightbox.min.css" />
+    @if (hasMap)
+    {
+        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+    }
+}
+
+@section Scripts {
+    <script src="~/lib/glightbox/glightbox.min.js"></script>
+    <script>
+        GLightbox({ selector: ".glightbox" });
+    </script>
+    @if (hasMap)
+    {
+        <script src="~/lib/leaflet/leaflet.js"></script>
+        <script src="~/js/venue-map.js" asp-append-version="true"></script>
+    }
+}
+
+<div class="container py-4 py-lg-5">
+    @if (Model.IsPreview)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-2 small mb-4">
+            <i class="bi bi-eye-slash" aria-hidden="true"></i><strong>This venue is not live.</strong>
+        </div>
+    }
+
+    <a asp-controller="Venues" asp-action="Index" class="small text-secondary text-decoration-none d-inline-flex align-items-center gap-1 mb-3">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>All venues
+    </a>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+        <div>
+            <h1 class="section-title mb-1">@Model.Name</h1>
+            <span class="text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.District, @Model.City</span>
+        </div>
+        @if (prices.Count > 0)
+        {
+            <span class="text-secondary">from <strong class="text-body fs-4">₺@prices.Min().ToString("0.##")</strong> / hour</span>
+        }
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-8 d-grid gap-4 align-content-start">
+            @if (Model.PhotoUrls.Count > 0)
+            {
+                @* Bootstrap carousel + GLightbox *@
+                <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                    <div id="venuePhotos" class="carousel slide">
+                        <div class="position-relative">
+                            <div class="carousel-inner">
+                                @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                                {
+                                    <div class="carousel-item @(i == 0 ? "active" : "")">
+                                        <a href="@Model.PhotoUrls[i]" class="glightbox cover-photo d-block" data-gallery="venue-photos">
+                                            <img src="@Model.PhotoUrls[i]" alt="@Model.Name, photo @(i + 1)" class="w-100 h-100 object-fit-cover">
+                                        </a>
+                                    </div>
+                                }
+                            </div>
+
+                            @if (Model.PhotoUrls.Count > 1)
+                            {
+                                <button class="carousel-control-prev" type="button" data-bs-target="#venuePhotos" data-bs-slide="prev">
+                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Previous photo</span>
+                                </button>
+                                <button class="carousel-control-next" type="button" data-bs-target="#venuePhotos" data-bs-slide="next">
+                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                                    <span class="visually-hidden">Next photo</span>
+                                </button>
+                            }
+                        </div>
+
+                        @if (Model.PhotoUrls.Count > 1)
+                        {
+                            <div class="carousel-indicators photo-thumbs">
+                                @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                                {
+                                    <button type="button" data-bs-target="#venuePhotos" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")"
+                                            aria-current="@(i == 0 ? "true" : null)" aria-label="Photo @(i + 1)">
+                                        <img src="@Model.PhotoUrls[i]" alt="" class="w-100 h-100 object-fit-cover">
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">About</h2>
+                </div>
+                <div class="card-body p-4">
+                    <p class="text-pre-line text-secondary @(Model.Amenities.Count == 0 ? "mb-0" : null)">@Model.Description</p>
+                    @if (Model.Amenities.Count > 0)
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var amenity in Model.Amenities)
+                            {
+                                <span class="badge rounded-pill bg-soft fw-medium px-3 py-2">@amenity</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm" id="spaces">
+                <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                    <h2 class="h5 mb-0 me-1">Spaces</h2>
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@spaceCount</span>
+                </div>
+                <div class="card-body px-4 pt-1 pb-3">
+                    @foreach (var zone in Model.Zones)
+                    {
+                        <div class="zone-block">
+                            <h3 class="h6 text-secondary text-uppercase small fw-semibold mb-0 pt-3">
+                                @(zone.Name ?? "Other spaces") <span class="fw-normal">· @zone.Spaces.Count</span>
+                            </h3>
+
+                            @foreach (var space in zone.Spaces)
+                            {
+                                var canBook = !space.IsUnderMaintenance;
+                                <div class="space-row py-3 @(canBook ? null : "opacity-75")">
+                                    <div class="d-flex gap-3">
+                                        @if (space.PhotoUrls.Count > 0)
+                                        {
+                                            @* First photo opens the space's gallery *@
+                                            <div class="space-thumb rounded-3 overflow-hidden position-relative flex-shrink-0">
+                                                @for (var i = 0; i < space.PhotoUrls.Count; i++)
+                                                {
+                                                    <a href="@space.PhotoUrls[i]" class="glightbox @(i == 0 ? "d-block w-100 h-100" : "d-none")" data-gallery="space-@space.Id"
+                                                       aria-label="@(i == 0 ? $"Photos of {space.Name}" : null)">
+                                                        @if (i == 0)
+                                                        {
+                                                            <img src="@space.PhotoUrls[0]" alt="" class="w-100 h-100 object-fit-cover">
+                                                        }
+                                                    </a>
+                                                }
+                                                @if (space.PhotoUrls.Count > 1)
+                                                {
+                                                    <span class="badge text-bg-dark position-absolute bottom-0 end-0 m-1"><i class="bi bi-images me-1" aria-hidden="true"></i>@space.PhotoUrls.Count</span>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="space-thumb rounded-3 bg-alt d-flex align-items-center justify-content-center text-secondary flex-shrink-0">
+                                                <i class="bi bi-image fs-3" aria-hidden="true"></i>
+                                            </div>
+                                        }
+
+                                        <div class="flex-grow-1 min-w-0">
+                                            <div class="d-flex flex-wrap justify-content-between gap-2">
+                                                <h4 class="h6 mb-1">@space.Name</h4>
+                                                <span class="text-nowrap"><strong>₺@space.HourlyPrice.ToString("0.##")</strong> <span class="small text-secondary">/ hour</span></span>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
+                                                <partial name="_SpaceTypeBadge" model="space.Type" />
+                                                <span class="small text-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i>@(space.Capacity == 1 ? "1 person" : $"Up to {space.Capacity} people")</span>
+                                                <span class="small text-secondary"><i class="bi bi-clock me-1" aria-hidden="true"></i>@BookingHours(space)</span>
+                                                @if (space.Access == CustomerAccess.CorporateOnly)
+                                                {
+                                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Corporate members only</span>
+                                                }
+                                                @if (space.IsUnderMaintenance)
+                                                {
+                                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-tools me-1" aria-hidden="true"></i>Under maintenance</span>
+                                                }
+                                            </div>
+                                            @if (!string.IsNullOrWhiteSpace(space.Description))
+                                            {
+                                                <p class="small text-secondary mb-0 mt-1">@space.Description</p>
+                                            }
+                                        </div>
+
+                                        @if (canBook)
+                                        {
+                                            <div class="d-none d-sm-flex align-items-center flex-shrink-0">
+                                                <button type="button" class="btn btn-primary btn-sm px-3" disabled>Book</button>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @if (canBook)
+                                    {
+                                        <button type="button" class="btn btn-primary btn-sm w-100 mt-3 d-sm-none" disabled>Book</button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <aside class="col-lg-4">
+            <div class="side-sticky d-grid gap-4">
+                <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                    @if (hasMap)
+                    {
+                        <div class="map-box" data-map data-lat="@Model.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                             data-lng="@Model.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
+                    }
+                    <div class="card-body p-4 small">
+                        <span class="info-label">Address</span>
+                        <p class="mb-3">@Model.Address, @Model.District / @Model.City</p>
+                        <div class="row g-3">
+                            <div class="col-6"><span class="info-label">Phone</span><a href="tel:@Model.Phone" class="text-body">@Model.Phone</a></div>
+                            <div class="col-6"><span class="info-label">Email</span><a href="mailto:@Model.Email" class="text-body text-break">@Model.Email</a></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-header bg-transparent px-4 py-3">
+                        <h2 class="h5 mb-0">Opening hours</h2>
+                    </div>
+                    <div class="card-body p-4">
+                        <ul class="list-unstyled small mb-0">
+                            @foreach (var day in Model.WorkingDays)
+                            {
+                                var isToday = day.Day == today;
+                                <li class="d-flex justify-content-between py-1 @(isToday ? "fw-semibold" : null)">
+                                    <span>
+                                        @day.Day
+                                        @if (isToday)
+                                        {
+                                            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-1">Today</span>
+                                        }
+                                    </span>
+                                    <span class="@(day.IsClosed ? "text-secondary" : "fw-semibold")">@Hours(day)</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-header bg-transparent px-4 py-3">
+                        <h2 class="h5 mb-0">Cancellation</h2>
+                    </div>
+                    <div class="card-body p-4 small d-grid gap-2">
+                        <span class="d-flex gap-2"><i class="bi bi-check-circle text-success" aria-hidden="true"></i>Free cancellation up to @Model.FreeCancellationHours hours before the start</span>
+                        <span class="d-flex gap-2"><i class="bi bi-info-circle text-secondary" aria-hidden="true"></i>Later cancellations: @(Model.LateCancellationRefundPercent == 0 ? "no refund" : $"{Model.LateCancellationRefundPercent}% refund")</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>

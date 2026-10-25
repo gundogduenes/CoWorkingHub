@@ -12,6 +12,8 @@ public class Venue
     public string District { get; set; } = default!;
     public string Phone { get; set; } = default!;
     public string Email { get; set; } = default!;
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public List<string> PhotoUrls { get; set; } = new();
     public List<string> Amenities { get; set; } = new();
     public string TimeZoneId { get; set; } = "Europe/Istanbul";

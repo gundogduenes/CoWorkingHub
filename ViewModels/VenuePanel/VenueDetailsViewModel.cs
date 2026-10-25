@@ -41,6 +41,13 @@ public class VenueDetailsViewModel
 
     public List<string> Amenities { get; set; } = new();
 
+    // Pin on the map, optional
+    [Range(35.5, 42.5, ErrorMessage = "Please pick a location in Türkiye.")]
+    public double? Latitude { get; set; }
+
+    [Range(25.5, 45.0, ErrorMessage = "Please pick a location in Türkiye.")]
+    public double? Longitude { get; set; }
+
     [Display(Name = "Photos")]
     public List<IFormFile> NewPhotos { get; set; } = new();
 

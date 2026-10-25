@@ -1,0 +1,213 @@
+﻿@model AdminVenueDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["Subtitle"] = "Venue";
+
+    var hasMap = Model.Latitude is not null && Model.Longitude is not null;
+    var managerCount = Model.Staff.Count(s => s.Role == VenueStaffRole.Manager);
+    var bannerClass = Model.Status switch
+    {
+        VenueStatus.Active => "",
+        VenueStatus.Suspended => " is-offline is-suspended",
+        _ => " is-offline"
+    };
+    var stateText = Model.Status switch
+    {
+        VenueStatus.Active => "Live",
+        VenueStatus.Suspended => "Suspended",
+        _ => "Offline"
+    };
+    var stats = new (string Icon, string Value, string Label)[]
+    {
+        ("bi-layers", Model.ZoneCount.ToString(), "Zones"),
+        ("bi-grid-3x3-gap", Model.SpaceCount.ToString(), "Spaces"),
+        ("bi-people", Model.Staff.Count.ToString(), "Team"),
+        ("bi-calendar-check", Model.PublishedAt?.ToString("dd.MM.yyyy") ?? "-", "Live since")
+    };
+}
+
+@section Styles {
+    @if (hasMap)
+    {
+        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
+    }
+}
+
+@section Scripts {
+    @if (hasMap)
+    {
+        <script src="~/lib/leaflet/leaflet.js"></script>
+        <script src="~/js/venue-map.js" asp-append-version="true"></script>
+    }
+}
+
+@section Actions {
+    <a asp-area="Admin" asp-controller="Venues" asp-action="Index" class="btn btn-light btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Back to list
+    </a>
+    <a asp-area="" asp-controller="Venues" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>View on site
+    </a>
+}
+
+<div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4 align-content-start">
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="venue-banner@(bannerClass)">
+                @if (Model.CoverPhotoUrl is not null)
+                {
+                    <img src="@Model.CoverPhotoUrl" alt="@Model.Name" class="w-100 h-100 object-fit-cover">
+                }
+                <span class="venue-state"><span class="venue-state-dot"></span>@stateText</span>
+                <div class="venue-banner-text p-4 text-white">
+                    <h2 class="h3 mb-1 text-white">@Model.Name</h2>
+                    <span class="small opacity-75"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address, @Model.District / @Model.City</span>
+                </div>
+            </div>
+
+            <div class="row g-0 stat-strip">
+                @foreach (var stat in stats)
+                {
+                    <div class="col-6 col-md-3 d-flex align-items-center gap-3">
+                        <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                        <span>
+                            <strong class="d-block @(stat.Value.Length > 3 ? "h6" : "h4") mb-0">@stat.Value</strong>
+                            <span class="small text-secondary">@stat.Label</span>
+                        </span>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h5 mb-0 me-1">Team</h2>
+                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">@managerCount @(managerCount == 1 ? "manager" : "managers")</span>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@(Model.Staff.Count - managerCount) staff</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr class="small text-secondary">
+                            <th class="ps-4 fw-semibold">Member</th>
+                            <th class="fw-semibold">Role</th>
+                            <th class="fw-semibold d-none d-md-table-cell">Added</th>
+                            <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in Model.Staff)
+                        {
+                            var initials = string.Concat(member.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                            var isManager = member.Role == VenueStaffRole.Manager;
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar">@initials</span>
+                                        <div>
+                                            <strong class="text-nowrap">@member.FullName</strong>
+                                            <span class="d-block small text-secondary">@member.Email</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (isManager)
+                                    {
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Manager</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Staff</span>
+                                    }
+                                </td>
+                                <td class="text-nowrap d-none d-md-table-cell">@member.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                <td class="pe-4 text-end">
+                                    @if (!isManager)
+                                    {
+                                        <form asp-area="Admin" asp-controller="Venues" asp-action="MakeManager" method="post"
+                                              data-confirm-title="Make manager" data-confirm="@member.FullName will be a manager of @Model.Name.">
+                                            <input type="hidden" name="id" value="@Model.Id">
+                                            <input type="hidden" name="staffId" value="@member.Id">
+                                            <button type="submit" class="btn btn-light border btn-sm text-nowrap">Make manager</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <aside class="col-xl-4 d-grid gap-4 align-content-start">
+        @if (Model.Status == VenueStatus.Suspended)
+        {
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Suspension</h2>
+                </div>
+                <div class="card-body p-4">
+                    <span class="info-label">Reason</span>
+                    <p class="small bg-alt rounded-3 p-3 text-pre-line">@Model.SuspensionReason</p>
+                    <form asp-area="Admin" asp-controller="Venues" asp-action="Unsuspend" method="post"
+                          data-confirm-title="Lift suspension" data-confirm="@Model.Name will be offline until its manager takes it live.">
+                        <input type="hidden" name="id" value="@Model.Id">
+                        <button type="submit" class="btn btn-dark w-100">Lift suspension</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Suspend venue</h2>
+                </div>
+                <div class="card-body p-4">
+                    <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#suspendModal">
+                        <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Suspend
+                    </button>
+                </div>
+            </div>
+        }
+
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            @if (hasMap)
+            {
+                <div class="map-box" data-map data-lat="@Model.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                     data-lng="@Model.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
+            }
+            <div class="card-body p-4 small">
+                <div class="row g-3">
+                    <div class="col-6"><span class="info-label">Phone</span>@Model.Phone</div>
+                    <div class="col-6"><span class="info-label">Email</span><span class="text-break">@Model.Email</span></div>
+                    <div class="col-6"><span class="info-label">Created</span>@Model.CreatedAt.ToString("dd.MM.yyyy")</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+</div>
+
+@if (Model.Status != VenueStatus.Suspended)
+{
+    <div class="modal fade" id="suspendModal" tabindex="-1" aria-labelledby="suspendTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-area="Admin" asp-controller="Venues" asp-action="Suspend" method="post" class="modal-content border-0 rounded-4 p-2">
+                <div class="modal-header border-0">
+                    <h3 class="modal-title fs-5" id="suspendTitle">Suspend @Model.Name</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body pt-0">
+                    <input type="hidden" name="Id" value="@Model.Id">
+                    <label for="Reason" class="form-label">Reason</label>
+                    <textarea id="Reason" name="Reason" class="form-control" rows="4" maxlength="1000" required></textarea>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Suspend</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}

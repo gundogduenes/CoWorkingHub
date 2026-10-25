@@ -156,3 +156,15 @@ document.querySelectorAll("[data-submit-on-change]").forEach(function (select) {
         select.form.submit();
     });
 });
+
+// Amenity dropdown on venue search: the button shows the ticked items
+document.querySelectorAll("[data-amenity-text]").forEach(function (button) {
+    const boxes = button.parentElement.querySelectorAll("input[type=checkbox]");
+
+    boxes.forEach(function (box) {
+        box.addEventListener("change", function () {
+            const names = Array.from(boxes).filter(b => b.checked).map(b => b.value);
+            button.textContent = names.length > 0 ? names.join(", ") : "Any";
+        });
+    });
+});

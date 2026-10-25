@@ -1,0 +1,200 @@
+﻿@model VenueIndexViewModel
+@{
+    ViewData["Title"] = "Venues";
+
+    var search = Model.Search;
+    var amenityText = search.Amenities.Count > 0 ? string.Join(", ", search.Amenities) : "Any";
+    var spaceTypes = new (SpaceType Type, string Text)[]
+    {
+        (SpaceType.Desk, "Desk"),
+        (SpaceType.MeetingRoom, "Meeting room"),
+        (SpaceType.PrivateOffice, "Private office")
+    };
+    var peopleOptions = new (int Value, string Text)[] { (1, "1+ person"), (2, "2+ people"), (5, "5+ people"), (10, "10+ people") };
+
+    // Page link that keeps every filter
+    string PageUrl(int page)
+    {
+        var query = new List<KeyValuePair<string, string?>>
+        {
+            new("Query", search.Query),
+            new("City", search.City),
+            new("District", search.District),
+            new("Date", search.Date?.ToString("yyyy-MM-dd")),
+            new("Type", search.Type?.ToString()),
+            new("People", search.People?.ToString()),
+            new("Page", page.ToString())
+        };
+        query.AddRange(search.Amenities.Select(a => new KeyValuePair<string, string?>("Amenities", a)));
+
+        return Url.Action("Index", "Venues") + QueryString.Create(query.Where(q => !string.IsNullOrEmpty(q.Value)));
+    }
+}
+
+<section class="glow-top py-5">
+    <div class="container">
+        <h1 class="section-title mb-4">Venues</h1>
+
+        <form asp-controller="Venues" asp-action="Index" method="get" class="card border-0 rounded-4 shadow-sm">
+            <div class="card-body p-3 p-md-4">
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-lg-6">
+                        <label for="Query" class="form-label">Search</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+                            <input type="search" id="Query" name="Query" value="@search.Query" class="form-control border-start-0" placeholder="Venue or district">
+                        </div>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label for="City" class="form-label">City</label>
+                        <select id="City" name="City" class="form-select" data-submit-on-change>
+                            <option value="">All cities</option>
+                            @foreach (var city in Model.Cities)
+                            {
+                                <option value="@city" selected="@(city == search.City)">@city</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <label for="District" class="form-label">District</label>
+                        <select id="District" name="District" class="form-select" disabled="@(Model.Districts.Count == 0)">
+                            <option value="">All districts</option>
+                            @foreach (var district in Model.Districts)
+                            {
+                                <option value="@district" selected="@(district == search.District)">@district</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-2">
+                        <label for="Date" class="form-label">Date</label>
+                        <input type="date" id="Date" name="Date" value="@search.Date?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control">
+                    </div>
+                    <div class="col-6 col-lg-2">
+                        <label for="Type" class="form-label">Space type</label>
+                        <select id="Type" name="Type" class="form-select">
+                            <option value="">All</option>
+                            @foreach (var type in spaceTypes)
+                            {
+                                <option value="@type.Type" selected="@(type.Type == search.Type)">@type.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-2">
+                        <label for="People" class="form-label">People</label>
+                        <select id="People" name="People" class="form-select">
+                            <option value="">Any</option>
+                            @foreach (var people in peopleOptions)
+                            {
+                                <option value="@people.Value" selected="@(people.Value == search.People)">@people.Text</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6 col-lg-3">
+                        <span class="form-label d-block" id="amenitiesLabel">Amenities</span>
+                        <div class="dropdown">
+                            <button type="button" class="form-select text-start text-truncate" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                    aria-expanded="false" aria-labelledby="amenitiesLabel" data-amenity-text>@amenityText</button>
+                            <div class="dropdown-menu p-3 w-100">
+                                @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
+                                {
+                                    var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
+                                    <div class="form-check py-1">
+                                        <input class="form-check-input" type="checkbox" id="amenity-@i" name="Amenities" value="@amenity" checked="@search.Amenities.Contains(amenity)">
+                                        <label class="form-check-label" for="amenity-@i">@amenity</label>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-3">
+                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <h2 class="h5 mt-5 mb-3">@Model.TotalCount @(Model.TotalCount == 1 ? "venue" : "venues")</h2>
+
+        @if (Model.Venues.Count == 0)
+        {
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-5 text-center">
+                    <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <h3 class="h5 mb-2">No venues found.</h3>
+                    <a asp-controller="Venues" asp-action="Index" class="link-accent small fw-semibold">Clear filters</a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                @foreach (var venue in Model.Venues)
+                {
+                    <div class="col">
+                        <article class="card venue-card h-100 border-0 rounded-4 overflow-hidden">
+                            <div class="position-relative">
+                                <div class="ratio ratio-16x10">
+                                    @if (venue.CoverPhotoUrl is not null)
+                                    {
+                                        <img src="@venue.CoverPhotoUrl" alt="@venue.Name" class="w-100 h-100 object-fit-cover">
+                                    }
+                                    else
+                                    {
+                                        <div class="bg-alt d-flex align-items-center justify-content-center text-secondary"><i class="bi bi-image fs-1" aria-hidden="true"></i></div>
+                                    }
+                                </div>
+                                <span class="badge rounded-pill text-bg-light city-tag">@venue.City</span>
+                            </div>
+                            <div class="card-body d-flex flex-column">
+                                <span class="small text-secondary">@venue.District, @venue.City</span>
+                                <h3 class="h5 mb-2">
+                                    <a asp-controller="Venues" asp-action="Details" asp-route-id="@venue.Id" class="stretched-link text-body text-decoration-none">@venue.Name</a>
+                                </h3>
+                                <div class="d-flex flex-wrap gap-1 mb-2">
+                                    @foreach (var type in venue.SpaceTypes)
+                                    {
+                                        <partial name="_SpaceTypeBadge" model="type" />
+                                    }
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    @foreach (var amenity in venue.Amenities.Take(3))
+                                    {
+                                        <span class="badge rounded-pill text-bg-light border fw-normal">@amenity</span>
+                                    }
+                                    @if (venue.Amenities.Count > 3)
+                                    {
+                                        <span class="badge rounded-pill text-bg-light border fw-normal">+@(venue.Amenities.Count - 3)</span>
+                                    }
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-auto">
+                                    <span class="small text-secondary">from <strong class="text-body fs-5">₺@venue.MinHourlyPrice.ToString("0.##")</strong> / hour</span>
+                                    <span class="link-accent small fw-semibold">View <span class="arrow">→</span></span>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                }
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="mt-5" aria-label="Pages">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
+                            <a class="page-link" href="@PageUrl(Model.Page - 1)" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                        </li>
+                        @for (var p = 1; p <= Model.TotalPages; p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : null)">
+                                <a class="page-link" href="@PageUrl(p)" aria-current="@(p == Model.Page ? "page" : null)">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
+                            <a class="page-link" href="@PageUrl(Model.Page + 1)" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        }
+    </div>
+</section>

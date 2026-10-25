@@ -69,6 +69,22 @@
                 </div>
             </div>
 
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                    <h2 class="h5 mb-0 me-auto">Location</h2>
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" data-map-clear>Remove pin</button>
+                </div>
+                <div class="map-box map-box-lg" data-map-picker data-lat-input="Latitude" data-lng-input="Longitude"></div>
+                <div class="card-body px-4 py-3">
+                    <span class="small text-secondary">Click the map to place the pin.</span>
+                    <span class="small text-danger d-block" data-map-warning hidden></span>
+                    <span asp-validation-for="Latitude" class="text-danger small d-block"></span>
+                    <span asp-validation-for="Longitude" class="text-danger small d-block"></span>
+                </div>
+                <input type="hidden" id="Latitude" name="Latitude" value="@Model.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                <input type="hidden" id="Longitude" name="Longitude" value="@Model.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+            </div>
+
             <div class="card border-0 rounded-4 shadow-sm">
                 <div class="card-header bg-transparent px-4 py-3">
                     <h2 class="h5 mb-0">Contact and amenities</h2>
@@ -143,6 +159,7 @@
 @section Styles {
     <link rel="stylesheet" href="~/lib/filepond/filepond.min.css" />
     <link rel="stylesheet" href="~/lib/filepond/filepond-plugin-image-preview.min.css" />
+    <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
 }
 
 @section Scripts {
@@ -153,4 +170,6 @@
     <script src="~/lib/filepond/filepond.min.js"></script>
     <script src="~/js/photo-upload.js" asp-append-version="true"></script>
     <script src="~/js/venue-panel.js" asp-append-version="true"></script>
+    <script src="~/lib/leaflet/leaflet.js"></script>
+    <script src="~/js/venue-map.js" asp-append-version="true"></script>
 }

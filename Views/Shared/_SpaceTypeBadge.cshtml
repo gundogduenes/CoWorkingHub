@@ -1,0 +1,10 @@
+﻿@model SpaceType
+@{
+    var (icon, text) = Model switch
+    {
+        SpaceType.Desk => ("bi-person-workspace", "Desk"),
+        SpaceType.MeetingRoom => ("bi-easel", "Meeting room"),
+        _ => ("bi-door-closed", "Private office")
+    };
+}
+<span class="badge rounded-pill bg-soft fw-medium"><i class="bi @icon me-1" aria-hidden="true"></i>@text</span>

@@ -1343,3 +1343,49 @@ h1, h2, h3, h4, h5, h6,
 .table-responsive {
     position: relative;
 }
+
+/* ===== 15. Venue search and venue page ===== */
+/* Leaflet map boxes */
+.map-box {
+    height: 300px;
+    z-index: 0;
+}
+
+.map-box-lg {
+    height: 480px;
+}
+
+/* Map pin (Bootstrap Icons) */
+.map-pin {
+    color: var(--ch-accent);
+    font-size: 2rem;
+    line-height: 1;
+}
+
+/* Space list on the venue page */
+.space-thumb {
+    width: 88px;
+    height: 88px;
+}
+
+.space-row + .space-row,
+.zone-block + .zone-block {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.min-w-0 {
+    min-width: 0;
+}
+
+.search-box {
+    width: 260px;
+    max-width: 100%;
+}
+
+.pagination {
+    --bs-pagination-color: var(--bs-body-color);
+    --bs-pagination-hover-color: var(--ch-accent);
+    --bs-pagination-active-bg: var(--ch-accent);
+    --bs-pagination-active-border-color: var(--ch-accent);
+    --bs-pagination-focus-color: var(--ch-accent);
+}
