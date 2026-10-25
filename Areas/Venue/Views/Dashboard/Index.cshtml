@@ -1,0 +1,163 @@
+﻿@model VenueDashboardViewModel
+@{
+    var current = (CurrentVenueViewModel)ViewData["CurrentVenue"]!;
+    ViewData["Title"] = "Overview";
+    ViewData["Subtitle"] = Model.Name;
+
+    var setup = new (string Title, string Text, bool Done, string Controller)[]
+    {
+        ("Venue details and photos", Model.HasPhoto ? $"{Model.PhotoCount} photos on your venue page" : "Add at least one photo", Model.HasPhoto, "Details"),
+        ("Working hours", Model.HasOpenDay ? "Opening hours are set" : "Open at least one day", Model.HasOpenDay, "WorkingHours"),
+        ("Zones", Model.ZoneCount > 0 ? $"{Model.ZoneCount} {(Model.ZoneCount == 1 ? "zone" : "zones")}" : "Add at least one zone", Model.ZoneCount > 0, "Spaces"),
+        ("Spaces", Model.ActivePricedSpaceCount > 0 ? $"{Model.ActivePricedSpaceCount} bookable {(Model.ActivePricedSpaceCount == 1 ? "space" : "spaces")}" : "Add at least one space with a price", Model.ActivePricedSpaceCount > 0, "Spaces"),
+        ("Cancellation policy", $"Free up to {Model.FreeCancellationHours} hours before the start, then {Model.LateCancellationRefundPercent}% refund", true, "CancellationPolicy")
+    };
+    var todo = new List<string>();
+    if (!Model.HasPhoto) todo.Add("add at least one venue photo");
+    if (!Model.HasOpenDay) todo.Add("open at least one day in working hours");
+    if (Model.ZoneCount == 0) todo.Add("create a zone");
+    if (Model.ActivePricedSpaceCount == 0) todo.Add("add a space with a price");
+    var todoText = todo.Count > 1 ? string.Join(", ", todo.Take(todo.Count - 1)) + " and " + todo.Last() : todo.FirstOrDefault();
+
+    var stats = new (string Label, int Value, string Icon)[]
+    {
+        ("Zones", Model.ZoneCount, "bi-layers"),
+        ("Spaces", Model.SpaceCount, "bi-grid-3x3-gap"),
+        ("Staff", Model.StaffCount, "bi-people"),
+        ("Photos", Model.PhotoCount, "bi-images")
+    };
+}
+
+@* Until the venue goes live, only the setup steps are shown *@
+@if (!Model.IsPublished)
+{
+    <div class="row">
+        <div class="col-xl-8">
+            <div class="alert alert-warning d-flex gap-2">
+                <i class="bi bi-eye-slash-fill" aria-hidden="true"></i>
+                <span><strong>Your venue is not live yet.</strong> Complete the steps below so customers can find and book it.</span>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Venue setup</h2>
+                </div>
+                <div class="card-body p-4">
+                    <ul class="list-unstyled mb-0">
+                        @foreach (var item in setup)
+                        {
+                            <li class="setup-item d-flex align-items-center gap-3 py-3">
+                                <span class="setup-check @(item.Done ? "is-done" : null)"><i class="bi bi-check-lg" aria-hidden="true"></i></span>
+                                <span class="flex-grow-1">
+                                    <strong class="d-block">@item.Title</strong>
+                                    <span class="small text-secondary">@item.Text</span>
+                                </span>
+                                @if (current.IsManager)
+                                {
+                                    <a asp-controller="@item.Controller" asp-action="Index" class="btn btn-link btn-sm link-accent p-0">@(item.Done ? "Edit" : "Set up")</a>
+                                }
+                            </li>
+                        }
+                    </ul>
+
+                    <div class="border-top pt-4 mt-2">
+                        @if (current.IsManager)
+                        {
+                            <form asp-controller="Dashboard" asp-action="GoLive" method="post" class="d-flex flex-wrap align-items-center gap-3"
+                                  data-confirm-title="Go live" data-confirm="Customers will be able to find and book @Model.Name.">
+                                <button type="submit" class="btn btn-primary" disabled="@(!Model.CanGoLive)"><i class="bi bi-rocket-takeoff me-1" aria-hidden="true"></i>Go live</button>
+                                <span class="small text-secondary">
+                                    @(Model.CanGoLive ? "Everything is ready." : $"To go live, {todoText}.")
+                                </span>
+                            </form>
+                        }
+                        else
+                        {
+                            <p class="small text-secondary mb-0">Only a manager can publish the venue.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    if (Model.Status == VenueStatus.Suspended)
+    {
+        <div class="alert alert-danger d-flex gap-2">
+            <i class="bi bi-slash-circle-fill" aria-hidden="true"></i>
+            <span><strong>Your venue has been suspended by our team.</strong> @Model.SuspensionReason</span>
+        </div>
+    }
+
+    var bannerClass = Model.Status switch
+    {
+        VenueStatus.Active => "",
+        VenueStatus.Suspended => " is-offline is-suspended",
+        _ => " is-offline"
+    };
+    var stateText = Model.Status switch
+    {
+        VenueStatus.Active => "Live",
+        VenueStatus.Suspended => "Suspended",
+        _ => "Offline"
+    };
+
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        <div class="venue-banner@(bannerClass)">
+            @if (Model.CoverPhotoUrl is not null)
+            {
+                <img src="@Model.CoverPhotoUrl" alt="@Model.Name" class="w-100 h-100 object-fit-cover">
+            }
+            <span class="venue-state"><span class="venue-state-dot"></span>@stateText</span>
+            <div class="venue-banner-text p-4 text-white d-flex flex-wrap justify-content-between align-items-end gap-3">
+                <div>
+                    <h2 class="h3 mb-1 text-white">@Model.Name</h2>
+                    <span class="small opacity-75"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address, @Model.District / @Model.City</span>
+                </div>
+                @if (current.IsManager)
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-controller="Details" asp-action="Index" class="btn btn-light border btn-sm"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit details</a>
+                        @if (Model.Status == VenueStatus.Active)
+                        {
+                            <form asp-controller="Dashboard" asp-action="TakeOffline" method="post"
+                                  data-confirm-title="Take offline" data-confirm="Customers won't be able to find or book @Model.Name until you go live again.">
+                                <button type="submit" class="btn btn-light border btn-sm text-danger"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Take offline</button>
+                            </form>
+                        }
+                        else if (Model.Status == VenueStatus.Inactive)
+                        {
+                            <form asp-controller="Dashboard" asp-action="GoLive" method="post"
+                                  data-confirm-title="Go live again" data-confirm="Customers will be able to find and book @Model.Name again.">
+                                <button type="submit" class="btn btn-primary btn-sm" disabled="@(!Model.CanGoLive)"><i class="bi bi-rocket-takeoff me-1" aria-hidden="true"></i>Go live again</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="row g-0 stat-strip">
+            @foreach (var stat in stats)
+            {
+                <div class="col-6 col-md-3 d-flex align-items-center gap-3">
+                    <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    <span>
+                        <strong class="d-block h4 mb-0">@stat.Value</strong>
+                        <span class="small text-secondary">@stat.Label</span>
+                    </span>
+                </div>
+            }
+        </div>
+
+        @if (current.IsManager && Model.Status == VenueStatus.Inactive && !Model.CanGoLive)
+        {
+            <div class="alert alert-warning d-flex gap-2 small m-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                <span><strong>Your venue can't go live yet.</strong> Before customers can book it again, please @todoText.</span>
+            </div>
+        }
+    </div>
+}

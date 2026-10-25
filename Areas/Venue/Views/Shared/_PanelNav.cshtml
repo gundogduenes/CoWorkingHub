@@ -1,0 +1,41 @@
+﻿@{
+    var current = (CurrentVenueViewModel)ViewData["CurrentVenue"]!;
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? Active(string c) => controller == c ? "active" : null;
+}
+
+@* Current venue, with a picker when the user works at more than one *@
+<div class="panel-venue mb-3">
+    @if (current.Venues.Count > 1)
+    {
+        <form asp-area="Venue" asp-controller="Dashboard" asp-action="Select" method="post" data-bs-theme="dark">
+            <label for="venueId" class="visually-hidden">Venue</label>
+            <select id="venueId" name="venueId" class="form-select form-select-sm panel-venue-select" data-submit-on-change>
+                @foreach (var venue in current.Venues)
+                {
+                    <option value="@venue.Id" selected="@(venue.Id == current.Id)">@venue.Name</option>
+                }
+            </select>
+        </form>
+    }
+    else
+    {
+        <strong class="d-block text-white text-truncate">@current.Name</strong>
+    }
+    <div class="d-flex align-items-center gap-2 mt-2">
+        <partial name="_VenueStatusBadge" model="current.Status" />
+        <span class="small text-white-50">@(current.IsManager ? "Manager" : "Staff")</span>
+    </div>
+</div>
+
+<nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Venue menu">
+    <a asp-area="Venue" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Dashboard")"><i class="bi bi-speedometer2" aria-hidden="true"></i>Overview</a>
+    <a asp-area="Venue" asp-controller="Spaces" asp-action="Index" class="nav-link @Active("Spaces")"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Zones & spaces</a>
+    <a asp-area="Venue" asp-controller="Staff" asp-action="Index" class="nav-link @Active("Staff")"><i class="bi bi-people" aria-hidden="true"></i>Staff</a>
+    @if (current.IsManager)
+    {
+        <a asp-area="Venue" asp-controller="Details" asp-action="Index" class="nav-link @Active("Details")"><i class="bi bi-building" aria-hidden="true"></i>Venue details</a>
+        <a asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" class="nav-link @Active("WorkingHours")"><i class="bi bi-clock" aria-hidden="true"></i>Working hours</a>
+        <a asp-area="Venue" asp-controller="CancellationPolicy" asp-action="Index" class="nav-link @Active("CancellationPolicy")"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Cancellation policy</a>
+    }
+</nav>

@@ -3,11 +3,10 @@ using Microsoft.AspNetCore.Mvc.Controllers;
 
 namespace CoWorkingHub.Middleware;
 
-// If there is no session cookie (the 15 minutes have passed) but there is a refresh cookie, silently signs the user back in.
-// Runs between Authentication and Authorization, so the user is ready before the [Authorize] check.
+// Signs the user back in with the refresh token when the session cookie has expired.
 public class RefreshTokenMiddleware(RequestDelegate next)
 {
-    // The scoped service (IAuthService) is injected here rather than in the constructor, because the middleware is a single instance for the app's lifetime.
+    // IAuthService is scoped, so it is injected per request.
     public async Task InvokeAsync(HttpContext context, IAuthService authService)
     {
         if (context.User.Identity?.IsAuthenticated != true &&
@@ -20,7 +19,7 @@ public class RefreshTokenMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    // Static file requests (CSS, JS, images) skip the database; the session is refreshed only on page requests.
+    // Static files do not need the session
     private static bool IsControllerRequest(HttpContext context) =>
         context.GetEndpoint()?.Metadata.GetMetadata<ControllerActionDescriptor>() is not null;
 }

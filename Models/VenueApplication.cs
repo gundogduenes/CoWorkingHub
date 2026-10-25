@@ -11,10 +11,14 @@ public class VenueApplication
     public string Description { get; set; } = default!;
     public string Address { get; set; } = default!;
     public string City { get; set; } = default!;
-    public string? Phone { get; set; }
-    public string? Email { get; set; }
+    public string District { get; set; } = default!;
+    public string Phone { get; set; } = default!;
+    public string Email { get; set; } = default!;
     public List<string> PhotoUrls { get; set; } = new();
     public List<string> Amenities { get; set; } = new();
+    public int SharedDeskCount { get; set; }
+    public int PrivateOfficeCount { get; set; }
+    public int MeetingRoomCount { get; set; }
     public ApplicationStatus Status { get; set; } = ApplicationStatus.Draft;
     public string? ReviewNote { get; set; }
     public DateTime? SubmittedAt { get; set; }

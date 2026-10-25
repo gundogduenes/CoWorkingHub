@@ -1,5 +1,5 @@
 ﻿@{
-    // Area of the current page. Pages outside an area use the panel of the user's role.
+    // Area of the page; outside an area, the panel of the user's role
     var area = ViewContext.RouteData.Values["area"]?.ToString();
     if (string.IsNullOrEmpty(area) && User.IsInRole("Admin"))
     {
@@ -28,14 +28,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    @* Page-specific library styles, before style.css *@
+    @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
 </head>
-@* Shared skeleton of the Admin, Venue and Company panels.
-   The left menu *@
+@* Admin, Venue and Company panels *@
 <body>
     <div class="d-lg-flex min-vh-100">
         <div class="panel-sidebar">
-            @* On large screens the menu is fixed on the left; on small screens it opens as a Bootstrap offcanvas. *@
+            @* Fixed menu on large screens, offcanvas on small screens *@
             <aside class="offcanvas-lg offcanvas-start panel-offcanvas" tabindex="-1" id="panelSidebar" aria-labelledby="panelSidebarLabel">
                 <div class="offcanvas-header">
                     <span class="logo text-white" id="panelSidebarLabel"><span class="logo-mark">C</span>CoWorkingHub</span>
@@ -97,7 +98,7 @@
         </div>
     </div>
 
-    @* Shared confirmation dialog for actions such as delete or cancel (script.js, form[data-confirm]) *@
+    @* Confirm dialog (form[data-confirm]) *@
     <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 rounded-4 p-2">

@@ -1,15 +1,15 @@
 ﻿@model PlatformSettingsViewModel
 @{
     ViewData["Title"] = "Commission Settings";
-    ViewData["Subtitle"] = "The platform's share of every payment";
 }
 
 <div class="row g-4">
     <div class="col-lg-7">
         <form asp-area="Admin" asp-controller="Settings" asp-action="Index" method="post" class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Commission rates</h2>
+            </div>
             <div class="card-body p-4">
-                <h2 class="h5 mb-1">Commission rates</h2>
-                <p class="text-secondary small mb-4">Rates are percentages between 0 and 100.</p>
 
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
 

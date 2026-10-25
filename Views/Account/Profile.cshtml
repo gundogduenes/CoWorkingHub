@@ -1,28 +1,24 @@
 ﻿@model ProfileViewModel
 @{
     ViewData["Title"] = "Account Settings";
-    ViewData["Subtitle"] = "Manage your personal details, password and sessions.";
 
-    // Admin sees this page inside the admin panel; everyone else inside the My Account pages.
+    // Admin sees it inside the admin panel
     Layout = User.IsInRole("Admin") ? "_PanelLayout" : "_AccountLayout";
 }
 
-@* Three separate forms: details, password, security. When the password changes or "log out of all devices" is used,
-   AuthVersion is incremented and refresh tokens are revoked (other sessions are signed out). *@
-
-@* The panel shows the title on its top bar, so the page heading is only needed in the My Account layout. *@
+@* The panel already shows the title *@
 @if (!User.IsInRole("Admin"))
 {
     <div class="mb-4">
-        <h1 class="h2 mb-1">@ViewData["Title"]</h1>
-        <p class="text-secondary mb-0">@ViewData["Subtitle"]</p>
+        <h1 class="h2 mb-0">@ViewData["Title"]</h1>
     </div>
 }
 
 <div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-header bg-transparent px-4 py-3">
+        <h2 class="h5 mb-0">Personal details</h2>
+    </div>
     <div class="card-body p-4">
-        <h2 class="h5 mb-1">Personal details</h2>
-        <p class="text-secondary small mb-4">These details are used on your bookings and invoices.</p>
 
         <form asp-controller="Account" asp-action="Profile" method="post">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
@@ -56,25 +52,28 @@
 </div>
 
 <div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-header bg-transparent px-4 py-3">
+        <h2 class="h5 mb-0">Change password</h2>
+    </div>
     <div class="card-body p-4">
-        <h2 class="h5 mb-1">Change password</h2>
-        <p class="text-secondary small mb-4">Changing your password signs you out on your other devices.</p>
 
-        @* A partial because it uses a separate model (ChangePasswordViewModel): field names and validation are generated correctly. *@
+        @* Partial with its own model (ChangePasswordViewModel) *@
         <partial name="_ChangePasswordForm" model="new ChangePasswordViewModel()" />
     </div>
 </div>
 
 <div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Security</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.ActiveSessionCount @(Model.ActiveSessionCount == 1 ? "device" : "devices")</span>
+    </div>
     <div class="card-body p-4">
-        <h2 class="h5 mb-1">Security</h2>
-        <p class="text-secondary small mb-4">You are currently signed in on @Model.ActiveSessionCount device(s).</p>
 
         <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
             <div class="icon-box mb-0 flex-shrink-0"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></div>
             <div class="flex-grow-1">
                 <strong class="d-block">Log out of all devices</strong>
-                <span class="small text-secondary">Use this if you lost your phone or noticed a suspicious login. You'll need to log in again everywhere, including this device.</span>
+                <span class="small text-secondary">You'll be logged out everywhere, including here.</span>
             </div>
             <form asp-controller="Account" asp-action="LogoutAll" method="post" class="flex-shrink-0"
                   data-confirm-title="Log out of all devices" data-confirm="All your open sessions will be closed and you will need to log in again.">
@@ -84,14 +83,14 @@
     </div>
 </div>
 
-@* The admin account cannot be deleted (it is created by the seed), so this card is not shown to Admin. *@
+@* The admin account cannot be deleted *@
 @if (!User.IsInRole("Admin"))
 {
     <div class="card border border-danger-subtle rounded-4">
         <div class="card-body p-4 d-flex flex-column flex-md-row align-items-md-center gap-3">
             <div class="flex-grow-1">
                 <h2 class="h5 text-danger mb-1">Delete account</h2>
-                <span class="small text-secondary">Your account will be closed and your upcoming bookings cancelled. This cannot be undone.</span>
+                <span class="small text-secondary">Upcoming bookings will be cancelled. This cannot be undone.</span>
             </div>
             <form asp-controller="Account" asp-action="Delete" method="post" class="flex-shrink-0"
                   data-confirm-title="Delete account" data-confirm="Your account will be permanently closed. Are you sure?">

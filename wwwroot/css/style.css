@@ -1,8 +1,5 @@
 ﻿/* =====================================================
    CoWorkingHub theme on top of Bootstrap 5.3
-   Bootstrap files are not changed. This file only holds:
-   1) our colors and fonts (Bootstrap variables)
-   2) small parts Bootstrap does not have
    ===================================================== */
 
 /* ===== 1. Theme: colors and fonts ===== */
@@ -151,7 +148,7 @@ h1, h2, h3, h4, h5, h6,
     text-decoration: underline;
 }
 
-/* Extra ratio Bootstrap does not ship (venue photos) */
+/* Extra ratio for venue photos */
 .ratio-16x10 {
     --bs-aspect-ratio: 62.5%;
 }
@@ -382,6 +379,11 @@ h1, h2, h3, h4, h5, h6,
 /* ===== 4. Cards ===== */
 .card {
     --bs-card-bg: #fff;
+}
+
+/* Tables inside a card take the white card background */
+.card .table {
+    --bs-table-bg: transparent;
 }
 
 .card-soft {
@@ -683,7 +685,7 @@ h1, h2, h3, h4, h5, h6,
     font-size: 12px;
 }
 
-/* Password strength bar (site.js sets data-level 0-4) */
+/* Password strength bar */
 .strength {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -843,4 +845,501 @@ h1, h2, h3, h4, h5, h6,
     background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--ch-line);
+}
+
+/* ===== 13. Venue applications ===== */
+/* Keeps the side box in view while the long form scrolls */
+@media (min-width: 992px) {
+    .side-sticky {
+        position: sticky;
+        top: 96px;
+    }
+}
+
+/* Status filter tabs */
+.filter-tabs {
+    --bs-nav-link-color: var(--bs-secondary-color);
+    --bs-nav-link-hover-color: var(--bs-body-color);
+}
+
+/* Keeps the user's line breaks */
+.text-pre-line {
+    white-space: pre-line;
+}
+
+/* FilePond photo upload */
+.filepond--root {
+    margin-bottom: 0;
+    font-family: inherit;
+}
+
+.filepond--panel-root {
+    background-color: var(--ch-bg-alt);
+}
+
+.filepond--drop-label {
+    color: var(--bs-secondary-color);
+}
+
+.filepond--label-action {
+    color: var(--ch-accent);
+    text-decoration-color: var(--ch-accent);
+}
+
+.filepond--item-panel {
+    background-color: var(--ch-navy);
+}
+
+@media (min-width: 576px) {
+    .filepond--item {
+        width: calc(50% - 0.5em);
+    }
+}
+
+@media (min-width: 768px) {
+    .filepond--item {
+        width: calc(33.33% - 0.5em);
+    }
+}
+
+/* Step-by-step application form */
+.wizard-form {
+    scroll-margin-top: 96px;
+}
+
+.wizard-progress {
+    --bs-progress-height: 6px;
+    --bs-progress-bar-bg: var(--ch-accent);
+}
+
+.wizard-step-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 10px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: inherit;
+    text-align: left;
+}
+
+.wizard-step-link:not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.wizard-step-link:disabled {
+    opacity: 0.5;
+}
+
+.wizard-step-link.is-active {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.wizard-step-link.is-active .step-no {
+    background: var(--ch-accent);
+    color: #fff;
+}
+
+.wizard-step-link .step-check {
+    display: none;
+}
+
+.wizard-step-link.is-done .step-number {
+    display: none;
+}
+
+.wizard-step-link.is-done .step-check {
+    display: inline;
+    font-size: 20px;
+    color: #1a7f37;
+}
+
+/* Photo slider with thumbnails */
+.cover-photo {
+    aspect-ratio: 16 / 9;
+}
+
+.photo-thumbs {
+    position: static;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 24px 0;
+    overflow-x: auto;
+}
+
+.photo-thumbs [data-bs-target] {
+    flex-shrink: 0;
+    width: 96px;
+    height: 72px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    overflow: hidden;
+    text-indent: 0;
+    opacity: 0.55;
+}
+
+.photo-thumbs .active {
+    opacity: 1;
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+}
+
+/* Collapsible box: the arrow turns when open */
+.collapse-toggle .bi-chevron-down {
+    transition: transform 0.2s;
+}
+
+.collapse-toggle[aria-expanded="true"] .bi-chevron-down {
+    transform: rotate(180deg);
+}
+
+/* Chosen space type cards */
+.space-type {
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.space-type label[for^="has-"] {
+    cursor: pointer;
+}
+
+.space-count-input {
+    width: 96px;
+}
+
+.space-type:has([data-space-toggle]:checked) {
+    border-color: var(--ch-accent);
+    box-shadow: 0 0 0 1px var(--ch-accent);
+}
+
+/* Space counts on the admin review */
+.space-count .bi {
+    font-size: 22px;
+    color: var(--ch-accent);
+}
+
+/* ===== 14. Venue panel ===== */
+/* Current venue box in the sidebar */
+.panel-venue {
+    padding: 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* Venue picker on the navy sidebar (dark theme form) */
+.panel-venue-select {
+    --bs-body-bg: rgba(255, 255, 255, 0.08);
+    --bs-border-color: rgba(255, 255, 255, 0.2);
+    font-weight: 600;
+}
+
+/* Setup list on the overview */
+.setup-item + .setup-item {
+    border-top: 1px solid var(--ch-line);
+}
+
+.setup-check {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--ch-line);
+    border-radius: 50%;
+    color: transparent;
+}
+
+.setup-check.is-done {
+    border-color: var(--bs-success);
+    background: var(--bs-success);
+    color: #fff;
+}
+
+/* Working hours */
+.working-day + .working-day {
+    border-top: 1px solid var(--ch-line);
+}
+
+.working-day-name {
+    width: 110px;
+}
+
+.hour-select {
+    width: 104px;
+}
+
+/* Cancellation policy preview */
+.policy-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--ch-bg-alt);
+}
+
+/* Saved photos on venue details: star = cover, cross = remove */
+.photo-tile {
+    position: relative;
+}
+
+.photo-tile img {
+    transition: opacity 0.2s, filter 0.2s;
+}
+
+.photo-tile-btn {
+    position: absolute;
+    top: 8px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ch-navy);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+}
+
+.photo-tile-btn:hover {
+    background: #fff;
+    color: var(--ch-accent);
+}
+
+.photo-tile-star {
+    left: 8px;
+}
+
+.photo-tile-remove {
+    right: 8px;
+}
+
+.photo-tile-star .bi-star-fill,
+.photo-tile-remove .bi-arrow-counterclockwise,
+.photo-tile-cover,
+.photo-tile-note {
+    display: none;
+}
+
+.photo-tile .badge {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+}
+
+/* Cover photo */
+.photo-tile.is-cover .bi-star {
+    display: none;
+}
+
+.photo-tile.is-cover .bi-star-fill,
+.photo-tile.is-cover .photo-tile-cover {
+    display: inline-block;
+}
+
+.photo-tile.is-cover .photo-tile-star {
+    color: var(--ch-accent);
+}
+
+.photo-tile.is-cover .photo-tile-remove {
+    display: none;
+}
+
+.photo-tile-cover {
+    background: var(--ch-accent);
+}
+
+/* Marked for removal */
+.photo-tile:has([data-remove-photo]:checked) img {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.photo-tile:has([data-remove-photo]:checked) .photo-tile-star {
+    display: none;
+}
+
+.photo-tile:has([data-remove-photo]:checked) .bi-x-lg {
+    display: none;
+}
+
+.photo-tile:has([data-remove-photo]:checked) .bi-arrow-counterclockwise,
+.photo-tile:has([data-remove-photo]:checked) .photo-tile-note {
+    display: inline-block;
+}
+
+.photo-tile-note {
+    background: var(--ch-navy);
+}
+
+.photo-tile .photo-tile-note {
+    top: 50%;
+    left: 50%;
+    bottom: auto;
+    transform: translate(-50%, -50%);
+}
+
+[data-remove-photo]:focus-visible + .photo-tile-remove {
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+}
+
+/* Taller FilePond drop area */
+.photo-drop-lg .filepond--drop-label {
+    min-height: 160px;
+}
+
+.photo-drop-lg .filepond--drop-label label {
+    font-size: 15px;
+}
+
+.photo-drop-lg .filepond--drop-label .bi {
+    color: var(--ch-accent);
+}
+
+.photo-drop-lg .filepond--panel-root {
+    border: 2px dashed var(--ch-blue-soft);
+}
+
+
+/* Zones and spaces list */
+.space-row + .space-row {
+    border-top: 1px solid var(--ch-line);
+}
+
+.space-row-main {
+    min-width: 200px;
+}
+
+.space-thumb {
+    width: 72px;
+    height: 54px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--ch-accent-soft);
+    color: var(--ch-accent-dark);
+    font-size: 22px;
+}
+
+.space-thumb img {
+    width: 100%;
+    height: 100%;
+}
+
+/* Radio cards (space type) */
+.choice-card {
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.btn-check:checked + .choice-card {
+    border-color: var(--ch-accent);
+    box-shadow: 0 0 0 1px var(--ch-accent);
+}
+
+.btn-check:focus-visible + .choice-card {
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+}
+
+/* Venue overview banner */
+.venue-banner {
+    position: relative;
+    height: 220px;
+    background: var(--ch-navy);
+}
+
+.venue-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0) 30%, rgba(15, 23, 42, 0.8) 100%);
+}
+
+.venue-banner-text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+}
+
+.venue-banner.is-offline img {
+    filter: grayscale(1);
+    opacity: 0.55;
+}
+
+.venue-state {
+    position: absolute;
+    top: 1rem;
+    left: 1rem;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.75rem;
+    border-radius: 50rem;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--ch-navy);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.venue-state-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--bs-success);
+    box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.2);
+}
+
+.venue-banner.is-offline .venue-state-dot {
+    background: #94a3b8;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.25);
+}
+
+.venue-banner.is-suspended .venue-state-dot {
+    background: var(--bs-danger);
+    box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.2);
+}
+
+.stat-strip > div {
+    padding: 1.25rem 1rem;
+}
+
+@media (min-width: 768px) {
+    .stat-strip > div + div {
+        border-left: 1px solid var(--bs-border-color);
+    }
+}
+
+@media (max-width: 767.98px) {
+    .venue-banner {
+        height: 260px;
+    }
+
+    .venue-banner::after {
+        background: linear-gradient(180deg, rgba(15, 23, 42, 0.2) 0%, rgba(15, 23, 42, 0.9) 65%);
+    }
+
+    .stat-strip > div:nth-child(n + 3) {
+        border-top: 1px solid var(--bs-border-color);
+    }
+
+    .stat-strip > div:nth-child(even) {
+        border-left: 1px solid var(--bs-border-color);
+    }
+}
+
+/* Keeps hidden table labels inside the scroll area on small screens */
+.table-responsive {
+    position: relative;
 }

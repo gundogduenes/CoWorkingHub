@@ -5,8 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Data;
 
-// Adds the initial data on startup if it is missing: platform settings (a single row) and the system administrator.
-// Safe to run repeatedly; it does not touch existing records.
+// Adds the platform settings and the admin user if they are missing.
 public static class DbSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
@@ -28,9 +27,8 @@ public static class DbSeeder
             logger.LogInformation("Platform settings created.");
         }
 
-        // Admin details come from configuration (appsettings.json "Seed" section).
-        // The password is never kept in a file: locally it comes from User Secrets, in Docker from ADMIN_PASSWORD in .env.
-        // If no password is set, the admin is not created.
+        // The admin password comes from User Secrets (local) or .env (Docker), never from a file.
+        // Without a password the admin is not created.
         var adminEmail = configuration["Seed:Admin:Email"];
         var adminPassword = configuration["Seed:Admin:Password"];
 

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.Settings;
 
-// PlatformSettings has a single row, created by DbSeeder on startup.
+// Single row, created by DbSeeder.
 public class PlatformSettingsService(AppDbContext db) : IPlatformSettingsService
 {
     public async Task<PlatformSettingsViewModel> GetAsync()
@@ -22,7 +22,6 @@ public class PlatformSettingsService(AppDbContext db) : IPlatformSettingsService
     {
         var settings = await db.PlatformSettings.SingleAsync();
 
-        // The database column keeps 2 decimal places.
         settings.BookingCommissionRate = Math.Round(model.BookingCommissionRate, 2);
         settings.SubscriptionCommissionRate = Math.Round(model.SubscriptionCommissionRate, 2);
         await db.SaveChangesAsync();

@@ -41,7 +41,7 @@ public class RegisterViewModel : IValidatableObject
     [Display(Name = "Terms of use")]
     public bool AcceptTerms { get; set; }
 
-    // [Required] does not work for a checkbox (false is also a value), so it is checked here.
+    // [Required] does not work for a checkbox
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (!AcceptTerms)

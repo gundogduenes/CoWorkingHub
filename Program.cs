@@ -3,8 +3,12 @@ using CoWorkingHub.Data;
 using CoWorkingHub.Middleware;
 using CoWorkingHub.Models;
 using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Files;
+using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Settings;
 using CoWorkingHub.Services.Users;
+using CoWorkingHub.Services.VenueApplications;
+using CoWorkingHub.Services.Venues;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -17,17 +21,17 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// So services can access the current request (to read/write cookies)
+// Lets services read and write cookies
 builder.Services.AddHttpContextAccessor();
 
-// Session: a 15-minute cookie. RefreshTokenMiddleware renews it when it expires.
+// 15-minute session cookie, renewed by RefreshTokenMiddleware
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = AuthDefaults.AccessCookieName;
         options.Cookie.HttpOnly = true;
-        // Secure on HTTPS; the Docker container runs on plain HTTP, so the cookie must work there too
+        // Docker runs on plain HTTP
         options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.LoginPath = "/Account/Login";
@@ -36,7 +40,7 @@ builder.Services
         options.ExpireTimeSpan = AuthDefaults.AccessCookieLifetime;
         options.SlidingExpiration = false;
 
-        // On every request: has the user been deleted, or has there been a "sign out of all devices" or a password change?
+        // Rejects the cookie if the user was deleted or signed out of all devices
         options.Events.OnValidatePrincipal = async context =>
         {
             var authService = context.HttpContext.RequestServices.GetRequiredService<IAuthService>();
@@ -49,7 +53,7 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-// Sign-in and registration: at most 10 attempts per minute from the same IP
+// At most 10 sign-in and register attempts per minute per IP
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -74,17 +78,26 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPlatformSettingsService, PlatformSettingsService>();
+builder.Services.AddSingleton<ILocationService, LocationService>();
+builder.Services.AddScoped<IPhotoStorage, PhotoStorage>();
+builder.Services.AddScoped<IVenueApplicationService, VenueApplicationService>();
+builder.Services.AddScoped<IVenueApplicationReviewService, VenueApplicationReviewService>();
+builder.Services.AddScoped<IVenueAccessService, VenueAccessService>();
+builder.Services.AddScoped<IVenueSettingsService, VenueSettingsService>();
+builder.Services.AddScoped<IZoneService, ZoneService>();
+builder.Services.AddScoped<ISpaceService, SpaceService>();
+builder.Services.AddScoped<IStaffService, StaffService>();
 
 var app = builder.Build();
 
-// Applies pending migrations on startup, so a fresh database (for example in Docker) gets its tables automatically
+// Applies pending migrations on startup
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
 }
 
-// Initial data: platform settings and the system administrator (added if missing)
+// Seed data: platform settings and the admin user
 await DbSeeder.SeedAsync(app.Services);
 
 // Configure the HTTP request pipeline.
@@ -97,13 +110,15 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-// The site is in English: numbers and dates are read and shown in en-US format ("10.5", not "10,5"),
-// whatever the language of the computer the app runs on.
+// Numbers and dates in en-US format ("10.5", not "10,5")
 app.UseRequestLocalization("en-US");
+
+// Uploaded photos (wwwroot/uploads). MapStaticAssets only knows the files from build time.
+app.UseStaticFiles();
 
 app.UseRouting();
 
-// Order matters: first identify the user (Authentication), then refresh if needed, and authorization (Authorization) last
+// Order matters: authentication, refresh, then authorization
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<RefreshTokenMiddleware>();

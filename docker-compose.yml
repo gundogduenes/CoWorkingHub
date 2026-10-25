@@ -27,9 +27,13 @@ services:
       Seed__Admin__Password: ${ADMIN_PASSWORD}
     ports:
       - "8080:8080"
+    volumes:
+      # Uploaded photos are kept when the container is rebuilt
+      - uploads:/app/wwwroot/uploads
     depends_on:
       postgres:
         condition: service_healthy
 
 volumes:
   pgdata:
+  uploads:

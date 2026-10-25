@@ -1,7 +1,6 @@
 ﻿namespace CoWorkingHub.Services.Auth;
 
-// These roles are only used to show panel links in the menu and to protect the Admin area.
-// Venue and company permissions are checked in the service against the database on every request.
+// Used for the menu links and the Admin area. Venue and company permissions are checked in the services.
 public static class AppRoles
 {
     public const string Admin = "Admin";

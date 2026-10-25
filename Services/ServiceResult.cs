@@ -1,6 +1,6 @@
 ﻿namespace CoWorkingHub.Services;
 
-// The services' answer to "did it succeed, and if not, why?". The controller shows the error message on screen.
+// Result of a service call; Error is shown to the user.
 public class ServiceResult
 {
     public bool Succeeded { get; }

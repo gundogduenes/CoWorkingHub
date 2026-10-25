@@ -14,7 +14,7 @@ public class ProfileViewModel
     [Display(Name = "Last name")]
     public string LastName { get; set; } = string.Empty;
 
-    // Display only: the email cannot be changed, and the service ignores it even if it is posted by the form.
+    // Display only, cannot be changed
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 
@@ -23,6 +23,6 @@ public class ProfileViewModel
     [Display(Name = "Phone")]
     public string? Phone { get; set; }
 
-    // Display only: for the "You are currently signed in on X devices" text.
+    // Display only: number of signed-in devices
     public int ActiveSessionCount { get; set; }
 }

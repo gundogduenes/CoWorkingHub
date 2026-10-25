@@ -10,9 +10,7 @@
     var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
 }
 
-@* Shared skeleton for the My Account pages: menu on the left, page content on the right.
-   On small screens the menu becomes a horizontal scroll row above the content.
-   Usage: set Layout = "_AccountLayout"; at the top of the view. *@
+@* My Account pages: menu on the left, content on the right *@
 <div class="container py-4 py-lg-5">
     <div class="row g-4">
         <aside class="col-lg-3">
@@ -25,7 +23,7 @@
                     </div>
                 </div>
                 <nav class="nav nav-pills flex-lg-column flex-nowrap gap-1" aria-label="My account">
-                    @* Admin does not use the customer pages, so only Account Settings is shown to them. *@
+                    @* Admin only sees Account Settings *@
                     @if (!User.IsInRole("Admin"))
                     {
                         <a asp-area="" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar3" aria-hidden="true"></i>My Bookings</a>

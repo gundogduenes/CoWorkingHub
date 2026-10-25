@@ -9,13 +9,15 @@ public class Venue
     public string Description { get; set; } = default!;
     public string Address { get; set; } = default!;
     public string City { get; set; } = default!;
-    public string? Phone { get; set; }
-    public string? Email { get; set; }
+    public string District { get; set; } = default!;
+    public string Phone { get; set; } = default!;
+    public string Email { get; set; } = default!;
     public List<string> PhotoUrls { get; set; } = new();
     public List<string> Amenities { get; set; } = new();
     public string TimeZoneId { get; set; } = "Europe/Istanbul";
-    public VenueStatus Status { get; set; } = VenueStatus.Active;
+    public VenueStatus Status { get; set; } = VenueStatus.Inactive;
     public string? SuspensionReason { get; set; }
+    public DateTime? PublishedAt { get; set; }
     public int FreeCancellationHours { get; set; } = 24;
     public int LateCancellationRefundPercent { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

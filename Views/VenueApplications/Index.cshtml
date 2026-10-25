@@ -1,0 +1,117 @@
+﻿@model VenueApplicationIndexViewModel
+@{
+    ViewData["Title"] = "My Venue Applications";
+    Layout = "_AccountLayout";
+
+    // Filter tabs: null = all
+    var tabs = new (ApplicationStatus? Status, string Text)[]
+    {
+        (null, "All"),
+        (ApplicationStatus.Draft, "Drafts"),
+        (ApplicationStatus.Pending, "Under review"),
+        (ApplicationStatus.RevisionRequested, "Changes requested"),
+        (ApplicationStatus.Approved, "Approved"),
+        (ApplicationStatus.Rejected, "Rejected")
+    };
+}
+
+<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-0">@ViewData["Title"]</h1>
+    </div>
+    @if (Model.ApplyBlockedReason is null)
+    {
+        <a asp-action="Create" class="btn btn-dark"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New Application</a>
+    }
+</div>
+
+@if (Model.ApplyBlockedReason is not null)
+{
+    <div class="alert alert-info d-flex gap-2 small">
+        <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+        <span>@Model.ApplyBlockedReason</span>
+    </div>
+}
+
+<nav class="nav nav-pills filter-tabs gap-1 mb-3 flex-nowrap overflow-x-auto" aria-label="Application status">
+    @foreach (var tab in tabs)
+    {
+        <a asp-action="Index" asp-route-status="@tab.Status" class="nav-link text-nowrap @(Model.Status == tab.Status ? "active" : "")">@tab.Text</a>
+    }
+</nav>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    @if (Model.Applications.Count == 0)
+    {
+        <div class="card-body p-5 text-center">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-shop" aria-hidden="true"></i></span>
+            @if (Model.Status is null)
+            {
+                <h2 class="h5 mb-0">No applications yet</h2>
+            }
+            else
+            {
+                <h2 class="h5 mb-0">No applications here</h2>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-semibold">Venue</th>
+                        <th class="fw-semibold">Date</th>
+                        <th class="fw-semibold">Status</th>
+                        <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var application in Model.Applications)
+                    {
+                        var initials = string.Concat(application.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                        var isRejected = application.Status == ApplicationStatus.Rejected;
+                        var showNote = application.Status is ApplicationStatus.RevisionRequested or ApplicationStatus.Rejected
+                                       && !string.IsNullOrWhiteSpace(application.ReviewNote);
+
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="icon-box flex-shrink-0 mb-0 fw-bold small">@initials</span>
+                                    <div>
+                                        <strong class="d-block text-nowrap">@application.Name</strong>
+                                        <span class="small text-secondary text-nowrap">@application.District, @application.City</span>
+                                        @if (showNote)
+                                        {
+                                            <span class="small d-block @(isRejected ? "text-danger" : "text-primary-emphasis")">@(isRejected ? "Reason:" : "Changes requested:") @application.ReviewNote</span>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                @if (application.SubmittedAt is { } submittedAt)
+                                {
+                                    <span class="d-block">@submittedAt.ToString("dd.MM.yyyy")</span>
+                                    <span class="small text-secondary">Submitted</span>
+                                }
+                                else
+                                {
+                                    <span class="d-block">@application.CreatedAt.ToString("dd.MM.yyyy")</span>
+                                    <span class="small text-secondary">Created</span>
+                                }
+                            </td>
+                            <td><partial name="_ApplicationStatusBadge" model="application.Status" /></td>
+                            <td class="pe-4 text-end">
+                                @if (application.CanEdit)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@application.Id" class="btn btn-sm btn-primary">@(application.Status == ApplicationStatus.Draft ? "Continue" : "Edit")</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
