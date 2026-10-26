@@ -6,6 +6,7 @@ using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Catalog;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
+using CoWorkingHub.Services.Payments;
 using CoWorkingHub.Services.Settings;
 using CoWorkingHub.Services.Users;
 using CoWorkingHub.Services.VenueApplications;
@@ -90,6 +91,8 @@ builder.Services.AddScoped<ISpaceService, SpaceService>();
 builder.Services.AddScoped<IStaffService, StaffService>();
 builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
+builder.Services.AddScoped<IPaymentMethodService, PaymentMethodService>();
 
 var app = builder.Build();
 
