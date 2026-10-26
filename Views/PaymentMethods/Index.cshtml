@@ -1,0 +1,86 @@
+﻿@model PaymentMethodsIndexViewModel
+@{
+    ViewData["Title"] = "Saved Cards";
+    Layout = "_AccountLayout";
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-0">@ViewData["Title"]</h1>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Cards</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Cards.Count / @Model.MaxCards</span>
+        @if (Model.Cards.Count > 0)
+        {
+            @if (Model.CanAddCard)
+            {
+                <a asp-action="Create" class="btn btn-primary btn-sm ms-auto"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add card</a>
+            }
+            else
+            {
+                <span class="btn btn-primary btn-sm ms-auto disabled" aria-disabled="true"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add card</span>
+            }
+        }
+    </div>
+
+    @if (Model.Cards.Count == 0)
+    {
+        <div class="card-body p-4 text-center py-5">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-3">No saved cards.</h3>
+            <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add card</a>
+        </div>
+    }
+    else
+    {
+        <ul class="list-group list-group-flush">
+            @foreach (var card in Model.Cards)
+            {
+                var expiry = $"{card.ExpMonth:00}/{card.ExpYear % 100:00}";
+
+                <li class="list-group-item d-flex align-items-center gap-3 px-4 py-3">
+                    <span class="card-chip bg-dark text-white rounded-2 d-flex align-items-center justify-content-center flex-shrink-0 @(card.IsExpired ? "opacity-50" : "")">@card.Brand</span>
+                    <div class="me-auto min-w-0">
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <strong>@card.Brand •••• @card.Last4</strong>
+                            @if (card.IsDefault)
+                            {
+                                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Default</span>
+                            }
+                            @if (card.IsExpired)
+                            {
+                                <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis">Expired</span>
+                            }
+                        </div>
+                        <span class="small text-secondary">@card.HolderName · Expires @expiry</span>
+                    </div>
+                    <div class="dropdown flex-shrink-0">
+                        <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Card options">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            @if (!card.IsDefault && !card.IsExpired)
+                            {
+                                <li>
+                                    <form asp-action="SetDefault" method="post">
+                                        <input type="hidden" name="id" value="@card.Id" />
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-star me-2" aria-hidden="true"></i>Make default</button>
+                                    </form>
+                                </li>
+                            }
+                            <li>
+                                <form asp-action="Delete" method="post"
+                                      data-confirm-title="Remove card" data-confirm="The @card.Brand card ending in @card.Last4 will be removed.">
+                                    <input type="hidden" name="id" value="@card.Id" />
+                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash3 me-2" aria-hidden="true"></i>Remove</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

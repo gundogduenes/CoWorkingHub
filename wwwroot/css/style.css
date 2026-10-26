@@ -1389,3 +1389,29 @@ h1, h2, h3, h4, h5, h6,
     --bs-pagination-active-border-color: var(--ch-accent);
     --bs-pagination-focus-color: var(--ch-accent);
 }
+
+/* ===== 16. Saved cards ===== */
+/* Small brand box in the card list */
+.card-chip {
+    width: 64px;
+    height: 40px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    font-style: italic;
+}
+
+/* Card preview on the add card page (real card ratio) */
+.pay-card {
+    aspect-ratio: 1.586;
+    max-width: 320px;
+}
+
+.pay-card-number {
+    font-size: 1.05rem;
+    letter-spacing: 0.08em;
+}
+
+.pay-card-brand {
+    font-style: italic;
+    font-weight: 700;
+}
