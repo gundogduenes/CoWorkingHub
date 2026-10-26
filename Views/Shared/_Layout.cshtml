@@ -4,6 +4,11 @@
 
     // Adds the "active" class to the top-menu link of the current page
     string? Active(string c, string? a = null) => controller == c && (a == null || action == a) ? "active" : null;
+
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var fullName = User.Identity?.Name ?? "User";
+    var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -28,20 +33,49 @@
                     <span class="logo-mark">C</span>CoWorkingHub
                 </a>
 
-                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                        aria-controls="mainNav" aria-expanded="false" aria-label="Open menu">
-                    <span class="navbar-toggler-icon"></span>
+                @if (signedIn && !User.IsInRole("Admin"))
+                {
+                    <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-light icon-btn d-md-none ms-auto me-1" aria-label="Notifications">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                    </a>
+                }
+
+                <button class="navbar-toggler border-0 p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-label="Open menu">
+                    <i class="bi bi-list fs-2" aria-hidden="true"></i>
                 </button>
 
-                <div class="collapse navbar-collapse" id="mainNav">
-                    <ul class="navbar-nav main-nav me-auto ms-md-4">
-                        <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link @Active("Home", "Index")">Home</a></li>
-                        <li class="nav-item"><a asp-area="" asp-controller="Venues" asp-action="Index" class="nav-link @Active("Venues")">Venues</a></li>
-                        <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="About" class="nav-link @Active("Home", "About")">About</a></li>
-                        <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="Contact" class="nav-link @Active("Home", "Contact")">Contact</a></li>
-                    </ul>
+                @* Side panel on mobile, normal menu on desktop *@
+                <div class="offcanvas offcanvas-end site-offcanvas" tabindex="-1" id="mainNav" aria-labelledby="mainNavLabel">
+                    <div class="offcanvas-header border-bottom">
+                        @if (signedIn)
+                        {
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <span class="avatar avatar-lg">@initials</span>
+                                <div class="min-w-0">
+                                    <strong class="d-block text-truncate" id="mainNavLabel">@fullName</strong>
+                                    <span class="small text-secondary text-truncate d-block">@email</span>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <a asp-area="" asp-controller="Home" asp-action="Index" class="logo" id="mainNavLabel">
+                                <span class="logo-mark">C</span>CoWorkingHub
+                            </a>
+                        }
+                        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                    </div>
+                    <div class="offcanvas-body d-flex flex-column flex-md-row flex-grow-1 align-items-md-center">
+                        <ul class="navbar-nav main-nav me-auto ms-md-4">
+                            <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="Index" class="nav-link @Active("Home", "Index")"><i class="bi bi-house d-md-none" aria-hidden="true"></i>Home</a></li>
+                            <li class="nav-item"><a asp-area="" asp-controller="Venues" asp-action="Index" class="nav-link @Active("Venues")"><i class="bi bi-buildings d-md-none" aria-hidden="true"></i>Venues</a></li>
+                            <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="About" class="nav-link @Active("Home", "About")"><i class="bi bi-info-circle d-md-none" aria-hidden="true"></i>About</a></li>
+                            <li class="nav-item"><a asp-area="" asp-controller="Home" asp-action="Contact" class="nav-link @Active("Home", "Contact")"><i class="bi bi-envelope d-md-none" aria-hidden="true"></i>Contact</a></li>
+                        </ul>
 
-                    <partial name="_HeaderActions" />
+                        <partial name="_HeaderActions" />
+                    </div>
                 </div>
             </div>
         </nav>

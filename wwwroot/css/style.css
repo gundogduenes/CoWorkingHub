@@ -1415,3 +1415,40 @@ h1, h2, h3, h4, h5, h6,
     font-style: italic;
     font-weight: 700;
 }
+
+/* ===== 17. Mobile menu ===== */
+@media (max-width: 767.98px) {
+    /* backdrop-filter would keep the side panel inside the header */
+    .site-header {
+        background: #fff;
+        backdrop-filter: none;
+    }
+
+    .site-offcanvas {
+        --bs-offcanvas-width: 300px;
+    }
+
+    .site-offcanvas .nav-link {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        font-weight: 500;
+        color: var(--bs-body-color);
+    }
+
+    .site-offcanvas .nav-link .bi {
+        font-size: 18px;
+        color: var(--bs-secondary-color);
+    }
+
+    .site-offcanvas .nav-link.active,
+    .site-offcanvas .nav-link.active .bi {
+        color: var(--ch-accent);
+    }
+
+    .site-offcanvas .nav-link.active {
+        background: var(--bs-tertiary-bg);
+    }
+}
