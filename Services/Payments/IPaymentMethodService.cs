@@ -7,7 +7,7 @@ public interface IPaymentMethodService
 {
     Task<PaymentMethodsIndexViewModel> GetMineAsync(Guid userId);
 
-    Task<ServiceResult> AddAsync(Guid userId, AddCardViewModel model);
+    Task<(ServiceResult Result, Guid? CardId)> AddAsync(Guid userId, AddCardViewModel model);
 
     Task<ServiceResult> SetDefaultAsync(Guid userId, Guid cardId);
 

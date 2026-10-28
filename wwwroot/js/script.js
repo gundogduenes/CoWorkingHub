@@ -168,3 +168,30 @@ document.querySelectorAll("[data-amenity-text]").forEach(function (button) {
         });
     });
 });
+
+// Bell menu: marks everything read when it opens, dims the page on mobile
+document.querySelectorAll("[data-notif-dropdown]").forEach(function (dropdown) {
+    dropdown.addEventListener("shown.bs.dropdown", function () {
+        document.body.classList.add("notif-open");
+
+        if (document.querySelector("[data-notif-badge]") === null) {
+            return;
+        }
+
+        const form = dropdown.querySelector("[data-notif-read]");
+        fetch(form.action, {
+            method: "POST",
+            headers: { RequestVerificationToken: form.querySelector("[name=__RequestVerificationToken]").value }
+        }).then(function (response) {
+            if (response.ok) {
+                document.querySelectorAll("[data-notif-badge]").forEach(function (badge) {
+                    badge.remove();
+                });
+            }
+        });
+    });
+
+    dropdown.addEventListener("hidden.bs.dropdown", function () {
+        document.body.classList.remove("notif-open");
+    });
+});

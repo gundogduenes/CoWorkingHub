@@ -36,11 +36,11 @@ public class PaymentMethodService(AppDbContext db, IPaymentProvider paymentProvi
         };
     }
 
-    public async Task<ServiceResult> AddAsync(Guid userId, AddCardViewModel model)
+    public async Task<(ServiceResult Result, Guid? CardId)> AddAsync(Guid userId, AddCardViewModel model)
     {
         if (await IsAdminAsync(userId))
         {
-            return ServiceResult.Fail("An admin account can't save cards.");
+            return (ServiceResult.Fail("An admin account can't save cards."), null);
         }
 
         var cards = await db.PaymentMethods
@@ -49,25 +49,22 @@ public class PaymentMethodService(AppDbContext db, IPaymentProvider paymentProvi
 
         if (cards.Count >= MaxCards)
         {
-            return ServiceResult.Fail($"You can save at most {MaxCards} cards.");
+            return (ServiceResult.Fail($"You can save at most {MaxCards} cards."), null);
         }
 
-        // MM/YY
-        var parts = model.Expiry.Replace(" ", "").Split('/');
-        var expMonth = int.Parse(parts[0]);
-        var expYear = 2000 + int.Parse(parts[1]);
+        var (expMonth, expYear) = CardExpiry.Parse(model.Expiry);
 
         var result = await paymentProvider.TokenizeAsync(model.CardNumber, expMonth, expYear, model.Cvc);
         if (!result.Succeeded)
         {
-            return ServiceResult.Fail(result.Error!);
+            return (ServiceResult.Fail(result.Error!), null);
         }
 
         var isSaved = cards.Any(p => p.Brand == result.Brand && p.Last4 == result.Last4
             && p.ExpMonth == expMonth && p.ExpYear == expYear);
         if (isSaved)
         {
-            return ServiceResult.Fail("This card is already saved.");
+            return (ServiceResult.Fail("This card is already saved."), null);
         }
 
         // The first card is always the default
@@ -77,7 +74,7 @@ public class PaymentMethodService(AppDbContext db, IPaymentProvider paymentProvi
             cards.ForEach(p => p.IsDefault = false);
         }
 
-        db.PaymentMethods.Add(new PaymentMethod
+        var card = new PaymentMethod
         {
             UserId = userId,
             ProviderToken = result.Token!,
@@ -87,10 +84,11 @@ public class PaymentMethodService(AppDbContext db, IPaymentProvider paymentProvi
             ExpYear = expYear,
             HolderName = model.HolderName.Trim(),
             IsDefault = makeDefault
-        });
+        };
+        db.PaymentMethods.Add(card);
 
         await db.SaveChangesAsync();
-        return ServiceResult.Success();
+        return (ServiceResult.Success(), card.Id);
     }
 
     public async Task<ServiceResult> SetDefaultAsync(Guid userId, Guid cardId)

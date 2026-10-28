@@ -1,0 +1,255 @@
+﻿@model BookingFormViewModel
+@using System.Globalization
+@{
+    ViewData["Title"] = $"Book {Model.SpaceName}";
+
+    // Hour buttons: every opening hour plus the closing hour (check-out only)
+    var closingHour = Model.Slots.Count > 0 ? Model.Slots[^1].Hour + 1 : 0;
+    var closedDays = string.Join(",", Model.ClosedDays.Select(d => (int)d));
+    var newCardDigits = new string((Model.NewCard?.CardNumber ?? "").Where(char.IsDigit).ToArray());
+    var hasNewCard = Model.NewCard is not null && newCardDigits.Length >= 4;
+    var selectedCardId = Model.PaymentMethodId ?? (hasNewCard ? null : Model.Cards.FirstOrDefault(c => c.IsDefault)?.Id ?? Model.Cards.FirstOrDefault()?.Id);
+    var refundText = Model.LateCancellationRefundPercent > 0
+        ? $"After that, {Model.LateCancellationRefundPercent}% is refunded."
+        : "After that, there is no refund.";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+}
+
+<div class="container py-4 py-lg-5">
+    <a asp-controller="Venues" asp-action="Details" asp-route-id="@Model.VenueId" class="link-secondary text-decoration-none small d-inline-flex align-items-center gap-1 mb-3">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>@Model.VenueName
+    </a>
+    <h1 class="h2 mb-4">@ViewData["Title"]</h1>
+
+    @if (Model.BlockedReason is not null)
+    {
+        <div class="alert alert-info d-flex gap-2">
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <span>@Model.BlockedReason</span>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            <div class="col-lg-7 col-xl-8 d-grid gap-4 align-content-start">
+                <div asp-validation-summary="All" class="alert alert-danger small mb-0"></div>
+
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-header bg-transparent px-4 py-3">
+                        <h2 class="h5 mb-0">Date</h2>
+                    </div>
+                    <div class="card-body p-4">
+                        @* Changing the date reloads the page with that day's free hours *@
+                        <form asp-action="Create" method="get">
+                            <input type="hidden" name="spaceId" value="@Model.SpaceId" />
+                            <div class="input-group date-picker">
+                                <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                                <input type="text" name="date" class="form-control" value="@Model.Date.ToString("yyyy-MM-dd")" aria-label="Date"
+                                       data-booking-date data-min-date="@Model.MinDate.ToString("yyyy-MM-dd")" data-max-date="@Model.MaxDate.ToString("yyyy-MM-dd")" data-closed-days="@closedDays" />
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <form asp-action="Create" method="post" id="bookingForm" class="d-grid gap-4"
+                      data-booking-form="@(Model.IsOpen ? "true" : null)" data-price="@Model.HourlyPrice.ToString(CultureInfo.InvariantCulture)"
+                      data-min-hours="@Model.MinBookingHours" data-max-hours="@Model.MaxBookingHours">
+                    <input type="hidden" name="SpaceId" value="@Model.SpaceId" />
+                    <input type="hidden" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                    <input type="hidden" name="StartHour" value="@Model.StartHour" />
+                    <input type="hidden" name="Hours" value="@(Model.StartHour is null ? null : Model.Hours)" />
+
+                    <div class="card border-0 rounded-4 shadow-sm">
+                        <div class="card-header bg-transparent px-4 py-3">
+                            <h2 class="h5 mb-0">Time</h2>
+                        </div>
+                        <div class="card-body p-4">
+                            @if (!Model.IsOpen)
+                            {
+                                <div class="alert alert-light border text-center mb-0">
+                                    <i class="bi bi-moon me-2" aria-hidden="true"></i>Closed on this day.
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <div class="time-box rounded-3 border px-3 py-2" data-start-box>
+                                            <span class="small text-secondary d-block">Check-in</span>
+                                            <strong class="fs-5">--:--</strong>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="time-box rounded-3 border px-3 py-2" data-end-box>
+                                            <span class="small text-secondary d-block">Check-out</span>
+                                            <strong class="fs-5">--:--</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row row-cols-4 row-cols-md-5 g-2">
+                                    @foreach (var slot in Model.Slots)
+                                    {
+                                        <div class="col">
+                                            <button type="button" class="btn slot-btn w-100 @(slot.IsAvailable ? null : "is-booked")"
+                                                    data-hour="@slot.Hour" data-free="@(slot.IsAvailable ? "true" : "false")">@($"{slot.Hour:00}:00")</button>
+                                        </div>
+                                    }
+                                    <div class="col">
+                                        <button type="button" class="btn slot-btn w-100" data-hour="@closingHour" data-free="false">@($"{closingHour % 24:00}:00")</button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                        <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                            <h2 class="h5 mb-0 me-auto">Payment</h2>
+                            @if (Model.Cards.Count > 0 || hasNewCard)
+                            {
+                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="modal" data-bs-target="#newCardModal" aria-label="Pay with a new card">
+                                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                                </button>
+                            }
+                        </div>
+                        <div class="list-group list-group-flush" data-card-list>
+                            @foreach (var card in Model.Cards)
+                            {
+                                <label class="list-group-item d-flex align-items-center gap-3 px-4 py-3">
+                                    <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="PaymentMethodId" value="@card.Id" checked="@(card.Id == selectedCardId)" />
+                                    <span class="card-chip bg-dark text-white rounded-2 d-flex align-items-center justify-content-center flex-shrink-0">@card.Brand</span>
+                                    <span class="me-auto">
+                                        <strong class="d-block">@card.Brand •••• @card.Last4</strong>
+                                        <span class="small text-secondary">Expires @($"{card.ExpMonth:00}/{card.ExpYear % 100:00}")</span>
+                                    </span>
+                                    @if (card.IsDefault)
+                                    {
+                                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Default</span>
+                                    }
+                                </label>
+                            }
+                            @if (hasNewCard)
+                            {
+                                <label class="list-group-item d-flex align-items-center gap-3 px-4 py-3" data-new-card-row>
+                                    <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="PaymentMethodId" value="" checked />
+                                    <span class="card-chip bg-dark text-white rounded-2 d-flex align-items-center justify-content-center flex-shrink-0">Card</span>
+                                    <span class="me-auto">
+                                        <strong class="d-block">Card •••• @newCardDigits[^4..]</strong>
+                                        <span class="small text-secondary">@(Model.SaveCard ? "Will be saved" : "This booking only")</span>
+                                    </span>
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">New</span>
+                                </label>
+                            }
+                        </div>
+                        @if (Model.Cards.Count == 0 && !hasNewCard)
+                        {
+                            <div class="card-body p-4 text-center" data-no-cards>
+                                <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#newCardModal">
+                                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a card
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </form>
+            </div>
+
+            <aside class="col-lg-5 col-xl-4">
+                <div class="card border-0 rounded-4 shadow-sm overflow-hidden booking-summary">
+                    @if (Model.CoverPhotoUrl is not null)
+                    {
+                        <div class="ratio ratio-16x9 d-none d-lg-block">
+                            <img src="@Model.CoverPhotoUrl" alt="@Model.VenueName" class="w-100 h-100 object-fit-cover">
+                        </div>
+                    }
+                    <div class="card-body p-4">
+                        <span class="small text-secondary">@Model.District, @Model.City</span>
+                        <h2 class="h5 mb-2">@Model.VenueName</h2>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <strong class="small">@Model.SpaceName</strong>
+                            <partial name="_SpaceTypeBadge" model="Model.SpaceType" />
+                            <span class="small text-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i>@(Model.Capacity == 1 ? "1 person" : $"Up to {Model.Capacity} people")</span>
+                        </div>
+                        <dl class="small mb-0 border-top pt-3 d-grid gap-2">
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary">Date</dt>
+                                <dd class="mb-0 text-end">@Model.Date.ToString("ddd, d MMM yyyy")</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary">Time</dt>
+                                <dd class="mb-0 text-end" data-summary-time>-</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary">Duration</dt>
+                                <dd class="mb-0 text-end" data-summary-hours>-</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary">Price</dt>
+                                <dd class="mb-0 text-end">₺@Model.HourlyPrice.ToString("0.##") / hour</dd>
+                            </div>
+                        </dl>
+                        <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-1">
+                            <span class="fw-semibold">Total</span>
+                            <strong class="fs-4" data-summary-total>-</strong>
+                        </div>
+                        <button type="submit" form="bookingForm" class="btn btn-primary w-100 mt-3" data-booking-submit disabled>Confirm and pay</button>
+                        <p class="small text-secondary mb-0 mt-3">
+                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Free cancellation up to @Model.FreeCancellationHours hours before the start. @refundText
+                        </p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        @* New card: the fields post with the booking form *@
+        <div class="modal fade" id="newCardModal" tabindex="-1" aria-labelledby="newCardTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 rounded-4" data-new-card>
+                    <div class="modal-header border-0 pb-0">
+                        <h3 class="modal-title fs-5" id="newCardTitle">New card</h3>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="NewCard_HolderName" class="form-label">Name on card</label>
+                                <input id="NewCard_HolderName" name="NewCard.HolderName" form="bookingForm" class="form-control" autocomplete="cc-name" maxlength="100" value="@Model.NewCard?.HolderName" />
+                            </div>
+                            <div class="col-12">
+                                <label for="NewCard_CardNumber" class="form-label">Card number</label>
+                                <input id="NewCard_CardNumber" name="NewCard.CardNumber" form="bookingForm" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" value="@Model.NewCard?.CardNumber" />
+                            </div>
+                            <div class="col-6">
+                                <label for="NewCard_Expiry" class="form-label">Expiry date</label>
+                                <input id="NewCard_Expiry" name="NewCard.Expiry" form="bookingForm" class="form-control" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" value="@Model.NewCard?.Expiry" />
+                            </div>
+                            <div class="col-6">
+                                <label for="NewCard_Cvc" class="form-label">CVC</label>
+                                <input id="NewCard_Cvc" name="NewCard.Cvc" form="bookingForm" type="password" class="form-control" inputmode="numeric" autocomplete="cc-csc" placeholder="•••" />
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="SaveCard" name="SaveCard" form="bookingForm" value="true" checked="@Model.SaveCard" />
+                                    <label class="form-check-label" for="SaveCard">Save this card</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="small text-danger mt-2" data-new-card-error hidden>Please fill in all card details.</div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary" data-new-card-use>Use this card</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/lib/flatpickr/flatpickr.min.js"></script>
+    <script src="~/lib/imask/imask.min.js"></script>
+    <script src="~/js/booking.js"></script>
+}

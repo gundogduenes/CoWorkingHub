@@ -1,0 +1,44 @@
+﻿@* Bell dropdown: latest notifications, used by the desktop and mobile bell *@
+@{
+    var items = ViewData["LatestNotifications"] as List<NotificationItemViewModel> ?? new();
+    var unread = ViewData["UnreadCount"] as int? ?? 0;
+}
+<div class="dropdown-menu dropdown-menu-end notif-menu shadow border-0 p-0">
+    <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+        <strong>Notifications</strong>
+        @if (unread > 0)
+        {
+            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">@unread new</span>
+        }
+    </div>
+
+    @if (items.Count == 0)
+    {
+        <p class="small text-secondary text-center mb-0 py-4">No notifications.</p>
+    }
+    else
+    {
+        <ul class="list-unstyled mb-0 p-2">
+            @foreach (var item in items)
+            {
+                <li>
+                    <a asp-area="" asp-controller="Notifications" asp-action="Index" class="dropdown-item notif-item align-items-start gap-2 py-2 @(item.IsRead ? null : "notif-unread")">
+                        <span class="notif-dot flex-shrink-0 mt-2 @(item.IsRead ? "invisible" : null)" aria-hidden="true"></span>
+                        <span class="min-w-0 flex-grow-1">
+                            <span class="d-flex justify-content-between gap-2">
+                                <strong class="small text-truncate">@item.Title</strong>
+                                <span class="small text-secondary text-nowrap">@item.CreatedAt.ToString("d MMM, HH:mm")</span>
+                            </span>
+                            <span class="small text-secondary d-block text-truncate">@item.Message</span>
+                        </span>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+
+    <a asp-area="" asp-controller="Notifications" asp-action="Index" class="d-block text-center small fw-semibold border-top py-2 text-decoration-none">View all notifications</a>
+
+    @* Posted by script.js when the menu opens *@
+    <form asp-area="" asp-controller="Notifications" asp-action="MarkAllRead" method="post" data-notif-read></form>
+</div>

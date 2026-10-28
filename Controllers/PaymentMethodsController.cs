@@ -49,7 +49,7 @@ public class PaymentMethodsController(IPaymentMethodService paymentMethodService
             return View(ClearSecrets(model));
         }
 
-        var result = await paymentMethodService.AddAsync(User.GetUserId(), model);
+        var (result, _) = await paymentMethodService.AddAsync(User.GetUserId(), model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);

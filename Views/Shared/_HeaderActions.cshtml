@@ -7,13 +7,22 @@
 {
     var fullName = User.Identity.Name ?? "User";
     var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var unread = ViewData["UnreadCount"] as int? ?? 0;
 
-    <div class="d-none d-md-flex align-items-center gap-2">
+    @* position-relative: the bell menu lines up with the right edge of this group *@
+    <div class="d-none d-md-flex align-items-center gap-2 position-relative">
         @if (!User.IsInRole("Admin"))
         {
-            <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-light icon-btn" aria-label="Notifications">
-                <i class="bi bi-bell" aria-hidden="true"></i>
-            </a>
+            <div class="dropdown position-static" data-notif-dropdown>
+                <button type="button" class="btn btn-light icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications">
+                    <i class="bi bi-bell" aria-hidden="true"></i>
+                    @if (unread > 0)
+                    {
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill text-bg-primary" data-notif-badge>@(unread > 9 ? "9+" : unread)<span class="visually-hidden"> unread</span></span>
+                    }
+                </button>
+                <partial name="_NotificationMenu" />
+            </div>
         }
 
         <div class="dropdown">

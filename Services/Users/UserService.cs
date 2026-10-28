@@ -1,12 +1,13 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.ViewModels.Account;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.Users;
 
-public class UserService(AppDbContext db, IAuthService authService) : IUserService
+public class UserService(AppDbContext db, IAuthService authService, IBookingService bookingService) : IUserService
 {
     public async Task<ProfileViewModel?> GetProfileAsync(Guid userId)
     {
@@ -83,6 +84,9 @@ public class UserService(AppDbContext db, IAuthService authService) : IUserServi
         {
             return ServiceResult.Fail("You cannot delete your account because you are a venue manager. Please transfer the manager role first.");
         }
+
+        // Upcoming bookings are cancelled with a full refund
+        await bookingService.CancelUpcomingForDeletedUserAsync(userId);
 
         var now = DateTime.UtcNow;
         user.DeletedAt = now;

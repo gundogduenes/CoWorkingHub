@@ -1,0 +1,22 @@
+﻿using CoWorkingHub.ViewModels.Bookings;
+
+namespace CoWorkingHub.Services.Bookings;
+
+// Bookings of customers on the site
+public interface IBookingService
+{
+    // Null if the space can't be booked
+    Task<BookingFormViewModel?> GetFormAsync(Guid userId, Guid spaceId, DateOnly? date);
+
+    // Returns the new booking's id
+    Task<(ServiceResult Result, Guid? BookingId)> CreateAsync(Guid userId, BookingRequestViewModel model);
+
+    Task<MyBookingsViewModel> GetMineAsync(Guid userId, string? tab);
+
+    Task<BookingDetailsViewModel?> GetDetailsAsync(Guid userId, Guid bookingId);
+
+    Task<ServiceResult> CancelAsync(Guid userId, Guid bookingId);
+
+    // When an account is deleted; always a full refund
+    Task CancelUpcomingForDeletedUserAsync(Guid userId);
+}
