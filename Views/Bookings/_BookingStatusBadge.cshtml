@@ -1,0 +1,10 @@
+﻿@model BookingStatus
+@{
+    var css = Model switch
+    {
+        BookingStatus.Confirmed => "bg-success-subtle text-success-emphasis",
+        BookingStatus.Cancelled => "bg-danger-subtle text-danger-emphasis",
+        _ => "bg-secondary-subtle text-secondary-emphasis"
+    };
+}
+<span class="badge rounded-pill @css">@Model</span>

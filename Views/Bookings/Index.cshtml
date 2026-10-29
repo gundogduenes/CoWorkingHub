@@ -1,0 +1,72 @@
+﻿@model MyBookingsViewModel
+@{
+    ViewData["Title"] = "My Bookings";
+    Layout = "_AccountLayout";
+
+    var tabs = new (string Key, string Text, int Count)[]
+    {
+        ("upcoming", "Upcoming", Model.UpcomingCount),
+        ("past", "Past", Model.PastCount),
+        ("cancelled", "Cancelled", Model.CancelledCount)
+    };
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-0">@ViewData["Title"]</h1>
+</div>
+
+<nav class="nav nav-pills filter-tabs gap-1 mb-3 flex-nowrap overflow-x-auto" aria-label="Bookings">
+    @foreach (var tab in tabs)
+    {
+        var active = Model.Tab == tab.Key;
+        <a asp-action="Index" asp-route-tab="@tab.Key" class="nav-link text-nowrap d-flex align-items-center gap-2 @(active ? "active" : null)">
+            @tab.Text
+            <span class="badge rounded-pill @(active ? "text-bg-light" : "bg-secondary-subtle text-secondary-emphasis")">@tab.Count</span>
+        </a>
+    }
+</nav>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-3">No bookings.</h3>
+            <a asp-controller="Venues" asp-action="Index" class="btn btn-primary">Find a space</a>
+        </div>
+    }
+    else
+    {
+        <div class="list-group list-group-flush">
+            @foreach (var item in Model.Items)
+            {
+                <a asp-action="Details" asp-route-id="@item.Id" class="list-group-item list-group-item-action d-flex align-items-center gap-3 px-4 py-3">
+                    @if (item.CoverPhotoUrl is not null)
+                    {
+                        <img src="@item.CoverPhotoUrl" alt="" class="booking-thumb rounded-3 object-fit-cover flex-shrink-0">
+                    }
+                    else
+                    {
+                        <span class="booking-thumb rounded-3 bg-alt d-flex align-items-center justify-content-center text-secondary flex-shrink-0"><i class="bi bi-image fs-4" aria-hidden="true"></i></span>
+                    }
+                    <div class="me-auto min-w-0">
+                        <strong class="d-block text-truncate">@item.VenueName</strong>
+                        <span class="small text-secondary d-block text-truncate">@item.SpaceName · @item.District, @item.City</span>
+                        <span class="small d-block mt-1">
+                            <i class="bi bi-calendar3 me-1 text-secondary" aria-hidden="true"></i>@item.StartAt.ToString("ddd, d MMM yyyy")<span class="text-secondary"> · </span>@item.StartAt.ToString("HH:mm") - @item.EndAt.ToString("HH:mm")
+                        </span>
+                    </div>
+                    <div class="text-end flex-shrink-0">
+                        <strong class="d-block">₺@item.ChargedAmount.ToString("0.##")</strong>
+                        <partial name="_BookingStatusBadge" model="item.Status" />
+                        @if (item.RefundedAmount > 0)
+                        {
+                            <span class="small text-secondary d-block mt-1">₺@item.RefundedAmount.ToString("0.##") refunded</span>
+                        }
+                    </div>
+                    <i class="bi bi-chevron-right text-secondary d-none d-sm-block" aria-hidden="true"></i>
+                </a>
+            }
+        </div>
+    }
+</div>

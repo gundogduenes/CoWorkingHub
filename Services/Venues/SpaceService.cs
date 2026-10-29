@@ -29,16 +29,31 @@ public class SpaceService(AppDbContext db, IVenueAccessService accessService, IP
             .ThenBy(s => s.CreatedAt)
             .ToListAsync();
 
+        // Shown when a space goes into maintenance; these bookings stay valid
+        var now = DateTime.UtcNow;
+        var upcoming = await db.Bookings
+            .Where(b => b.VenueId == venueId && b.Status == BookingStatus.Confirmed && b.EndAt > now)
+            .GroupBy(b => b.SpaceId)
+            .Select(g => new { SpaceId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SpaceId, x => x.Count);
+
+        SpaceListItemViewModel ToItem(Space space)
+        {
+            var item = ToListItem(space);
+            item.UpcomingBookingCount = upcoming.GetValueOrDefault(space.Id);
+            return item;
+        }
+
         var groups = zones
             .Select(z => new ZoneGroupViewModel
             {
                 Id = z.Id,
                 Name = z.Name,
-                Spaces = spaces.Where(s => s.ZoneId == z.Id).Select(ToListItem).ToList()
+                Spaces = spaces.Where(s => s.ZoneId == z.Id).Select(ToItem).ToList()
             })
             .ToList();
 
-        var withoutZone = spaces.Where(s => s.ZoneId is null).Select(ToListItem).ToList();
+        var withoutZone = spaces.Where(s => s.ZoneId is null).Select(ToItem).ToList();
         if (withoutZone.Count > 0)
         {
             groups.Add(new ZoneGroupViewModel { Name = "No zone", Spaces = withoutZone });

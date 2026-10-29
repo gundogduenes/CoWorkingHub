@@ -19,13 +19,18 @@
     if (Model.ActivePricedSpaceCount == 0) todo.Add("add a space with a price");
     var todoText = todo.Count > 1 ? string.Join(", ", todo.Take(todo.Count - 1)) + " and " + todo.Last() : todo.FirstOrDefault();
 
-    var stats = new (string Label, int Value, string Icon)[]
+    var stats = new (string Label, string Value, string Icon)[]
     {
-        ("Zones", Model.ZoneCount, "bi-layers"),
-        ("Spaces", Model.SpaceCount, "bi-grid-3x3-gap"),
-        ("Staff", Model.StaffCount, "bi-people"),
-        ("Photos", Model.PhotoCount, "bi-images")
+        ("Today", Model.TodayBookingCount.ToString(), "bi-calendar-check"),
+        ("Upcoming", Model.UpcomingBookingCount.ToString(), "bi-calendar3"),
+        ("This month", Model.MonthBookingCount.ToString(), "bi-graph-up"),
+        ("Revenue this month", "₺" + Model.MonthRevenue.ToString("#,0.##"), "bi-cash-stack")
     };
+
+    var now = CoWorkingHub.Services.TurkeyTime.Now;
+    var nowPercent = Model.BookableSpaceCount == 0 ? 0 : Model.BusyNowCount * 100 / Model.BookableSpaceCount;
+    var next = Model.TodayBookings.FirstOrDefault(b => !b.IsNow && b.StartHour > now.Hour);
+    string Hour(int hour) => $"{hour % 24:00}:00";
 }
 
 @* Until the venue goes live, only the setup steps are shown *@
@@ -122,10 +127,7 @@ else
                         <a asp-controller="Details" asp-action="Index" class="btn btn-light border btn-sm"><i class="bi bi-pencil me-1" aria-hidden="true"></i>Edit details</a>
                         @if (Model.Status == VenueStatus.Active)
                         {
-                            <form asp-controller="Dashboard" asp-action="TakeOffline" method="post"
-                                  data-confirm-title="Take offline" data-confirm="Customers won't be able to find or book @Model.Name until you go live again.">
-                                <button type="submit" class="btn btn-light border btn-sm text-danger"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Take offline</button>
-                            </form>
+                            <button type="button" class="btn btn-light border btn-sm text-danger" data-bs-toggle="modal" data-bs-target="#offlineModal"><i class="bi bi-eye-slash me-1" aria-hidden="true"></i>Take offline</button>
                         }
                         else if (Model.Status == VenueStatus.Inactive)
                         {
@@ -160,4 +162,135 @@ else
             </div>
         }
     </div>
+
+    <div class="row g-4 my-0">
+        <div class="col-lg-5">
+            <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                    <h2 class="h5 mb-0 me-1">Right now</h2>
+                    <span class="small text-secondary ms-auto">@now.ToString("HH:mm")</span>
+                </div>
+                <div class="card-body p-4 d-flex flex-column justify-content-center">
+                    <div class="d-flex align-items-baseline gap-2 mb-2">
+                        <strong class="display-6 fw-semibold">@Model.BusyNowCount</strong>
+                        <span class="text-secondary">of @Model.BookableSpaceCount spaces in use</span>
+                    </div>
+                    <div class="progress occupancy-bar mb-4" role="progressbar" aria-label="Spaces in use" aria-valuenow="@Model.BusyNowCount" aria-valuemin="0" aria-valuemax="@Model.BookableSpaceCount">
+                        <div class="progress-bar" style="width: @nowPercent%"></div>
+                    </div>
+                    <div class="row g-3 text-center">
+                        <div class="col-6">
+                            <div class="bg-soft rounded-4 py-3">
+                                <strong class="d-block h3 mb-0">@nowPercent%</strong>
+                                <span class="small text-secondary">Occupancy now</span>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="bg-soft rounded-4 py-3">
+                                <strong class="d-block h3 mb-0">@Model.TodayOccupancyPercent%</strong>
+                                <span class="small text-secondary">Occupancy today</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="card border-0 rounded-4 shadow-sm h-100 overflow-hidden">
+                <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                    <h2 class="h5 mb-0 me-1">Today</h2>
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.TodayBookings.Count</span>
+                    <a asp-controller="Bookings" asp-action="Index" class="small link-accent text-decoration-none ms-auto">All bookings</a>
+                </div>
+                @if (Model.TodayBookings.Count == 0)
+                {
+                    <div class="card-body p-4 text-center text-secondary d-flex align-items-center justify-content-center">No bookings today.</div>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush today-list">
+                        @foreach (var booking in Model.TodayBookings)
+                        {
+                            var (badgeText, badgeClass) = booking switch
+                            {
+                                { IsNow: true } => ("In use", "bg-success-subtle text-success-emphasis"),
+                                _ when booking == next => ("Next", "bg-warning-subtle text-warning-emphasis"),
+                                _ when booking.EndHour <= now.Hour => ("Ended", "bg-secondary-subtle text-secondary-emphasis"),
+                                _ => ("Later", "bg-secondary-subtle text-secondary-emphasis")
+                            };
+                            <li class="list-group-item px-4 py-3 d-flex align-items-center gap-3">
+                                <span class="today-time text-center small lh-sm">
+                                    <strong class="d-block">@Hour(booking.StartHour)</strong>
+                                    <span class="text-secondary">@Hour(booking.EndHour)</span>
+                                </span>
+                                <span class="flex-grow-1 min-w-0">
+                                    <span class="d-block fw-medium text-truncate">@booking.CustomerName</span>
+                                    <span class="small text-secondary">@booking.SpaceName</span>
+                                </span>
+                                <span class="badge rounded-pill @badgeClass">@badgeText</span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Last 30 days, one measure per tab *@
+    <div class="card border-0 rounded-4 shadow-sm mt-4">
+        <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h5 mb-0 me-1">Last 30 days</h2>
+            <ul class="nav nav-pills filter-tabs ms-auto" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link py-1 px-3 active" data-bs-toggle="pill" data-bs-target="#chartRevenue" type="button" role="tab" aria-controls="chartRevenue" aria-selected="true">Revenue</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link py-1 px-3" data-bs-toggle="pill" data-bs-target="#chartBookings" type="button" role="tab" aria-controls="chartBookings" aria-selected="false">Bookings</button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body p-4">
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="chartRevenue" role="tabpanel">
+                    <div class="chart-box">
+                        <canvas data-chart data-label="Revenue" data-money="true" data-labels="@Json.Serialize(Model.ChartLabels)" data-values="@Json.Serialize(Model.ChartRevenue)" role="img" aria-label="Revenue in the last 30 days"></canvas>
+                    </div>
+                </div>
+                <div class="tab-pane fade" id="chartBookings" role="tabpanel">
+                    <div class="chart-box">
+                        <canvas data-chart data-label="Bookings" data-money="false" data-labels="@Json.Serialize(Model.ChartLabels)" data-values="@Json.Serialize(Model.ChartBookings)" role="img" aria-label="Bookings in the last 30 days"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (current.IsManager && Model.Status == VenueStatus.Active)
+    {
+        <div class="modal fade" id="offlineModal" tabindex="-1" aria-labelledby="offlineTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <form asp-controller="Dashboard" asp-action="TakeOffline" method="post" class="modal-content border-0 rounded-4 text-center">
+                    <div class="modal-body p-4">
+                        <span class="icon-box icon-box-lg bg-danger-subtle text-danger mx-auto"><i class="bi bi-eye-slash" aria-hidden="true"></i></span>
+                        <h3 class="h5 mb-2" id="offlineTitle">Take venue offline?</h3>
+                        <p class="text-secondary mb-3">@Model.Name will be hidden from search.</p>
+                        @if (Model.UpcomingBookingCount > 0)
+                        {
+                            <p class="small bg-soft rounded-3 py-2 px-3 mb-4"><strong>@Model.UpcomingBookingCount</strong> upcoming @(Model.UpcomingBookingCount == 1 ? "booking stays" : "bookings stay") valid.</p>
+                        }
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger">Take offline</button>
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
 }

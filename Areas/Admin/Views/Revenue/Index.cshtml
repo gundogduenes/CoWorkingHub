@@ -1,0 +1,109 @@
+﻿@model AdminRevenueViewModel
+@{
+    ViewData["Title"] = "Revenue";
+
+    var stats = new (string Label, decimal Value, string Icon)[]
+    {
+        ("Net revenue", Model.NetAmount, "bi-cash-stack"),
+        ("Commission", Model.CommissionAmount, "bi-percent"),
+        ("Venue share", Model.VenueAmount, "bi-shop"),
+        ("Refunds", Model.RefundAmount, "bi-arrow-counterclockwise")
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <form asp-area="Admin" asp-controller="Revenue" asp-action="Index" method="get" class="d-flex flex-wrap align-items-center gap-2">
+        <div class="input-group input-group-sm revenue-date">
+            <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+            <input type="text" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" aria-label="From" data-date-filter />
+        </div>
+        <span class="small text-secondary">to</span>
+        <div class="input-group input-group-sm revenue-date">
+            <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+            <input type="text" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" aria-label="To" data-date-filter />
+        </div>
+        <button type="submit" class="btn btn-dark btn-sm">Apply</button>
+    </form>
+    <span class="small text-secondary"><i class="bi bi-receipt me-1" aria-hidden="true"></i>@Model.BookingCount bookings</span>
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var stat in stats)
+    {
+        <div class="col-6 col-xl-3">
+            <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    <strong class="d-block h3 mb-0">₺@stat.Value.ToString("#,0.##")</strong>
+                    <span class="small text-secondary">@stat.Label</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Venues</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Venues.Count</span>
+    </div>
+    @if (Model.Venues.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-0">No revenue in this period</h3>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-nowrap mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-medium">Venue</th>
+                        <th class="fw-medium text-end">Bookings</th>
+                        <th class="fw-medium text-end">Gross</th>
+                        <th class="fw-medium text-end">Refunds</th>
+                        <th class="fw-medium text-end">Net</th>
+                        <th class="pe-4 fw-medium text-end">Commission</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var venue in Model.Venues)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <a asp-area="Admin" asp-controller="Venues" asp-action="Details" asp-route-id="@venue.VenueId" class="fw-semibold link-body-emphasis text-decoration-none d-block">@venue.VenueName</a>
+                                <span class="small text-secondary">@venue.City</span>
+                            </td>
+                            <td class="text-end">@venue.BookingCount</td>
+                            <td class="text-end">₺@venue.GrossAmount.ToString("#,0.##")</td>
+                            <td class="text-end text-secondary">₺@venue.RefundAmount.ToString("#,0.##")</td>
+                            <td class="text-end fw-semibold">₺@venue.NetAmount.ToString("#,0.##")</td>
+                            <td class="pe-4 text-end">₺@venue.CommissionAmount.ToString("#,0.##")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot class="fw-semibold">
+                    <tr>
+                        <td class="ps-4">Total</td>
+                        <td class="text-end">@Model.BookingCount</td>
+                        <td class="text-end">₺@Model.GrossAmount.ToString("#,0.##")</td>
+                        <td class="text-end text-secondary">₺@Model.RefundAmount.ToString("#,0.##")</td>
+                        <td class="text-end">₺@Model.NetAmount.ToString("#,0.##")</td>
+                        <td class="pe-4 text-end">₺@Model.CommissionAmount.ToString("#,0.##")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/lib/flatpickr/flatpickr.min.js"></script>
+    <script src="~/js/date-filter.js" asp-append-version="true"></script>
+}

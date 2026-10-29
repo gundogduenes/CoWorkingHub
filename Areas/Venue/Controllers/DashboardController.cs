@@ -1,11 +1,14 @@
 ﻿using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.Services.Venues;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Areas.Venue.Controllers;
 
-public class DashboardController(IVenueSettingsService settingsService, IVenueAccessService accessService)
-    : VenuePanelController
+public class DashboardController(
+    IVenueSettingsService settingsService,
+    IVenueAccessService accessService,
+    IVenueBookingService venueBookingService) : VenuePanelController
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -16,6 +19,7 @@ public class DashboardController(IVenueSettingsService settingsService, IVenueAc
             return NotFound();
         }
 
+        await venueBookingService.AddDashboardStatsAsync(model, CurrentVenue.Id);
         return View(model);
     }
 

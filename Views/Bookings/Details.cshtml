@@ -1,0 +1,159 @@
+﻿@model BookingDetailsViewModel
+@{
+    ViewData["Title"] = "Booking";
+    Layout = "_AccountLayout";
+
+    var hoursText = Model.TotalHours == 1 ? "1 hour" : $"{Model.TotalHours} hours";
+    var card = Model.CardLast4 is null ? "One-time card" : $"{Model.CardBrand} •••• {Model.CardLast4}";
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+    <h1 class="h2 mb-0 me-1">@ViewData["Title"]</h1>
+    <partial name="_BookingStatusBadge" model="Model.Status" />
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8 d-grid gap-4 align-content-start">
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="d-flex gap-3 p-4 border-bottom">
+                @if (Model.CoverPhotoUrl is not null)
+                {
+                    <img src="@Model.CoverPhotoUrl" alt="" class="booking-thumb booking-thumb-lg rounded-3 object-fit-cover flex-shrink-0">
+                }
+                <div class="min-w-0">
+                    <a asp-controller="Venues" asp-action="Details" asp-route-id="@Model.VenueId" class="h5 d-block text-body text-decoration-none mb-1">@Model.VenueName</a>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="small fw-semibold">@Model.SpaceName</span>
+                        <partial name="_SpaceTypeBadge" model="Model.SpaceType" />
+                    </div>
+                    <span class="small text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.Address, @Model.District, @Model.City</span>
+                </div>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3 text-center">
+                    <div class="col-4">
+                        <span class="small text-secondary d-block">Date</span>
+                        <strong>@Model.StartAt.ToString("ddd, d MMM")</strong>
+                    </div>
+                    <div class="col-4 border-start">
+                        <span class="small text-secondary d-block">Time</span>
+                        <strong>@Model.StartAt.ToString("HH:mm") - @Model.EndAt.ToString("HH:mm")</strong>
+                    </div>
+                    <div class="col-4 border-start">
+                        <span class="small text-secondary d-block">Duration</span>
+                        <strong>@hoursText</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Payment</h2>
+            </div>
+            <div class="card-body p-4">
+                <dl class="small mb-0 d-grid gap-2">
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">₺@Model.HourlyPrice.ToString("0.##") × @hoursText</dt>
+                        <dd class="mb-0 text-end">₺@Model.ChargedAmount.ToString("0.##")</dd>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">Card</dt>
+                        <dd class="mb-0 text-end">@card</dd>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">Booked on</dt>
+                        <dd class="mb-0 text-end">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm")</dd>
+                    </div>
+                    @if (Model.RefundedAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">Refunded</dt>
+                            <dd class="mb-0 text-end text-success">−₺@Model.RefundedAmount.ToString("0.##")</dd>
+                        </div>
+                    }
+                </dl>
+                <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-3">
+                    <span class="fw-semibold">Paid</span>
+                    <strong class="fs-5">₺@((Model.ChargedAmount - Model.RefundedAmount).ToString("0.##"))</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <aside class="col-xl-4">
+        @if (Model.Status == BookingStatus.Cancelled)
+        {
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Cancellation</h2>
+                </div>
+                <div class="card-body p-4">
+                    <dl class="small mb-0 d-grid gap-2">
+                        @if (Model.CancelledAt is not null)
+                        {
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary">Cancelled</dt>
+                                <dd class="mb-0 text-end">@Model.CancelledAt.Value.ToString("d MMM yyyy, HH:mm")</dd>
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">Refunded</dt>
+                            <dd class="mb-0 text-end fw-semibold">₺@Model.RefundedAmount.ToString("0.##")</dd>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(Model.CancelReason))
+                        {
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary">Reason</dt>
+                                <dd class="mb-0 text-end">@Model.CancelReason</dd>
+                            </div>
+                        }
+                    </dl>
+                </div>
+            </div>
+        }
+        else if (Model.CanCancel)
+        {
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Cancellation</h2>
+                </div>
+                <div class="card-body p-4">
+                    @if (Model.IsFreeCancellation)
+                    {
+                        <p class="small mb-3"><i class="bi bi-check-circle text-success me-1" aria-hidden="true"></i>Free cancellation until <strong>@Model.FreeCancellationUntil.ToString("d MMM, HH:mm")</strong>.</p>
+                    }
+                    else
+                    {
+                        <p class="small mb-3"><i class="bi bi-info-circle text-warning me-1" aria-hidden="true"></i>Free cancellation ended on @Model.FreeCancellationUntil.ToString("d MMM, HH:mm"). You get @Model.LateCancellationRefundPercent% back.</p>
+                    }
+                    <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#cancelModal">Cancel booking</button>
+                </div>
+            </div>
+        }
+    </aside>
+</div>
+
+@if (Model.CanCancel)
+{
+    <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h3 class="modal-title fs-5" id="cancelTitle">Cancel booking</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">You will get <strong>₺@Model.CancelRefundAmount.ToString("0.##")</strong> back@(Model.CardLast4 is null ? " to your card" : $" to {card}").</p>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep booking</button>
+                    <form asp-action="Cancel" method="post">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button type="submit" class="btn btn-danger">Cancel booking</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

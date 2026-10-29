@@ -1,4 +1,6 @@
-﻿@{
+﻿@using CoWorkingHub.Services.Auth
+@inject CoWorkingHub.Services.Notifications.INotificationService Notifications
+@{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
 
@@ -9,6 +11,12 @@
     var fullName = User.Identity?.Name ?? "User";
     var initials = string.Concat(fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
     var email = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
+
+    // Bell data, also used by _HeaderActions and _NotificationMenu
+    var showBell = signedIn && !User.IsInRole("Admin");
+    var unread = showBell ? await Notifications.CountUnreadAsync(User.GetUserId()) : 0;
+    ViewData["UnreadCount"] = unread;
+    ViewData["LatestNotifications"] = showBell ? await Notifications.GetLatestAsync(User.GetUserId(), 5) : null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -33,11 +41,18 @@
                     <span class="logo-mark">C</span>CoWorkingHub
                 </a>
 
-                @if (signedIn && !User.IsInRole("Admin"))
+                @if (showBell)
                 {
-                    <a asp-area="" asp-controller="Notifications" asp-action="Index" class="btn btn-light icon-btn d-md-none ms-auto me-1" aria-label="Notifications">
-                        <i class="bi bi-bell" aria-hidden="true"></i>
-                    </a>
+                    <div class="dropdown d-md-none ms-auto me-1" data-notif-dropdown>
+                        <button type="button" class="btn btn-light icon-btn" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="Notifications">
+                            <i class="bi bi-bell" aria-hidden="true"></i>
+                            @if (unread > 0)
+                            {
+                                <span class="position-absolute top-0 end-0 badge rounded-pill text-bg-primary" data-notif-badge>@(unread > 9 ? "9+" : unread)<span class="visually-hidden"> unread</span></span>
+                            }
+                        </button>
+                        <partial name="_NotificationMenu" />
+                    </div>
                 }
 
                 <button class="navbar-toggler border-0 p-1" type="button" data-bs-toggle="offcanvas" data-bs-target="#mainNav"

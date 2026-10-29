@@ -1,0 +1,17 @@
+﻿namespace CoWorkingHub.ViewModels.Admin;
+
+// Dates are Türkiye days, both inclusive
+public class AdminRevenueViewModel
+{
+    public DateOnly From { get; set; }
+    public DateOnly To { get; set; }
+
+    public decimal GrossAmount { get; set; }
+    public decimal RefundAmount { get; set; }
+    public decimal NetAmount { get; set; }
+    public decimal CommissionAmount { get; set; }
+    public decimal VenueAmount { get; set; }
+    public int BookingCount { get; set; }
+
+    public List<AdminRevenueVenueItemViewModel> Venues { get; set; } = new();
+}

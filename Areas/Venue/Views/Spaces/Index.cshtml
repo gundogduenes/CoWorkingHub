@@ -124,7 +124,7 @@
                             else
                             {
                                 <button type="button" class="btn btn-light border btn-sm" data-bs-toggle="modal" data-bs-target="#maintenanceModal"
-                                        data-space-id="@space.Id" data-space-name="@space.Name">Maintenance</button>
+                                        data-space-id="@space.Id" data-space-name="@space.Name" data-upcoming="@space.UpcomingBookingCount">Maintenance</button>
                             }
 
                             @if (Model.IsManager)
@@ -156,6 +156,7 @@
                 <p class="small text-secondary">Customers can't book it until maintenance ends.</p>
                 <label for="maintenanceNote" class="form-label">Note</label>
                 <textarea id="maintenanceNote" name="Note" class="form-control" rows="3" maxlength="100" required placeholder="e.g. Projector is being repaired"></textarea>
+                <p class="small bg-soft rounded-3 py-2 px-3 mt-3 mb-0" data-upcoming-note hidden></p>
             </div>
             <div class="modal-footer border-0">
                 <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>

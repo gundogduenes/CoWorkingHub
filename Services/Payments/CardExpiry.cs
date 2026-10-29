@@ -8,4 +8,11 @@ public static class CardExpiry
         var now = DateTime.UtcNow;
         return expYear < now.Year || (expYear == now.Year && expMonth < now.Month);
     }
+
+    // MM/YY
+    public static (int Month, int Year) Parse(string expiry)
+    {
+        var parts = expiry.Replace(" ", "").Split('/');
+        return (int.Parse(parts[0]), 2000 + int.Parse(parts[1]));
+    }
 }

@@ -1452,3 +1452,147 @@ h1, h2, h3, h4, h5, h6,
         background: var(--bs-tertiary-bg);
     }
 }
+
+/* ===== 18. Bookings ===== */
+.slot-btn {
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-border-color: var(--ch-line);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--ch-bg-alt);
+    --bs-btn-hover-border-color: var(--ch-line);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--ch-accent);
+    --bs-btn-active-border-color: var(--ch-accent);
+    background-color: #fff;
+    font-weight: 500;
+}
+
+.slot-btn:disabled {
+    border-color: var(--ch-line);
+    opacity: 0.4;
+}
+
+.slot-btn.is-booked:disabled {
+    text-decoration: line-through;
+}
+
+.slot-btn.is-start,
+.slot-btn.is-end {
+    background-color: var(--ch-accent);
+    border-color: var(--ch-accent);
+    color: #fff;
+}
+
+.slot-btn.in-range {
+    background-color: var(--ch-accent-soft);
+    border-color: var(--ch-accent-soft);
+}
+
+.time-box {
+    background-color: #fff;
+}
+
+.time-box.is-active {
+    border-color: var(--ch-accent) !important;
+    box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
+}
+
+.booking-thumb {
+    width: 72px;
+    height: 72px;
+}
+
+.booking-thumb-lg {
+    width: 96px;
+    height: 96px;
+}
+
+.notif-unread {
+    background-color: var(--ch-bg-alt);
+}
+
+.notif-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ch-accent);
+}
+
+@media (min-width: 992px) {
+    .booking-summary {
+        position: sticky;
+        top: 88px;
+    }
+}
+
+/* Flatpickr colors */
+.flatpickr-day.selected,
+.flatpickr-day.selected:hover {
+    background: var(--ch-accent);
+    border-color: var(--ch-accent);
+}
+
+/* Bell dropdown */
+.notif-menu {
+    width: 360px;
+    max-width: calc(100vw - 24px);
+}
+
+.notif-item {
+    white-space: normal;
+}
+
+@media (max-width: 767.98px) {
+    /* Full width under the header on mobile */
+    .notif-menu {
+        position: fixed !important;
+        top: 64px !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto;
+        max-width: none;
+    }
+
+    /* Dim the page behind the open menu */
+    body.notif-open::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1010;
+        background-color: rgba(15, 23, 42, 0.45);
+    }
+}
+
+/* ===== 19. Venue bookings, dashboards and charts ===== */
+/* Chart.js canvas box */
+.chart-box {
+    position: relative;
+    height: 280px;
+}
+
+/* Spaces in use on the venue dashboard */
+.occupancy-bar {
+    --bs-progress-bar-bg: var(--ch-accent);
+    height: 10px;
+}
+
+.today-time {
+    min-width: 44px;
+}
+
+/* Long cancel reasons in the bookings table */
+.booking-reason {
+    max-width: 220px;
+}
+
+.revenue-date {
+    width: 170px;
+}
+
+@media (max-width: 575.98px) {
+    /* Three tabs fit on a phone */
+    .booking-tabs .nav-link {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+}

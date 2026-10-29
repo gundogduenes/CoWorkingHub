@@ -73,6 +73,9 @@ namespace CoWorkingHub.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateTime?>("ReminderSentAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("SpaceId")
                         .HasColumnType("uuid");
 

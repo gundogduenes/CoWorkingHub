@@ -1,0 +1,274 @@
+﻿@model VenueBookingsViewModel
+@{
+    ViewData["Title"] = "Bookings";
+
+    var tabs = new (string Key, string Text, int Count)[]
+    {
+        ("upcoming", "Upcoming", Model.UpcomingCount),
+        ("past", "Past", Model.PastCount),
+        ("cancelled", "Cancelled", Model.CancelledCount)
+    };
+    var isUpcoming = Model.Tab == "upcoming";
+    var isFiltered = Model.Date is not null || Model.SpaceId is not null;
+    var dateValue = Model.Date?.ToString("yyyy-MM-dd");
+
+    string Hour(int hour) => $"{hour % 24:00}:00";
+    string TypeIcon(SpaceType type) => type switch
+    {
+        SpaceType.Desk => "bi-person-workspace",
+        SpaceType.MeetingRoom => "bi-easel",
+        _ => "bi-door-closed"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+}
+
+<nav class="nav nav-pills filter-tabs booking-tabs gap-1 mb-3 flex-nowrap" aria-label="Bookings">
+    @foreach (var tab in tabs)
+    {
+        var isActive = Model.Tab == tab.Key;
+        <a asp-action="Index" asp-route-tab="@tab.Key" asp-route-date="@dateValue" asp-route-spaceId="@Model.SpaceId"
+           class="nav-link text-nowrap d-flex align-items-center gap-2 @(isActive ? "active" : null)">
+            @tab.Text
+            <span class="badge rounded-pill @(isActive ? "bg-white text-body" : "bg-secondary-subtle text-secondary-emphasis")">@tab.Count</span>
+        </a>
+    }
+</nav>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <form asp-action="Index" method="get" class="card-header bg-transparent px-3 px-sm-4 py-3">
+        <input type="hidden" name="tab" value="@Model.Tab" />
+        <div class="row g-2 align-items-center">
+            <div class="col col-sm-4 col-lg-3">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white d-none d-sm-flex"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <input type="text" name="date" value="@dateValue" class="form-control" placeholder="Any date" aria-label="Date" data-date-filter />
+                </div>
+            </div>
+            <div class="col col-sm-5 col-lg-4">
+                <select name="spaceId" class="form-select form-select-sm" aria-label="Space">
+                    <option value="">All spaces</option>
+                    @foreach (var space in Model.Spaces)
+                    {
+                        <option value="@space.Id" selected="@(space.Id == Model.SpaceId)">@space.Name@(space.ZoneName is null ? null : $" · {space.ZoneName}")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-auto">
+                <button type="submit" class="btn btn-dark btn-sm" aria-label="Filter">
+                    <i class="bi bi-funnel d-sm-none" aria-hidden="true"></i><span class="d-none d-sm-inline">Filter</span>
+                </button>
+            </div>
+            @if (isFiltered)
+            {
+                <div class="col-auto">
+                    <a asp-action="Index" asp-route-tab="@Model.Tab" class="btn btn-link btn-sm link-secondary">Clear</a>
+                </div>
+            }
+        </div>
+    </form>
+
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+            <h2 class="h5 mb-0">No bookings</h2>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-nowrap mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-medium">Customer</th>
+                        <th class="fw-medium">Space</th>
+                        <th class="fw-medium">Date</th>
+                        <th class="fw-medium">Amount</th>
+                        <th class="fw-medium @(isUpcoming ? null : "pe-4")">Status</th>
+                        @if (isUpcoming)
+                        {
+                            <th class="pe-4 fw-medium text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        var time = $"{Hour(item.StartHour)} - {Hour(item.EndHour)}";
+                        <tr>
+                            <td class="ps-4">
+                                <strong class="d-block">@item.CustomerName</strong>
+                                <span class="small text-secondary">@item.CustomerEmail</span>
+                            </td>
+                            <td>
+                                <span class="d-block"><i class="bi @TypeIcon(item.SpaceType) text-secondary me-1" aria-hidden="true"></i>@item.SpaceName</span>
+                                <span class="small text-secondary">
+                                    @item.ZoneName
+                                    @if (item.TransferredFromSpaceName is not null)
+                                    {
+                                        <span class="d-block"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Moved from @item.TransferredFromSpaceName</span>
+                                    }
+                                </span>
+                            </td>
+                            <td>
+                                <span class="d-block">@item.Date.ToString("ddd, d MMM")</span>
+                                <span class="small text-secondary">@time · @item.TotalHours h</span>
+                            </td>
+                            <td>
+                                @if (item.RefundedAmount > 0)
+                                {
+                                    <span class="text-decoration-line-through text-secondary">₺@item.ChargedAmount.ToString("#,0.##")</span>
+                                    <span class="small text-success d-block">₺@item.RefundedAmount.ToString("#,0.##") refunded</span>
+                                }
+                                else
+                                {
+                                    <span>₺@item.ChargedAmount.ToString("#,0.##")</span>
+                                }
+                            </td>
+                            <td class="@(isUpcoming ? null : "pe-4")">
+                                <partial name="~/Views/Bookings/_BookingStatusBadge.cshtml" model="item.Status" />
+                                @if (item.CancelReason is not null)
+                                {
+                                    <span class="small text-secondary d-block mt-1 text-truncate booking-reason" title="@item.CancelReason">@item.CancelReason</span>
+                                }
+                            </td>
+                            @if (isUpcoming)
+                            {
+                                <td class="pe-4 text-end">
+                                    @if (item.CanTransfer || item.CanCancel)
+                                    {
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Booking options">
+                                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                @if (item.CanTransfer)
+                                                {
+                                                    <li>
+                                                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#moveModal"
+                                                                data-booking-id="@item.Id" data-space-name="@item.SpaceName@(item.ZoneName is null ? null : $" · {item.ZoneName}")"
+                                                                data-booking-text="@item.CustomerName · @item.Date.ToString("ddd, d MMM"), @time"
+                                                                data-options-url="@Url.Action("TransferOptions", new { id = item.Id })">
+                                                            <i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Move to another space
+                                                        </button>
+                                                    </li>
+                                                }
+                                                @if (item.CanTransfer && item.CanCancel)
+                                                {
+                                                    <li><hr class="dropdown-divider"></li>
+                                                }
+                                                @if (item.CanCancel)
+                                                {
+                                                    <li>
+                                                        <button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#cancelModal"
+                                                                data-booking-id="@item.Id" data-amount="₺@item.ChargedAmount.ToString("#,0.##")"
+                                                                data-booking-text="@item.CustomerName · @item.SpaceName · @item.Date.ToString("ddd, d MMM"), @time.">
+                                                            <i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancel booking
+                                                        </button>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer bg-transparent px-4 py-3 d-flex justify-content-between align-items-center">
+                <span class="small text-secondary">Page @Model.Page of @Model.TotalPages</span>
+                <nav aria-label="Pages">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
+                            <a class="page-link" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-date="@dateValue" asp-route-spaceId="@Model.SpaceId" asp-route-page="@(Model.Page - 1)">Previous</a>
+                        </li>
+                        @for (var p = 1; p <= Model.TotalPages; p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : null)">
+                                <a class="page-link" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-date="@dateValue" asp-route-spaceId="@Model.SpaceId" asp-route-page="@p">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
+                            <a class="page-link" asp-action="Index" asp-route-tab="@Model.Tab" asp-route-date="@dateValue" asp-route-spaceId="@Model.SpaceId" asp-route-page="@(Model.Page + 1)">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    }
+</div>
+
+@if (isUpcoming)
+{
+    @* Move to another space; options are loaded when the modal opens *@
+    <div class="modal fade" id="moveModal" tabindex="-1" aria-labelledby="moveTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="Transfer" method="post" class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h3 class="modal-title fs-5" id="moveTitle">Move booking</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Id" data-booking-id />
+                    <input type="hidden" name="Tab" value="@Model.Tab" />
+                    <input type="hidden" name="Date" value="@dateValue" />
+                    <input type="hidden" name="SpaceId" value="@Model.SpaceId" />
+                    <input type="hidden" name="Page" value="@Model.Page" />
+                    <div class="bg-soft rounded-3 p-3 mb-3">
+                        <strong class="d-block" data-space-name></strong>
+                        <span class="small text-secondary" data-booking-text></span>
+                    </div>
+                    <label for="targetSpace" class="form-label">New space</label>
+                    <select id="targetSpace" name="TargetSpaceId" class="form-select" required data-move-options></select>
+                    <div class="form-text">The customer is notified.</div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-dark" data-move-submit>Move booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (isUpcoming && Model.IsManager)
+{
+    <div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form asp-action="Cancel" method="post" class="modal-content border-0 rounded-4">
+                <div class="modal-header border-0 pb-0">
+                    <h3 class="modal-title fs-5" id="cancelTitle">Cancel booking</h3>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="Id" data-booking-id />
+                    <input type="hidden" name="Tab" value="@Model.Tab" />
+                    <input type="hidden" name="Date" value="@dateValue" />
+                    <input type="hidden" name="SpaceId" value="@Model.SpaceId" />
+                    <input type="hidden" name="Page" value="@Model.Page" />
+                    <p class="mb-3"><span data-booking-text></span> The customer gets a full refund of <strong data-amount></strong>.</p>
+                    <label for="cancelReason" class="form-label">Reason</label>
+                    <textarea id="cancelReason" name="Reason" class="form-control" rows="3" maxlength="500" required placeholder="Shown to the customer"></textarea>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep booking</button>
+                    <button type="submit" class="btn btn-danger">Cancel booking</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/lib/flatpickr/flatpickr.min.js"></script>
+    <script src="~/js/date-filter.js" asp-append-version="true"></script>
+    <script src="~/js/venue-panel.js" asp-append-version="true"></script>
+}
