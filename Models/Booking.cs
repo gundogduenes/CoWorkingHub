@@ -34,6 +34,7 @@ public class Booking
     public decimal RefundedAmount { get; set; }
     public DateTime? CancelledAt { get; set; }
     public string? CancelReason { get; set; }
+    public DateTime? ReminderSentAt { get; set; }
     public Guid? TransferredFromSpaceId { get; set; }
     public Space? TransferredFromSpace { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

@@ -1,13 +1,60 @@
-﻿@{
+﻿@model AdminDashboardViewModel
+@{
     ViewData["Title"] = "Dashboard";
     ViewData["Subtitle"] = "Platform overview";
 
     var firstName = (User.Identity?.Name ?? "Admin").Split(' ')[0];
+
+    var stats = new (string Label, string Value, string Icon)[]
+    {
+        ("Live venues", Model.LiveVenueCount.ToString(), "bi-buildings"),
+        ("Users", Model.UserCount.ToString(), "bi-people"),
+        ("Bookings this month", Model.MonthBookingCount.ToString(), "bi-calendar3"),
+        ("Commission this month", "₺" + Model.MonthCommission.ToString("#,0.##"), "bi-percent")
+    };
 }
 
-@* Admin panel home page.*@
-
-<div class="bg-navy text-white rounded-4 px-4 py-3">
+<div class="bg-navy text-white rounded-4 px-4 py-3 mb-4">
     <h2 class="h5 mb-1">Hello, @firstName</h2>
     <p class="small text-white-50 mb-0">Welcome to the admin panel.</p>
 </div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl">
+        <a asp-area="Admin" asp-controller="Applications" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none">
+            <div class="card-body p-4">
+                <span class="icon-box"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+                <strong class="d-block h3 mb-0 text-body">@Model.PendingApplicationCount</strong>
+                <span class="small link-accent">Pending applications <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+            </div>
+        </a>
+    </div>
+    @foreach (var stat in stats)
+    {
+        <div class="col-6 col-xl">
+            <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    <strong class="d-block h3 mb-0">@stat.Value</strong>
+                    <span class="small text-secondary">@stat.Label</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-header bg-transparent px-4 py-3">
+        <h2 class="h5 mb-0">Commission, last 30 days</h2>
+    </div>
+    <div class="card-body p-4">
+        <div class="chart-box">
+            <canvas data-chart data-label="Commission" data-money="true" data-labels="@Json.Serialize(Model.ChartLabels)" data-values="@Json.Serialize(Model.ChartCommission)" role="img" aria-label="Commission in the last 30 days"></canvas>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+}

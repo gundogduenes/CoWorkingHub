@@ -17,6 +17,9 @@ public interface IBookingService
 
     Task<ServiceResult> CancelAsync(Guid userId, Guid bookingId);
 
+    // Cancel by the venue manager; always a full refund
+    Task<ServiceResult> CancelByVenueAsync(Guid venueId, Guid bookingId, string reason);
+
     // When an account is deleted; always a full refund
     Task CancelUpcomingForDeletedUserAsync(Guid userId);
 }

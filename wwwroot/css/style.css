@@ -1562,3 +1562,37 @@ h1, h2, h3, h4, h5, h6,
         background-color: rgba(15, 23, 42, 0.45);
     }
 }
+
+/* ===== 19. Venue bookings, dashboards and charts ===== */
+/* Chart.js canvas box */
+.chart-box {
+    position: relative;
+    height: 280px;
+}
+
+/* Spaces in use on the venue dashboard */
+.occupancy-bar {
+    --bs-progress-bar-bg: var(--ch-accent);
+    height: 10px;
+}
+
+.today-time {
+    min-width: 44px;
+}
+
+/* Long cancel reasons in the bookings table */
+.booking-reason {
+    max-width: 220px;
+}
+
+.revenue-date {
+    width: 170px;
+}
+
+@media (max-width: 575.98px) {
+    /* Three tabs fit on a phone */
+    .booking-tabs .nav-link {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+}

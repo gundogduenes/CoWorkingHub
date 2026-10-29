@@ -9,6 +9,7 @@ using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.Services.Payments;
+using CoWorkingHub.Services.Reports;
 using CoWorkingHub.Services.Settings;
 using CoWorkingHub.Services.Users;
 using CoWorkingHub.Services.VenueApplications;
@@ -97,6 +98,9 @@ builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<IPaymentMethodService, PaymentMethodService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IVenueBookingService, VenueBookingService>();
+builder.Services.AddScoped<IRevenueService, RevenueService>();
+builder.Services.AddHostedService<BookingReminderService>();
 
 var app = builder.Build();
 

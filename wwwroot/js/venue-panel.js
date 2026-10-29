@@ -122,6 +122,12 @@ if (maintenanceModal) {
         maintenanceModal.querySelector("[data-space-id]").value = button.dataset.spaceId;
         maintenanceModal.querySelector("[data-space-name]").textContent = button.dataset.spaceName;
         maintenanceModal.querySelector("textarea").value = "";
+        // Upcoming bookings of the space stay valid
+        const upcoming = Number(button.dataset.upcoming) || 0;
+        const upcomingNote = maintenanceModal.querySelector("[data-upcoming-note]");
+
+        upcomingNote.hidden = upcoming === 0;
+        upcomingNote.textContent = upcoming === 1 ? "1 upcoming booking stays valid." : upcoming + " upcoming bookings stay valid.";
     });
 }
 
@@ -157,4 +163,60 @@ if (spaceForm) {
         radio.addEventListener("change", updateCapacity);
     });
     updateCapacity();
+}
+
+// ----- Bookings: fill the cancel and move modals with the clicked booking -----
+const cancelModal = document.getElementById("cancelModal");
+
+if (cancelModal) {
+    cancelModal.addEventListener("show.bs.modal", function (event) {
+        const button = event.relatedTarget;
+
+        cancelModal.querySelector("[data-booking-id]").value = button.dataset.bookingId;
+        cancelModal.querySelector("[data-booking-text]").textContent = button.dataset.bookingText;
+        cancelModal.querySelector("[data-amount]").textContent = button.dataset.amount;
+        cancelModal.querySelector("textarea").value = "";
+    });
+}
+
+const moveModal = document.getElementById("moveModal");
+
+if (moveModal) {
+    const select = moveModal.querySelector("[data-move-options]");
+    const submit = moveModal.querySelector("[data-move-submit]");
+
+    moveModal.addEventListener("show.bs.modal", async function (event) {
+        const button = event.relatedTarget;
+
+        moveModal.querySelector("[data-booking-id]").value = button.dataset.bookingId;
+        moveModal.querySelector("[data-space-name]").textContent = button.dataset.spaceName;
+        moveModal.querySelector("[data-booking-text]").textContent = button.dataset.bookingText;
+
+        select.innerHTML = "";
+        select.add(new Option("Loading...", ""));
+        select.disabled = true;
+        submit.disabled = true;
+
+        // Free spaces of the same type, grouped by zone
+        const response = await fetch(button.dataset.optionsUrl);
+        const spaces = response.ok ? await response.json() : [];
+        const groups = {};
+
+        select.innerHTML = "";
+        select.add(new Option(spaces.length > 0 ? "Choose a free space" : "No free space for this time", ""));
+
+        spaces.forEach(function (space) {
+            const zone = space.zoneName || "Other";
+
+            if (!groups[zone]) {
+                groups[zone] = document.createElement("optgroup");
+                groups[zone].label = zone;
+                select.append(groups[zone]);
+            }
+            groups[zone].append(new Option(space.name, space.id));
+        });
+
+        select.disabled = spaces.length === 0;
+        submit.disabled = spaces.length === 0;
+    });
 }

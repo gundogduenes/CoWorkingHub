@@ -26,4 +26,21 @@ public class VenueDashboardViewModel
 
     public int FreeCancellationHours { get; set; }
     public int LateCancellationRefundPercent { get; set; }
+
+    // Stats of a published venue
+    public int TodayBookingCount { get; set; }
+    public int UpcomingBookingCount { get; set; }
+    public int MonthBookingCount { get; set; }
+    public decimal MonthRevenue { get; set; }
+
+    // Occupancy from bookings
+    public int BusyNowCount { get; set; }
+    public int BookableSpaceCount { get; set; }
+    public int TodayOccupancyPercent { get; set; }
+    public List<TodayBookingViewModel> TodayBookings { get; set; } = new();
+
+    // Last 30 days
+    public List<string> ChartLabels { get; set; } = new();
+    public List<int> ChartBookings { get; set; } = new();
+    public List<decimal> ChartRevenue { get; set; } = new();
 }

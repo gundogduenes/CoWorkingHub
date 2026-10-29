@@ -15,4 +15,5 @@ public class SpaceListItemViewModel
     public string? CoverPhotoUrl { get; set; }
     public int MinBookingHours { get; set; }
     public int? MaxBookingHours { get; set; }
+    public int UpcomingBookingCount { get; set; }
 }

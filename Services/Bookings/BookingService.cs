@@ -400,6 +400,35 @@ public class BookingService(
         return result;
     }
 
+    public async Task<ServiceResult> CancelByVenueAsync(Guid venueId, Guid bookingId, string reason)
+    {
+        var booking = await db.Bookings
+            .Include(b => b.Venue)
+            .Include(b => b.Space)
+            .FirstOrDefaultAsync(b => b.Id == bookingId && b.VenueId == venueId);
+        if (booking is null)
+        {
+            return ServiceResult.Fail(NotFound);
+        }
+
+        if (!CanCancel(booking))
+        {
+            return ServiceResult.Fail("Only upcoming bookings can be cancelled.");
+        }
+
+        reason = reason.Trim();
+        var result = await CancelWithRefundAsync(booking, booking.ChargedAmount, $"Cancelled by the venue: {reason}");
+        if (result.Succeeded)
+        {
+            var start = TurkeyTime.ToLocal(booking.StartAt);
+            notificationService.Add(booking.UserId, "Booking cancelled by the venue",
+                $"{booking.Space.Name} at {booking.Venue.Name} on {start:dd.MM.yyyy HH:mm}. Reason: {reason} Full refund: ₺{booking.ChargedAmount:N2}.");
+            await db.SaveChangesAsync();
+        }
+
+        return result;
+    }
+
     public async Task CancelUpcomingForDeletedUserAsync(Guid userId)
     {
         var now = DateTime.UtcNow;
