@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using CoWorkingHub.Data;
 using CoWorkingHub.Models;
+using CoWorkingHub.Models.Enums;
 using CoWorkingHub.ViewModels.Account;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -297,10 +298,18 @@ public class AuthService(
             claims.Add(new Claim(ClaimTypes.Role, AppRoles.VenueStaff));
         }
 
-        if (await db.CompanyMemberships.AnyAsync(m =>
-                m.UserId == user.Id && m.EndedAt == null && m.Company.ClosedAt == null))
+        var companyRole = await db.CompanyMemberships
+            .Where(m => m.UserId == user.Id && m.EndedAt == null && m.Company.ClosedAt == null)
+            .Select(m => (CompanyRole?)m.Role)
+            .FirstOrDefaultAsync();
+        if (companyRole is not null)
         {
             claims.Add(new Claim(ClaimTypes.Role, AppRoles.CompanyMember));
+        }
+
+        if (companyRole == CompanyRole.Admin)
+        {
+            claims.Add(new Claim(ClaimTypes.Role, AppRoles.CompanyAdmin));
         }
 
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

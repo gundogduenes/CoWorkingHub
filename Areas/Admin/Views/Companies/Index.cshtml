@@ -1,0 +1,85 @@
+﻿@model AdminCompanyIndexViewModel
+@{
+    ViewData["Title"] = "Companies";
+
+    // Filter tabs: null = all
+    var tabs = new (string? Status, string Text, int Count)[]
+    {
+        (null, "All", Model.ActiveCount + Model.ClosedCount),
+        ("active", "Active", Model.ActiveCount),
+        ("closed", "Closed", Model.ClosedCount)
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <nav class="nav nav-pills filter-tabs gap-1 flex-nowrap overflow-x-auto" aria-label="Company status">
+        @foreach (var tab in tabs)
+        {
+            var isActive = Model.Status == tab.Status;
+            <a asp-area="Admin" asp-controller="Companies" asp-action="Index" asp-route-status="@tab.Status" asp-route-query="@Model.Query"
+               class="nav-link text-nowrap @(isActive ? "active" : null)">
+                @tab.Text
+                <span class="badge rounded-pill ms-1 @(isActive ? "bg-white text-body" : "bg-secondary-subtle text-secondary-emphasis")">@tab.Count</span>
+            </a>
+        }
+    </nav>
+
+    <form asp-area="Admin" asp-controller="Companies" asp-action="Index" method="get" class="search-box" role="search">
+        <input type="hidden" name="status" value="@Model.Status">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input type="search" name="query" value="@Model.Query" class="form-control border-start-0" placeholder="Search companies" aria-label="Search companies">
+        </div>
+    </form>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body p-5 text-center">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+            <h2 class="h5 mb-0">No companies here</h2>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle text-nowrap mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-semibold">Company</th>
+                        <th class="fw-semibold">Admins</th>
+                        <th class="fw-semibold">Members</th>
+                        <th class="fw-semibold d-none d-md-table-cell">Created</th>
+                        <th class="fw-semibold">Status</th>
+                        <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        var initials = string.Concat(item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                        <tr>
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="icon-box flex-shrink-0 mb-0 fw-bold small">@initials</span>
+                                    <div>
+                                        <strong class="d-block">@item.Name</strong>
+                                        <span class="small text-secondary">Tax no. @item.TaxNumber</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@string.Join(", ", item.AdminNames)</td>
+                            <td>@item.MemberCount</td>
+                            <td class="d-none d-md-table-cell">@item.CreatedAt.ToString("dd.MM.yyyy")</td>
+                            <td><partial name="_CompanyStatusBadge" model="item.ClosedAt" /></td>
+                            <td class="pe-4 text-end">
+                                <a asp-area="Admin" asp-controller="Companies" asp-action="Details" asp-route-id="@item.Id" class="btn btn-light btn-sm">View</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

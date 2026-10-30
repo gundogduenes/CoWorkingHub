@@ -42,10 +42,11 @@
                     <li><a class="dropdown-item" asp-area="" asp-controller="Bookings" asp-action="Index"><i class="bi bi-calendar3" aria-hidden="true"></i>My Bookings</a></li>
                     <li><a class="dropdown-item" asp-area="" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell" aria-hidden="true"></i>Notifications</a></li>
                     <li><a class="dropdown-item" asp-area="" asp-controller="PaymentMethods" asp-action="Index"><i class="bi bi-credit-card" aria-hidden="true"></i>Saved Cards</a></li>
+                    <li><a class="dropdown-item" asp-area="" asp-controller="MyCompany" asp-action="Index"><i class="bi bi-briefcase" aria-hidden="true"></i>My Company</a></li>
                     <li><a class="dropdown-item" asp-area="" asp-controller="Invitations" asp-action="Index"><i class="bi bi-envelope" aria-hidden="true"></i>My Invitations</a></li>
                     <li><a class="dropdown-item" asp-area="" asp-controller="Account" asp-action="Profile"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a></li>
 
-                    if (User.IsInRole("VenueStaff") || User.IsInRole("CompanyMember"))
+                    if (User.IsInRole("VenueStaff") || User.IsInRole("CompanyAdmin"))
                     {
                         <li><hr class="dropdown-divider" /></li>
                         <li><h6 class="dropdown-header">Dashboards</h6></li>
@@ -53,7 +54,7 @@
                         {
                             <li><a class="dropdown-item" asp-area="Venue" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-shop" aria-hidden="true"></i>Venue Dashboard</a></li>
                         }
-                        if (User.IsInRole("CompanyMember"))
+                        if (User.IsInRole("CompanyAdmin"))
                         {
                             <li><a class="dropdown-item" asp-area="Company" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-briefcase" aria-hidden="true"></i>Company Dashboard</a></li>
                         }
@@ -83,12 +84,13 @@
                 <li class="nav-item"><a class="nav-link @Active("Bookings")" asp-area="" asp-controller="Bookings" asp-action="Index"><i class="bi bi-calendar3" aria-hidden="true"></i>My Bookings</a></li>
                 <li class="nav-item"><a class="nav-link @Active("Notifications")" asp-area="" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell" aria-hidden="true"></i>Notifications</a></li>
                 <li class="nav-item"><a class="nav-link @Active("PaymentMethods")" asp-area="" asp-controller="PaymentMethods" asp-action="Index"><i class="bi bi-credit-card" aria-hidden="true"></i>Saved Cards</a></li>
+                <li class="nav-item"><a class="nav-link @Active("MyCompany")" asp-area="" asp-controller="MyCompany" asp-action="Index"><i class="bi bi-briefcase" aria-hidden="true"></i>My Company</a></li>
                 <li class="nav-item"><a class="nav-link @Active("Invitations")" asp-area="" asp-controller="Invitations" asp-action="Index"><i class="bi bi-envelope-open" aria-hidden="true"></i>My Invitations</a></li>
                 <li class="nav-item"><a class="nav-link @Active("Account")" asp-area="" asp-controller="Account" asp-action="Profile"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a></li>
             }
         </ul>
 
-        @if (!User.IsInRole("Admin") && (User.IsInRole("VenueStaff") || User.IsInRole("CompanyMember")))
+        @if (!User.IsInRole("Admin") && (User.IsInRole("VenueStaff") || User.IsInRole("CompanyAdmin")))
         {
             <span class="nav-label d-block px-3 mt-2">Dashboards</span>
             <ul class="navbar-nav">
@@ -96,7 +98,7 @@
                 {
                     <li class="nav-item"><a class="nav-link" asp-area="Venue" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-shop" aria-hidden="true"></i>Venue Dashboard</a></li>
                 }
-                @if (User.IsInRole("CompanyMember"))
+                @if (User.IsInRole("CompanyAdmin"))
                 {
                     <li class="nav-item"><a class="nav-link" asp-area="Company" asp-controller="Dashboard" asp-action="Index"><i class="bi bi-briefcase" aria-hidden="true"></i>Company Dashboard</a></li>
                 }

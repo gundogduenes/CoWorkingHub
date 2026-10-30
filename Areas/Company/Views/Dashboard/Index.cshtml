@@ -1,0 +1,36 @@
+﻿@model CompanyDashboardViewModel
+@{
+    ViewData["Title"] = "Overview";
+
+    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var stats = new (string Label, int Value, string Icon, string Controller)[]
+    {
+        ("Members", Model.MemberCount, "bi-people", "Members"),
+        ("Admins", Model.AdminCount, "bi-person-gear", "Members"),
+        ("Pending invitations", Model.PendingInvitationCount, "bi-envelope", "Invitations")
+    };
+}
+
+<div class="bg-navy text-white rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center gap-3">
+    <span class="icon-box icon-box-lg mb-0 fw-bold">@initials</span>
+    <div class="me-auto">
+        <h2 class="h4 mb-1 text-white">@Model.Name</h2>
+        <span class="small text-white-50">Since @Model.CreatedAt.ToString("d MMM yyyy")</span>
+    </div>
+    <a asp-controller="Invitations" asp-action="Index" class="btn btn-primary"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Invite member</a>
+</div>
+
+<div class="row g-3">
+    @foreach (var stat in stats)
+    {
+        <div class="col-sm-4">
+            <a asp-controller="@stat.Controller" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    <strong class="d-block h3 mb-0 text-body">@stat.Value</strong>
+                    <span class="small text-secondary">@stat.Label</span>
+                </div>
+            </a>
+        </div>
+    }
+</div>

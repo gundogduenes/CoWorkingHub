@@ -201,6 +201,11 @@ public class AccountController(IAuthService authService, IUserService userServic
             return RedirectToAction("Index", "Dashboard", new { area = "Venue" });
         }
 
+        if (User.IsInRole(AppRoles.CompanyAdmin))
+        {
+            return RedirectToAction("Index", "Dashboard", new { area = "Company" });
+        }
+
         return RedirectToAction("Index", "Home");
     }
 

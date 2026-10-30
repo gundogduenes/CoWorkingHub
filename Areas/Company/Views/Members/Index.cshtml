@@ -1,0 +1,130 @@
+﻿@model CompanyMembersViewModel
+@{
+    ViewData["Title"] = "Members";
+
+    var adminCount = Model.Items.Count(m => m.Role == CompanyRole.Admin);
+    var employeeCount = Model.Items.Count - adminCount;
+}
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Members</h2>
+        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">@adminCount @(adminCount == 1 ? "admin" : "admins")</span>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@employeeCount @(employeeCount == 1 ? "employee" : "employees")</span>
+        <a asp-controller="Invitations" asp-action="Index" class="btn btn-dark btn-sm ms-auto"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Invite</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle text-nowrap mb-0">
+            <thead>
+                <tr class="small text-secondary">
+                    <th class="ps-4 fw-medium">Member</th>
+                    <th class="fw-medium">Role</th>
+                    <th class="fw-medium">Monthly limit</th>
+                    <th class="fw-medium">Joined</th>
+                    <th class="pe-4 fw-medium text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var member in Model.Items)
+                {
+                    var initials = string.Concat(member.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                    <tr>
+                        <td class="ps-4">
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="avatar">@initials</span>
+                                <div>
+                                    <strong>@member.FullName</strong>
+                                    @if (member.IsMe)
+                                    {
+                                        <span class="badge rounded-pill text-bg-light border ms-1">You</span>
+                                    }
+                                    <span class="d-block small text-secondary">@member.Email</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td><partial name="_CompanyRoleBadge" model="member.Role" /></td>
+                        <td>
+                            @if (member.MonthlySpendingLimit is null)
+                            {
+                                <span class="text-secondary">No limit</span>
+                            }
+                            else
+                            {
+                                <span>₺@member.MonthlySpendingLimit.Value.ToString("#,0.##")</span>
+                            }
+                        </td>
+                        <td>@member.JoinedAt.ToString("d MMM yyyy")</td>
+                        <td class="pe-4 text-end">
+                            <div class="dropdown">
+                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Member options">
+                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#limitModal"
+                                                data-member-id="@member.Id" data-member-name="@member.FullName" data-limit="@member.MonthlySpendingLimit?.ToString("0.##")">
+                                            <i class="bi bi-wallet2 me-2" aria-hidden="true"></i>Set spending limit
+                                        </button>
+                                    </li>
+                                    @if (!member.IsMe)
+                                    {
+                                        <li>
+                                            @if (member.Role == CompanyRole.Admin)
+                                            {
+                                                <form asp-action="MakeEmployee" asp-route-id="@member.Id" method="post">
+                                                    <button type="submit" class="dropdown-item"><i class="bi bi-person me-2" aria-hidden="true"></i>Make employee</button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="MakeAdmin" asp-route-id="@member.Id" method="post">
+                                                    <button type="submit" class="dropdown-item"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>Make admin</button>
+                                                </form>
+                                            }
+                                        </li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li>
+                                            <form asp-action="Remove" asp-route-id="@member.Id" method="post" data-confirm-danger
+                                                  data-confirm-title="Remove member" data-confirm="@member.FullName will no longer book as a company employee.">
+                                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-person-dash me-2" aria-hidden="true"></i>Remove</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="limitModal" tabindex="-1" aria-labelledby="limitTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <form asp-action="SetLimit" method="post" class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h3 class="modal-title fs-5" id="limitTitle">Spending limit</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" name="Id" data-member-id />
+                <p class="fw-medium mb-3" data-member-name></p>
+                <label for="monthlyLimit" class="form-label">Monthly limit</label>
+                <div class="input-group">
+                    <span class="input-group-text">₺</span>
+                    <input id="monthlyLimit" name="MonthlySpendingLimit" type="number" min="0" step="1" class="form-control" placeholder="No limit" />
+                </div>
+                <div class="form-text">Leave empty for no limit.</div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/company-panel.js" asp-append-version="true"></script>
+}

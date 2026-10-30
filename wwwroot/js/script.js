@@ -76,8 +76,19 @@ if (confirmModal) {
 
             event.preventDefault();
             pendingForm = form;
-            confirmModal.querySelector("[data-confirm-title]").textContent = form.dataset.confirmTitle || "Are you sure?";
+            confirmModal.querySelector("[data-confirm-title]").textContent = (form.dataset.confirmTitle || "Are you sure") + "?";
             confirmModal.querySelector("[data-confirm-text]").textContent = form.dataset.confirm;
+
+            // Red icon and button for actions that remove or end something
+            const danger = form.hasAttribute("data-confirm-danger");
+            const icon = confirmModal.querySelector("[data-confirm-icon]");
+            const ok = confirmModal.querySelector("[data-confirm-ok]");
+
+            icon.classList.toggle("bg-danger-subtle", danger);
+            icon.classList.toggle("text-danger", danger);
+            icon.querySelector("i").className = danger ? "bi bi-exclamation-lg" : "bi bi-question-lg";
+            ok.className = danger ? "btn btn-danger" : "btn btn-dark";
+            ok.textContent = form.dataset.confirmTitle || "Yes, continue";
             modal.show();
         });
     });

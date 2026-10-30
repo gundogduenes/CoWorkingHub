@@ -1,0 +1,38 @@
+﻿@model CompanyFormViewModel
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card border-0 rounded-4 shadow-sm mb-4">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Company details</h2>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Index" method="post">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+                    <partial name="_CompanyFields" />
+                    <button type="submit" class="btn btn-primary mt-4">Save changes</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Close company</h2>
+            </div>
+            <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+                <span class="small text-secondary me-auto">All memberships and pending invitations end. This cannot be undone.</span>
+                <form asp-action="Close" method="post" data-confirm-danger
+                      data-confirm-title="Close company" data-confirm="All memberships and pending invitations of @Model.Name will end. This cannot be undone.">
+                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-octagon me-1" aria-hidden="true"></i>Close company</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
