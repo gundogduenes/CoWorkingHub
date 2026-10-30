@@ -100,16 +100,16 @@
 
     @* Confirm dialog (form[data-confirm]) *@
     <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 rounded-4 p-2">
-                <div class="modal-header border-0">
-                    <h3 class="modal-title fs-5" id="confirmTitle" data-confirm-title>Are you sure?</h3>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body pt-0 text-secondary" data-confirm-text></div>
-                <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-dark" data-confirm-ok>Yes, continue</button>
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 rounded-4 text-center">
+                <div class="modal-body p-4">
+                    <span class="icon-box icon-box-lg mx-auto" data-confirm-icon><i class="bi bi-question-lg" aria-hidden="true"></i></span>
+                    <h3 class="h5 mb-2" id="confirmTitle" data-confirm-title>Are you sure?</h3>
+                    <p class="text-secondary mb-4" data-confirm-text></p>
+                    <div class="d-grid gap-2">
+                        <button type="button" class="btn btn-dark" data-confirm-ok>Yes, continue</button>
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    </div>
                 </div>
             </div>
         </div>

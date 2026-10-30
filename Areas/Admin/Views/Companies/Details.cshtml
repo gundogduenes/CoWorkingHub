@@ -1,0 +1,90 @@
+﻿@model AdminCompanyDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+
+    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var info = new List<(string Label, string Value)>
+    {
+        ("Tax number", Model.TaxNumber ?? "-"),
+        ("Created", Model.CreatedAt.ToString("d MMM yyyy")),
+        ("Members", Model.Members.Count.ToString()),
+        ("Pending invitations", Model.PendingInvitationCount.ToString())
+    };
+    if (Model.ClosedAt is not null)
+    {
+        info.Add(("Closed", Model.ClosedAt.Value.ToString("d MMM yyyy")));
+    }
+}
+
+<a asp-action="Index" class="btn btn-link link-secondary text-decoration-none px-0 mb-3"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Companies</a>
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="icon-box icon-box-lg mb-0 fw-bold">@initials</span>
+                    <div>
+                        <h2 class="h5 mb-1">@Model.Name</h2>
+                        <partial name="_CompanyStatusBadge" model="Model.ClosedAt" />
+                    </div>
+                </div>
+                @for (var i = 0; i < info.Count; i++)
+                {
+                    <div class="d-flex justify-content-between gap-3 py-2 @(i < info.Count - 1 ? "border-bottom" : null)">
+                        <span class="text-secondary">@info[i].Label</span>
+                        <strong>@info[i].Value</strong>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-8">
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h5 mb-0 me-1">Members</h2>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Members.Count</span>
+            </div>
+            @if (Model.Members.Count == 0)
+            {
+                <div class="card-body p-5 text-center text-secondary">No members.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle text-nowrap mb-0">
+                        <thead>
+                            <tr class="small text-secondary">
+                                <th class="ps-4 fw-semibold">Member</th>
+                                <th class="fw-semibold">Role</th>
+                                <th class="fw-semibold">Monthly limit</th>
+                                <th class="pe-4 fw-semibold">Joined</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var member in Model.Members)
+                            {
+                                var memberInitials = string.Concat(member.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <span class="avatar">@memberInitials</span>
+                                            <div>
+                                                <strong>@member.FullName</strong>
+                                                <span class="d-block small text-secondary">@member.Email</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><partial name="_CompanyRoleBadge" model="member.Role" /></td>
+                                    <td>@(member.MonthlySpendingLimit is null ? "No limit" : $"₺{member.MonthlySpendingLimit.Value.ToString("#,0.##")}")</td>
+                                    <td class="pe-4">@member.JoinedAt.ToString("d MMM yyyy")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>

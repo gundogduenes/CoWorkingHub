@@ -1,0 +1,15 @@
+﻿@model CompanyFormViewModel
+
+@* Shared by Add your company and the company panel settings *@
+<div class="row g-3">
+    <div class="col-md-7">
+        <label asp-for="Name" class="form-label"></label>
+        <input asp-for="Name" class="form-control" maxlength="100" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+    <div class="col-md-5">
+        <label asp-for="TaxNumber" class="form-label"></label>
+        <input asp-for="TaxNumber" class="form-control" inputmode="numeric" maxlength="10" placeholder="10 digits" />
+        <span asp-validation-for="TaxNumber" class="text-danger small"></span>
+    </div>
+</div>

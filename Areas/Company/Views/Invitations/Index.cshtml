@@ -1,0 +1,124 @@
+﻿@model CompanyInvitationsViewModel
+@{
+    ViewData["Title"] = "Invitations";
+
+    var pendingCount = Model.Items.Count(i => i.Status == InvitationStatus.Pending);
+}
+
+<div class="row g-4">
+    <div class="col-xl-8 order-2 order-xl-1">
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h5 mb-0 me-1">Invitations</h2>
+                @if (pendingCount > 0)
+                {
+                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">@pendingCount pending</span>
+                }
+            </div>
+
+            @if (Model.Items.Count == 0)
+            {
+                <div class="card-body p-5 text-center">
+                    <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                    <h3 class="h5 mb-0">No invitations</h3>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle text-nowrap mb-0">
+                        <thead>
+                            <tr class="small text-secondary">
+                                <th class="ps-4 fw-medium">Email</th>
+                                <th class="fw-medium">Monthly limit</th>
+                                <th class="fw-medium">Status</th>
+                                <th class="pe-4 fw-medium text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                var (statusClass, when) = item.Status switch
+                                {
+                                    InvitationStatus.Pending => ("bg-warning-subtle text-warning-emphasis", $"Expires {item.ExpiresAt:d MMM}"),
+                                    InvitationStatus.Accepted => ("bg-success-subtle text-success-emphasis", $"Accepted {item.RespondedAt:d MMM}"),
+                                    InvitationStatus.Rejected => ("bg-danger-subtle text-danger-emphasis", $"Rejected {item.RespondedAt:d MMM}"),
+                                    InvitationStatus.Expired => ("bg-secondary-subtle text-secondary-emphasis", $"Expired {item.ExpiresAt:d MMM}"),
+                                    _ => ("bg-secondary-subtle text-secondary-emphasis", $"Cancelled {item.RespondedAt:d MMM}")
+                                };
+                                <tr>
+                                    <td class="ps-4">
+                                        <strong class="d-block">@item.Email</strong>
+                                        <span class="small text-secondary">By @item.InvitedByName · @item.CreatedAt.ToString("d MMM")</span>
+                                    </td>
+                                    <td>
+                                        @if (item.MonthlySpendingLimit is null)
+                                        {
+                                            <span class="text-secondary">No limit</span>
+                                        }
+                                        else
+                                        {
+                                            <span>₺@item.MonthlySpendingLimit.Value.ToString("#,0.##")</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge rounded-pill @statusClass">@item.Status</span>
+                                        <span class="small text-secondary d-block mt-1">@when</span>
+                                    </td>
+                                    <td class="pe-4 text-end">
+                                        @if (item.Status == InvitationStatus.Pending)
+                                        {
+                                            <div class="dropdown">
+                                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Invitation options">
+                                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    <li>
+                                                        <form asp-action="Cancel" asp-route-id="@item.Id" method="post">
+                                                            <button type="submit" class="dropdown-item text-danger"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancel invitation</button>
+                                                        </form>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-xl-4 order-1 order-xl-2">
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Invite member</h2>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Create" method="post">
+                    <div class="mb-3">
+                        <label asp-for="Form.Email" class="form-label">Email</label>
+                        <input asp-for="Form.Email" class="form-control" placeholder="name@example.com" />
+                        <span asp-validation-for="Form.Email" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.MonthlySpendingLimit" class="form-label">Monthly limit <span class="text-secondary fw-normal">(optional)</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">₺</span>
+                            <input asp-for="Form.MonthlySpendingLimit" type="number" min="0" step="1" class="form-control" placeholder="No limit" />
+                        </div>
+                        <span asp-validation-for="Form.MonthlySpendingLimit" class="text-danger small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-send me-1" aria-hidden="true"></i>Send invitation</button>
+                    <div class="form-text text-center mt-2">Valid for 7 days.</div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

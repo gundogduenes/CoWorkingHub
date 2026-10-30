@@ -1,0 +1,9 @@
+﻿@model CompanyRole
+@if (Model == CompanyRole.Admin)
+{
+    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Admin</span>
+}
+else
+{
+    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Employee</span>
+}

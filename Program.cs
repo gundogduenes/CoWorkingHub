@@ -5,6 +5,7 @@ using CoWorkingHub.Models;
 using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.Services.Catalog;
+using CoWorkingHub.Services.Companies;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Notifications;
@@ -100,6 +101,9 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IVenueBookingService, VenueBookingService>();
 builder.Services.AddScoped<IRevenueService, RevenueService>();
+builder.Services.AddScoped<ICompanyService, CompanyService>();
+builder.Services.AddScoped<IInvitationService, InvitationService>();
+builder.Services.AddScoped<ICompanyAdminService, CompanyAdminService>();
 builder.Services.AddHostedService<BookingReminderService>();
 
 var app = builder.Build();

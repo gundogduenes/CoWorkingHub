@@ -1,0 +1,29 @@
+﻿@model CompanyFormViewModel
+@{
+    ViewData["Title"] = "Add your company";
+    Layout = "_AccountLayout";
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-0">@ViewData["Title"]</h1>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-header bg-transparent px-4 py-3">
+        <h2 class="h5 mb-0">Company details</h2>
+    </div>
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post" class="company-form">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+            <partial name="_CompanyFields" />
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" class="btn btn-primary">Add company</button>
+                <a asp-action="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

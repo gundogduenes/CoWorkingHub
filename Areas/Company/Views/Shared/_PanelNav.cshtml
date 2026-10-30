@@ -1,0 +1,17 @@
+﻿@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? Active(string c) => controller == c ? "active" : null;
+}
+
+@* Company of the panel, set by CompanyPanelController *@
+<div class="panel-venue mb-3">
+    <strong class="d-block text-white text-truncate">@ViewData["CompanyName"]</strong>
+    <span class="small text-white-50">Admin</span>
+</div>
+
+<nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Company menu">
+    <a asp-area="Company" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Dashboard")"><i class="bi bi-speedometer2" aria-hidden="true"></i>Overview</a>
+    <a asp-area="Company" asp-controller="Members" asp-action="Index" class="nav-link @Active("Members")"><i class="bi bi-people" aria-hidden="true"></i>Members</a>
+    <a asp-area="Company" asp-controller="Invitations" asp-action="Index" class="nav-link @Active("Invitations")"><i class="bi bi-envelope" aria-hidden="true"></i>Invitations</a>
+    <a asp-area="Company" asp-controller="Settings" asp-action="Index" class="nav-link @Active("Settings")"><i class="bi bi-gear" aria-hidden="true"></i>Settings</a>
+</nav>

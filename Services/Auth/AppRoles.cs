@@ -6,4 +6,5 @@ public static class AppRoles
     public const string Admin = "Admin";
     public const string VenueStaff = "VenueStaff";
     public const string CompanyMember = "CompanyMember";
+    public const string CompanyAdmin = "CompanyAdmin";
 }

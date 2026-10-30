@@ -79,7 +79,7 @@
                                                         <button type="submit" class="btn btn-light border btn-sm text-nowrap">Make manager</button>
                                                     </form>
                                                 }
-                                                <form asp-action="Remove" method="post" data-confirm-title="Remove from team" data-confirm="@member.FullName will lose access to this venue panel right away.">
+                                                <form asp-action="Remove" method="post" data-confirm-danger data-confirm-title="Remove from team" data-confirm="@member.FullName will lose access to this venue panel right away.">
                                                     <input type="hidden" name="id" value="@member.Id">
                                                     <button type="submit" class="btn btn-light btn-sm icon-btn text-danger" title="Remove" aria-label="Remove @member.FullName"><i class="bi bi-trash3" aria-hidden="true"></i></button>
                                                 </form>

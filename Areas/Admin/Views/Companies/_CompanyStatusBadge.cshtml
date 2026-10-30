@@ -1,0 +1,9 @@
+﻿@model DateTime?
+@if (Model is null)
+{
+    <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Active</span>
+}
+else
+{
+    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Closed</span>
+}

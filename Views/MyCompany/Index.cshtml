@@ -1,0 +1,74 @@
+﻿@model MyCompanyViewModel
+@{
+    ViewData["Title"] = "My Company";
+    Layout = "_AccountLayout";
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-0">@ViewData["Title"]</h1>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-header bg-transparent px-4 py-3">
+        <h2 class="h5 mb-0">Company</h2>
+    </div>
+
+    @if (Model.HasCompany)
+    {
+        var initials = string.Concat(Model.CompanyName!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+        var isAdmin = Model.Role == CompanyRole.Admin;
+
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+                <span class="icon-box icon-box-lg mb-0 fw-bold">@initials</span>
+                <div class="me-auto">
+                    <h3 class="h4 mb-1">@Model.CompanyName</h3>
+                    <partial name="_CompanyRoleBadge" model="Model.Role!.Value" />
+                </div>
+                @if (isAdmin)
+                {
+                    <a asp-area="Company" asp-controller="Dashboard" asp-action="Index" class="btn btn-primary"><i class="bi bi-briefcase me-1" aria-hidden="true"></i>Open company panel</a>
+                }
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <div class="bg-soft rounded-4 p-3">
+                        <span class="small text-secondary d-block">Monthly spending limit</span>
+                        <strong class="h5 mb-0">@(Model.MonthlySpendingLimit is null ? "No limit" : $"₺{Model.MonthlySpendingLimit.Value.ToString("#,0.##")}")</strong>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="bg-soft rounded-4 p-3">
+                        <span class="small text-secondary d-block">Member since</span>
+                        <strong class="h5 mb-0">@Model.JoinedAt?.ToString("d MMM yyyy")</strong>
+                    </div>
+                </div>
+            </div>
+
+            <form asp-action="Leave" method="post" data-confirm-danger
+                  data-confirm-title="Leave company" data-confirm="You will no longer book as a @Model.CompanyName employee.">
+                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Leave company</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <div class="card-body p-5 text-center">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-4">You are not in a company</h3>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                @if (Model.CanAddCompany)
+                {
+                    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add your company</a>
+                }
+                @if (Model.PendingInvitationCount > 0)
+                {
+                    <a asp-controller="Invitations" asp-action="Index" class="btn btn-light border">
+                        <i class="bi bi-envelope me-1" aria-hidden="true"></i>@Model.PendingInvitationCount pending @(Model.PendingInvitationCount == 1 ? "invitation" : "invitations")
+                    </a>
+                }
+            </div>
+        </div>
+    }
+</div>

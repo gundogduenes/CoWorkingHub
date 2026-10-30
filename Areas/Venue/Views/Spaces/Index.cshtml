@@ -58,7 +58,7 @@
                                     data-zone-id="@zone.Id" data-zone-name="@zone.Name" title="Rename" aria-label="Rename @zone.Name"><i class="bi bi-pencil" aria-hidden="true"></i></button>
                             @if (zone.Spaces.Count == 0)
                             {
-                                <form asp-controller="Zones" asp-action="Delete" method="post" data-confirm-title="Delete zone" data-confirm="@zone.Name will be deleted.">
+                                <form asp-controller="Zones" asp-action="Delete" method="post" data-confirm-danger data-confirm-title="Delete zone" data-confirm="@zone.Name will be deleted.">
                                     <input type="hidden" name="id" value="@zone.Id">
                                     <button type="submit" class="btn btn-light btn-sm icon-btn text-danger" title="Delete" aria-label="Delete @zone.Name"><i class="bi bi-trash" aria-hidden="true"></i></button>
                                 </form>
@@ -130,7 +130,7 @@
                             @if (Model.IsManager)
                             {
                                 <a asp-action="Edit" asp-route-id="@space.Id" class="btn btn-light btn-sm icon-btn" title="Edit" aria-label="Edit @space.Name"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-                                <form asp-action="Delete" method="post" data-confirm-title="Delete space" data-confirm="@space.Name will be deleted.">
+                                <form asp-action="Delete" method="post" data-confirm-danger data-confirm-title="Delete space" data-confirm="@space.Name will be deleted.">
                                     <input type="hidden" name="id" value="@space.Id">
                                     <button type="submit" class="btn btn-light btn-sm icon-btn text-danger" title="Delete" aria-label="Delete @space.Name"><i class="bi bi-trash" aria-hidden="true"></i></button>
                                 </form>
