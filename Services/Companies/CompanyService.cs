@@ -94,6 +94,7 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
     public async Task<CompanyDashboardViewModel?> GetDashboardAsync(Guid companyId)
     {
         var now = DateTime.UtcNow;
+        var today = TurkeyTime.Today;
         return await db.Companies
             .Where(c => c.Id == companyId)
             .Select(c => new CompanyDashboardViewModel
@@ -102,6 +103,9 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
                 MemberCount = c.Memberships.Count(m => m.EndedAt == null),
                 AdminCount = c.Memberships.Count(m => m.EndedAt == null && m.Role == CompanyRole.Admin),
                 PendingInvitationCount = c.Invitations.Count(i => i.Status == InvitationStatus.Pending && i.ExpiresAt > now),
+                ActiveSubscriptionCount = c.Subscriptions.Count(s => s.EndDate >= today
+                    && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod
+                        || s.Status == SubscriptionStatus.Scheduled)),
                 CreatedAt = c.CreatedAt
             })
             .FirstOrDefaultAsync();
@@ -247,6 +251,11 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
         await db.Invitations
             .Where(i => i.CompanyId == companyId && i.Status == InvitationStatus.Pending)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InvitationStatus.Cancelled));
+
+        // Subscriptions run until their end date but are not renewed
+        await db.Subscriptions
+            .Where(s => s.CompanyId == companyId && s.AutoRenew)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.AutoRenew, false));
 
         await db.SaveChangesAsync();
         return ServiceResult.Success();

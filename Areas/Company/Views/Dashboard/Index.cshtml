@@ -7,7 +7,8 @@
     {
         ("Members", Model.MemberCount, "bi-people", "Members"),
         ("Admins", Model.AdminCount, "bi-person-gear", "Members"),
-        ("Pending invitations", Model.PendingInvitationCount, "bi-envelope", "Invitations")
+        ("Pending invitations", Model.PendingInvitationCount, "bi-envelope", "Invitations"),
+        ("Subscriptions", Model.ActiveSubscriptionCount, "bi-box-seam", "Subscriptions")
     };
 }
 
@@ -23,7 +24,7 @@
 <div class="row g-3">
     @foreach (var stat in stats)
     {
-        <div class="col-sm-4">
+        <div class="col-sm-6 col-xl-3">
             <a asp-controller="@stat.Controller" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none">
                 <div class="card-body p-4">
                     <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>

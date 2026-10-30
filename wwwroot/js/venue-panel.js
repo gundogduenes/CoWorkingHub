@@ -220,3 +220,84 @@ if (moveModal) {
         submit.disabled = spaces.length === 0;
     });
 }
+
+// Change desk modal on the subscribers page
+const deskModal = document.getElementById("deskModal");
+
+if (deskModal) {
+    const select = deskModal.querySelector("[data-desk-options]");
+    const submit = deskModal.querySelector("[data-desk-submit]");
+
+    deskModal.addEventListener("show.bs.modal", async function (event) {
+        const button = event.relatedTarget;
+        const zone = button.dataset.zoneName;
+
+        deskModal.querySelector("[data-allocation-id]").value = button.dataset.allocationId;
+        deskModal.querySelector("[data-desk-text]").textContent = zone ? button.dataset.deskName + " · " + zone : button.dataset.deskName;
+        deskModal.querySelector("[data-desk-name]").textContent = button.dataset.deskName;
+        deskModal.querySelector("[data-subscription-text]").textContent = button.dataset.subscriptionText;
+
+        select.innerHTML = "";
+        select.add(new Option("Loading...", ""));
+        select.disabled = true;
+        submit.disabled = true;
+
+        // Desks free for the whole period, grouped by zone
+        const response = await fetch(button.dataset.optionsUrl);
+        const desks = response.ok ? await response.json() : [];
+        const groups = {};
+
+        select.innerHTML = "";
+        select.add(new Option(desks.length > 0 ? "Choose a free desk" : "No free desk for this period", ""));
+
+        desks.forEach(function (desk) {
+            const zoneName = desk.zoneName || "Other";
+
+            if (!groups[zoneName]) {
+                groups[zoneName] = document.createElement("optgroup");
+                groups[zoneName].label = zoneName;
+                select.append(groups[zoneName]);
+            }
+            groups[zoneName].append(new Option(desk.name, desk.id));
+        });
+
+        select.disabled = desks.length === 0;
+        submit.disabled = desks.length === 0;
+    });
+}
+
+// Package form: live preview card
+const packageForm = document.querySelector("[data-package-form]");
+const packagePreview = document.querySelector("[data-package-preview]");
+
+if (packageForm && packagePreview) {
+    function updatePackagePreview() {
+        packageForm.querySelectorAll("[data-preview-input]").forEach(function (input) {
+            const key = input.dataset.previewInput;
+            let value = input.value;
+
+            if (key === "color") {
+                packagePreview.style.setProperty("--package-color", value);
+                return;
+            }
+            if (key === "months") {
+                value = value === "1" ? "1 month" : value + " months";
+            }
+            if (key === "price") {
+                value = Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+            }
+
+            const target = packagePreview.querySelector('[data-preview="' + key + '"]');
+            target.textContent = value;
+
+            // Entitlement rows show only when above 0
+            const row = packagePreview.querySelector('[data-preview-row="' + key + '"]');
+            if (row) {
+                row.classList.toggle("d-none", !(Number(value) > 0));
+            }
+        });
+    }
+
+    packageForm.addEventListener("input", updatePackagePreview);
+    updatePackagePreview();
+}

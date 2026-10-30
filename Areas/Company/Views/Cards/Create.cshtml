@@ -1,0 +1,98 @@
+﻿@model AddCardViewModel
+@{
+    ViewData["Title"] = "Add Card";
+    var returnUrl = ViewData["ReturnUrl"] as string;
+
+    var testCards = new (string Number, string Text)[]
+    {
+        ("4242 4242 4242 4242", "Visa"),
+        ("5555 5555 5555 4444", "Mastercard"),
+        ("9792 0300 0000 0000", "Troy"),
+        ("4000 0000 0000 0002", "Declined"),
+        ("4000 0000 0000 9995", "Insufficient funds")
+    };
+}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <form asp-action="Create" method="post" class="card border-0 rounded-4 shadow-sm" data-card-form>
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Card details</h2>
+            </div>
+            <div class="card-body p-4">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="HolderName" class="form-label">Name on card</label>
+                        <input asp-for="HolderName" class="form-control" autocomplete="cc-name" maxlength="100" />
+                        <span asp-validation-for="HolderName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="CardNumber" class="form-label">Card number</label>
+                        <div class="position-relative">
+                            <input asp-for="CardNumber" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" />
+                            <span class="badge rounded-pill bg-soft position-absolute top-50 end-0 translate-middle-y me-2" data-card-brand hidden></span>
+                        </div>
+                        <span asp-validation-for="CardNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Expiry" class="form-label">Expiry date</label>
+                        <input asp-for="Expiry" class="form-control" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/YY" />
+                        <span asp-validation-for="Expiry" class="text-danger small"></span>
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Cvc" class="form-label">CVC</label>
+                        <input asp-for="Cvc" type="password" class="form-control" inputmode="numeric" autocomplete="cc-csc" placeholder="•••" />
+                        <span asp-validation-for="Cvc" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check form-switch">
+                            <input asp-for="MakeDefault" class="form-check-input" role="switch" />
+                            <label asp-for="MakeDefault" class="form-check-label">Make this the default card</label>
+                        </div>
+                    </div>
+                </div>
+                <p class="small text-secondary mt-3 mb-0"><i class="bi bi-lock me-1" aria-hidden="true"></i>Your card number is not stored.</p>
+            </div>
+            <div class="card-footer bg-transparent px-4 py-3 d-flex justify-content-end gap-2">
+                <a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index"))" class="btn btn-light">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save card</button>
+            </div>
+        </form>
+    </div>
+
+    <aside class="col-xl-5 d-grid gap-4 align-content-start">
+        @* Live preview, filled by payment-card.js *@
+        <div class="pay-card bg-navy rounded-4 text-white p-4 d-none d-xl-flex flex-column justify-content-between" data-card-preview>
+            <div class="d-flex justify-content-between align-items-start gap-2">
+                <i class="bi bi-credit-card-2-front fs-3" aria-hidden="true"></i>
+                <span class="pay-card-brand" data-preview-brand></span>
+            </div>
+            <span class="pay-card-number" data-preview-number></span>
+            <div class="d-flex justify-content-between align-items-end gap-2 small">
+                <span class="text-truncate"><span class="d-block opacity-75">Card holder</span><span data-preview-name></span></span>
+                <span class="text-end"><span class="d-block opacity-75">Expires</span><span data-preview-expiry></span></span>
+            </div>
+        </div>
+
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h6 mb-0 me-1">Test cards</h2>
+                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Test mode</span>
+            </div>
+            <ul class="list-group list-group-flush small">
+                @foreach (var test in testCards)
+                {
+                    <li class="list-group-item d-flex justify-content-between px-4"><code class="text-body">@test.Number</code><span class="text-secondary">@test.Text</span></li>
+                }
+            </ul>
+        </div>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/lib/imask/imask.min.js"></script>
+    <script src="~/js/payment-card.js"></script>
+}

@@ -33,11 +33,13 @@
     @if (current.IsPublished)
     {
         <a asp-area="Venue" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar3" aria-hidden="true"></i>Bookings</a>
+        <a asp-area="Venue" asp-controller="Subscribers" asp-action="Index" class="nav-link @Active("Subscribers")"><i class="bi bi-buildings" aria-hidden="true"></i>Subscribers</a>
     }
     <a asp-area="Venue" asp-controller="Spaces" asp-action="Index" class="nav-link @Active("Spaces")"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Zones & spaces</a>
     <a asp-area="Venue" asp-controller="Staff" asp-action="Index" class="nav-link @Active("Staff")"><i class="bi bi-people" aria-hidden="true"></i>Staff</a>
     @if (current.IsManager)
     {
+        <a asp-area="Venue" asp-controller="CompanyPackages" asp-action="Index" class="nav-link @Active("CompanyPackages")"><i class="bi bi-box-seam" aria-hidden="true"></i>Packages</a>
         <a asp-area="Venue" asp-controller="Details" asp-action="Index" class="nav-link @Active("Details")"><i class="bi bi-building" aria-hidden="true"></i>Venue details</a>
         <a asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" class="nav-link @Active("WorkingHours")"><i class="bi bi-clock" aria-hidden="true"></i>Working hours</a>
         <a asp-area="Venue" asp-controller="CancellationPolicy" asp-action="Index" class="nav-link @Active("CancellationPolicy")"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Cancellation policy</a>

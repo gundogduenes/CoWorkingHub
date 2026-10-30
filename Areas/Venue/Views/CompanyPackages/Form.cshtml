@@ -1,0 +1,125 @@
+﻿@model PackageFormViewModel
+@{
+    var isNew = Model.Id is null;
+    ViewData["Title"] = isNew ? "Add Package" : "Edit Package";
+    ViewData["Subtitle"] = isNew ? null : Model.Name;
+
+    string Months(int months) => months == 1 ? "1 month" : $"{months} months";
+}
+
+@section Actions {
+    <a asp-action="Index" class="btn btn-light btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Back to packages
+    </a>
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form asp-action="@(isNew ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" class="card border-0 rounded-4 shadow-sm" data-package-form>
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="MaxDeskCount" />
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Package details</h2>
+            </div>
+            <div class="card-body p-4">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <label asp-for="Name" class="form-label">Name</label>
+                        <input asp-for="Name" class="form-control" maxlength="100" data-preview-input="name" />
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="DurationMonths" class="form-label">Duration</label>
+                        <select asp-for="DurationMonths" class="form-select" data-preview-input="months">
+                            @for (var m = 1; m <= 12; m++)
+                            {
+                                <option value="@m">@Months(m)</option>
+                            }
+                        </select>
+                        <span asp-validation-for="DurationMonths" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3" maxlength="2000" data-preview-input="description"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Price" class="form-label">Price</label>
+                        <div class="input-group">
+                            <span class="input-group-text">₺</span>
+                            <input asp-for="Price" type="number" min="0.01" step="0.01" class="form-control" data-preview-input="price" />
+                        </div>
+                        <span asp-validation-for="Price" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="Color" class="form-label">Color</label>
+                        <input asp-for="Color" type="color" class="form-control form-control-color w-100" data-preview-input="color" />
+                        <span asp-validation-for="Color" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <h3 class="h6 mt-4 mb-3">Included</h3>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="DeskCount" class="form-label">Dedicated desks</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person-workspace" aria-hidden="true"></i></span>
+                            <input asp-for="DeskCount" type="number" min="0" max="@Model.MaxDeskCount" class="form-control" data-preview-input="desks" />
+                        </div>
+                        <div class="form-text">Up to @Model.MaxDeskCount</div>
+                        <span asp-validation-for="DeskCount" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="MeetingRoomHoursPerMonth" class="form-label">Meeting room hours</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-easel" aria-hidden="true"></i></span>
+                            <input asp-for="MeetingRoomHoursPerMonth" type="number" min="0" class="form-control" data-preview-input="meeting" />
+                        </div>
+                        <div class="form-text">Per month</div>
+                        <span asp-validation-for="MeetingRoomHoursPerMonth" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="PrivateOfficeHoursPerMonth" class="form-label">Private office hours</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-door-closed" aria-hidden="true"></i></span>
+                            <input asp-for="PrivateOfficeHoursPerMonth" type="number" min="0" class="form-control" data-preview-input="office" />
+                        </div>
+                        <div class="form-text">Per month</div>
+                        <span asp-validation-for="PrivateOfficeHoursPerMonth" class="text-danger small"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent px-4 py-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">Save package</button>
+                <a asp-action="Index" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    @* Live preview, filled by venue-panel.js *@
+    <div class="col-xl-4 d-none d-xl-block">
+        <div class="sticky-xl-top preview-sticky">
+            <span class="small text-secondary d-block mb-2">Preview</span>
+            <div class="card package-card border-0 rounded-4 shadow-sm overflow-hidden" style="--package-color: @Model.Color" data-package-preview>
+                <div class="card-body p-4">
+                    <h3 class="h5 mb-2 text-break" data-preview="name">@Model.Name</h3>
+                    <p class="small text-secondary text-pre-line mb-3" data-preview="description">@Model.Description</p>
+                    <div class="mb-3">
+                        <strong class="h3 mb-0">₺<span data-preview="price">@Model.Price.ToString("#,0.##")</span></strong><span class="small text-secondary"> / <span data-preview="months">@Months(Model.DurationMonths)</span></span>
+                    </div>
+                    <ul class="list-unstyled small d-grid gap-2 mb-0">
+                        <li class="d-flex align-items-center gap-2" data-preview-row="desks"><i class="bi bi-person-workspace package-icon" aria-hidden="true"></i><span><span data-preview="desks">@Model.DeskCount</span> dedicated desks</span></li>
+                        <li class="d-flex align-items-center gap-2" data-preview-row="meeting"><i class="bi bi-easel package-icon" aria-hidden="true"></i><span><span data-preview="meeting">@Model.MeetingRoomHoursPerMonth</span> meeting room hours / month</span></li>
+                        <li class="d-flex align-items-center gap-2" data-preview-row="office"><i class="bi bi-door-closed package-icon" aria-hidden="true"></i><span><span data-preview="office">@Model.PrivateOfficeHoursPerMonth</span> private office hours / month</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/venue-panel.js" asp-append-version="true"></script>
+}

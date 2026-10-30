@@ -1596,3 +1596,39 @@ h1, h2, h3, h4, h5, h6,
         padding-right: 0.75rem;
     }
 }
+
+/* ===== 20. Company packages and subscriptions ===== */
+/* Package color strip on top of the card */
+.package-card {
+    border-top: 6px solid var(--package-color) !important;
+}
+
+.package-icon {
+    color: var(--package-color);
+}
+
+.package-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: var(--package-color);
+}
+
+/* Desk zone choice on the subscribe page */
+.btn-check:checked + .zone-choice {
+    background-color: var(--ch-accent-soft);
+}
+
+.hours-bar {
+    --bs-progress-bar-bg: var(--ch-accent);
+    height: 8px;
+}
+
+.preview-sticky {
+    top: 88px;
+}
+
+.desk-chip {
+    cursor: pointer;
+}

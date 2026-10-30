@@ -3,6 +3,7 @@ using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.Services.Payments;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.ViewModels.Bookings;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,7 @@ public class BookingService(
     AppDbContext db,
     IPaymentProvider paymentProvider,
     IPaymentMethodService paymentMethodService,
+    IDeskAllocationService deskService,
     INotificationService notificationService) : IBookingService
 {
     public const int MaxDaysAhead = 60;
@@ -74,13 +76,16 @@ public class BookingService(
         if (hours is not null)
         {
             var taken = await GetTakenHoursAsync(space.Id, day);
+
+            // A desk reserved for a company is closed for the whole day
+            var isReserved = space.Type == SpaceType.Desk && await deskService.IsReservedAsync(space.Id, day);
             var now = DateTime.UtcNow;
             for (var hour = hours.Value.Open; hour < hours.Value.Close; hour++)
             {
                 model.Slots.Add(new BookingSlotViewModel
                 {
                     Hour = hour,
-                    IsAvailable = !taken.Contains(hour) && TurkeyTime.ToUtc(day, hour) > now
+                    IsAvailable = !isReserved && !taken.Contains(hour) && TurkeyTime.ToUtc(day, hour) > now
                 });
             }
         }
@@ -195,6 +200,11 @@ public class BookingService(
         if (isTaken)
         {
             return (ServiceResult.Fail("This time is no longer available."), null);
+        }
+
+        if (space.Type == SpaceType.Desk && await deskService.IsReservedAsync(space.Id, model.Date))
+        {
+            return (ServiceResult.Fail("This desk is reserved for a company on this day."), null);
         }
 
         var charge = await paymentProvider.ChargeAsync(token, amount);
