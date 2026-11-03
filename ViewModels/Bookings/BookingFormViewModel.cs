@@ -33,12 +33,16 @@ public class BookingFormViewModel
     // Valid cards only
     public List<CardOptionViewModel> Cards { get; set; } = new();
 
+    // Null if the user's company can't pay here
+    public CompanyPaymentViewModel? Company { get; set; }
+
     // Set when the user can't book here; the form is hidden
     public string? BlockedReason { get; set; }
 
     // Values sent back after a failed post
     public int? StartHour { get; set; }
     public int Hours { get; set; } = 1;
+    public bool PayWithCompany { get; set; }
     public Guid? PaymentMethodId { get; set; }
     public AddCardViewModel? NewCard { get; set; }
     public bool SaveCard { get; set; }

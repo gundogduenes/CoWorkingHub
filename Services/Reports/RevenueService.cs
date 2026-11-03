@@ -15,8 +15,7 @@ public class RevenueService(AppDbContext db) : IRevenueService
         var end = TurkeyTime.ToUtc(to, 24);
 
         var payments = await db.Payments
-            .Where(p => p.Status == PaymentStatus.Succeeded && p.CreatedAt >= start && p.CreatedAt < end
-                && (p.Type == PaymentType.Booking || p.Type == PaymentType.Refund))
+            .Where(p => p.Status == PaymentStatus.Succeeded && p.CreatedAt >= start && p.CreatedAt < end)
             .Select(p => new
             {
                 p.VenueId,
@@ -32,7 +31,7 @@ public class RevenueService(AppDbContext db) : IRevenueService
             .GroupBy(p => new { p.VenueId, p.VenueName, p.City })
             .Select(g =>
             {
-                var gross = g.Where(p => p.Type == PaymentType.Booking).Sum(p => p.Amount);
+                var gross = g.Where(p => p.Type != PaymentType.Refund).Sum(p => p.Amount);
                 var refunds = g.Where(p => p.Type == PaymentType.Refund).Sum(p => p.Amount);
                 return new AdminRevenueVenueItemViewModel
                 {
@@ -40,10 +39,12 @@ public class RevenueService(AppDbContext db) : IRevenueService
                     VenueName = g.Key.VenueName,
                     City = g.Key.City,
                     BookingCount = g.Count(p => p.Type == PaymentType.Booking),
+                    SubscriptionCount = g.Count(p => p.Type == PaymentType.Subscription),
+                    SubscriptionAmount = g.Where(p => p.Type == PaymentType.Subscription).Sum(p => p.Amount),
                     GrossAmount = gross,
                     RefundAmount = refunds,
                     NetAmount = gross - refunds,
-                    CommissionAmount = g.Where(p => p.Type == PaymentType.Booking).Sum(p => p.CommissionAmount)
+                    CommissionAmount = g.Where(p => p.Type != PaymentType.Refund).Sum(p => p.CommissionAmount)
                         - g.Where(p => p.Type == PaymentType.Refund).Sum(p => p.CommissionAmount)
                 };
             })
@@ -59,9 +60,16 @@ public class RevenueService(AppDbContext db) : IRevenueService
             NetAmount = venues.Sum(v => v.NetAmount),
             CommissionAmount = venues.Sum(v => v.CommissionAmount),
             BookingCount = venues.Sum(v => v.BookingCount),
+            SubscriptionCount = venues.Sum(v => v.SubscriptionCount),
+            SubscriptionAmount = venues.Sum(v => v.SubscriptionAmount),
+            SubscriptionCommission = payments.Where(p => p.Type == PaymentType.Subscription).Sum(p => p.CommissionAmount),
             Venues = venues
         };
         model.VenueAmount = model.NetAmount - model.CommissionAmount;
+
+        // Booking rows are after refunds; subscriptions are never refunded
+        model.BookingAmount = model.NetAmount - model.SubscriptionAmount;
+        model.BookingCommission = model.CommissionAmount - model.SubscriptionCommission;
 
         return model;
     }
@@ -83,8 +91,7 @@ public class RevenueService(AppDbContext db) : IRevenueService
 
         // Commission after refunds
         var payments = await db.Payments
-            .Where(p => p.Status == PaymentStatus.Succeeded && p.CreatedAt >= from
-                && (p.Type == PaymentType.Booking || p.Type == PaymentType.Refund))
+            .Where(p => p.Status == PaymentStatus.Succeeded && p.CreatedAt >= from)
             .Select(p => new { p.CreatedAt, p.Type, p.CommissionAmount })
             .ToListAsync();
         var commissions = payments

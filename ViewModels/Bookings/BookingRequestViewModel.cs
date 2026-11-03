@@ -17,6 +17,9 @@ public class BookingRequestViewModel
     [Range(1, 24, ErrorMessage = "Please choose how many hours.")]
     public int Hours { get; set; } = 1;
 
+    // Card fields are not used when the company pays
+    public bool PayWithCompany { get; set; }
+
     // Empty when paying with a new card
     public Guid? PaymentMethodId { get; set; }
 

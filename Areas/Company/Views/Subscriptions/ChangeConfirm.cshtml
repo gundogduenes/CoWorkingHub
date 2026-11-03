@@ -1,0 +1,161 @@
+﻿@model ChangeConfirmViewModel
+@{
+    ViewData["Title"] = "Change Package";
+
+    var package = Model.Package;
+    var selectedZone = Model.ZoneId ?? Model.Zones.FirstOrDefault()?.Id;
+    var selectedCard = Model.PaymentMethodId ?? Model.Cards.FirstOrDefault(c => c.IsDefault)?.Id ?? Model.Cards.FirstOrDefault()?.Id;
+    var defaultCard = Model.Cards.FirstOrDefault(c => c.IsDefault) ?? Model.Cards.FirstOrDefault();
+    var canSubmit = Model.BlockedReason is null && Model.Cards.Count > 0;
+    var returnUrl = Url.Action("ChangeConfirm", new { id = Model.SubscriptionId, packageId = package.Id });
+    var amount = $"₺{Model.AmountDue:#,0.##}";
+}
+
+<a asp-action="Change" asp-route-id="@Model.SubscriptionId" class="btn btn-link link-secondary text-decoration-none px-0 mb-3">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Change package
+</a>
+
+@if (Model.BlockedReason is not null)
+{
+    <div class="alert alert-warning d-flex gap-2">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <span>@Model.BlockedReason</span>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <form id="changeForm" asp-action="ChangeConfirm" method="post" class="d-grid gap-4">
+            <input type="hidden" asp-for="SubscriptionId" />
+            <input type="hidden" asp-for="PackageId" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
+                    <strong>@Model.CurrentPackageName</strong>
+                    <i class="bi bi-arrow-right text-secondary" aria-hidden="true"></i>
+                    <span class="d-inline-flex align-items-center gap-2">
+                        <span class="package-dot package-dot-lg" style="--package-color: @package.Color"></span>
+                        <strong>@package.Name</strong>
+                    </span>
+                    @if (Model.IsUpgrade)
+                    {
+                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis ms-auto"><i class="bi bi-arrow-up me-1" aria-hidden="true"></i>Upgrade</span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis ms-auto"><i class="bi bi-arrow-down me-1" aria-hidden="true"></i>Downgrade</span>
+                    }
+                </div>
+            </div>
+
+            @if (Model.NeedsZone && Model.Zones.Count > 0)
+            {
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h5 mb-0 me-1">Desk zone</h2>
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@package.DeskCount @(package.DeskCount == 1 ? "desk" : "desks")</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            @foreach (var zone in Model.Zones)
+                            {
+                                <div class="col-sm-6 col-lg-4">
+                                    <input type="radio" class="btn-check" name="ZoneId" id="zone-@zone.Id" value="@zone.Id" checked="@(zone.Id == selectedZone)" required />
+                                    <label class="choice-card zone-choice card rounded-4 h-100 p-3" for="zone-@zone.Id">
+                                        <strong class="d-block">@zone.Name</strong>
+                                        <span class="small text-secondary">@zone.FreeDeskCount free @(zone.FreeDeskCount == 1 ? "desk" : "desks")</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Cards.Count == 0)
+            {
+                <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2 mb-0">
+                    <i class="bi bi-credit-card" aria-hidden="true"></i>
+                    <span class="me-auto">Add a company card to pay.</span>
+                    <a asp-controller="Cards" asp-action="Create" asp-route-returnUrl="@returnUrl" class="btn btn-dark btn-sm">Add card</a>
+                </div>
+            }
+            else if (Model.IsUpgrade)
+            {
+                <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h5 mb-0 me-1">Company card</h2>
+                        <a asp-controller="Cards" asp-action="Create" asp-route-returnUrl="@returnUrl" class="btn btn-light border btn-sm ms-auto"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add card</a>
+                    </div>
+                    <div class="list-group list-group-flush px-2 py-2">
+                        @foreach (var card in Model.Cards)
+                        {
+                            <label class="list-group-item d-flex align-items-center gap-3 px-3 py-3">
+                                <input class="form-check-input mt-0" type="radio" name="PaymentMethodId" value="@card.Id" checked="@(card.Id == selectedCard)" required />
+                                <span class="card-chip bg-dark text-white rounded-2 d-flex align-items-center justify-content-center flex-shrink-0">@card.Brand</span>
+                                <span class="me-auto">
+                                    <strong class="d-block">@card.Brand •••• @card.Last4</strong>
+                                    <span class="small text-secondary">Expires @($"{card.ExpMonth:00}/{card.ExpYear % 100:00}")</span>
+                                </span>
+                                @if (card.IsDefault)
+                                {
+                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Default</span>
+                                }
+                            </label>
+                        }
+                    </div>
+                </div>
+            }
+        </form>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="sticky-xl-top preview-sticky">
+            <div class="card package-card border-0 rounded-4 shadow-sm overflow-hidden" style="--package-color: @package.Color">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Summary</h2>
+                </div>
+                <div class="card-body p-4">
+                    <strong class="d-block text-break">@package.Name</strong>
+                    <span class="small text-secondary d-block mb-3">@Model.VenueName</span>
+                    <partial name="_PackageEntitlements" model="(package.DeskCount, package.MeetingRoomHoursPerMonth, package.PrivateOfficeHoursPerMonth)" />
+                    <div class="d-grid gap-2 small border-top pt-3 mt-3">
+                        <div class="d-flex justify-content-between"><span class="text-secondary">Starts</span><span>@Model.StartDate.ToString("d MMM yyyy")</span></div>
+                        <div class="d-flex justify-content-between"><span class="text-secondary">Ends</span><span>@Model.EndDate.ToString("d MMM yyyy")</span></div>
+                    </div>
+                    <div class="form-check form-switch border-top pt-3 mt-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="AutoRenew" name="AutoRenew" value="true" checked="@Model.AutoRenew" form="changeForm" />
+                        <input type="hidden" name="AutoRenew" value="false" form="changeForm" />
+                        <label class="form-check-label small" for="AutoRenew">Auto renew</label>
+                    </div>
+
+                    @if (Model.IsUpgrade)
+                    {
+                        <div class="d-grid gap-2 small border-top pt-3 mt-3">
+                            <div class="d-flex justify-content-between"><span class="text-secondary">@package.Name</span><span>₺@package.Price.ToString("#,0.##")</span></div>
+                            <div class="d-flex justify-content-between"><span class="text-secondary">Credit from @Model.CurrentPackageName</span><span class="text-success">-₺@Model.Credit.ToString("#,0.##")</span></div>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-baseline border-top pt-3 mt-3">
+                            <span class="fw-semibold">Total</span>
+                            <strong class="h4 mb-0">@amount</strong>
+                        </div>
+                        <button type="submit" form="changeForm" class="btn btn-primary w-100 mt-3" disabled="@(!canSubmit)">@(Model.AmountDue > 0 ? $"Pay {amount}" : "Upgrade")</button>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between align-items-baseline border-top pt-3 mt-3">
+                            <span class="fw-semibold">On @Model.StartDate.ToString("d MMM yyyy")</span>
+                            <strong class="h4 mb-0">@amount</strong>
+                        </div>
+                        @if (defaultCard is not null)
+                        {
+                            <span class="small text-secondary d-block mt-1"><i class="bi bi-credit-card me-1" aria-hidden="true"></i>@defaultCard.Brand •••• @defaultCard.Last4</span>
+                        }
+                        <button type="submit" form="changeForm" class="btn btn-primary w-100 mt-3" disabled="@(!canSubmit)">Schedule</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

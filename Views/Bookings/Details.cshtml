@@ -5,6 +5,8 @@
 
     var hoursText = Model.TotalHours == 1 ? "1 hour" : $"{Model.TotalHours} hours";
     var card = Model.CardLast4 is null ? "One-time card" : $"{Model.CardBrand} •••• {Model.CardLast4}";
+    var coveredAmount = Model.HourlyPrice * Model.CoveredHours;
+    var isCompanyDesk = Model.PaidByCompany && Model.ChargedAmount == 0 && Model.CoveredHours == 0;
 }
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
@@ -53,14 +55,34 @@
             </div>
             <div class="card-body p-4">
                 <dl class="small mb-0 d-grid gap-2">
-                    <div class="d-flex justify-content-between gap-3">
-                        <dt class="fw-normal text-secondary">₺@Model.HourlyPrice.ToString("0.##") × @hoursText</dt>
-                        <dd class="mb-0 text-end">₺@Model.ChargedAmount.ToString("0.##")</dd>
-                    </div>
-                    <div class="d-flex justify-content-between gap-3">
-                        <dt class="fw-normal text-secondary">Card</dt>
-                        <dd class="mb-0 text-end">@card</dd>
-                    </div>
+                    @if (isCompanyDesk)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">@Model.CompanyName desk</dt>
+                            <dd class="mb-0 text-end">Included</dd>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">₺@Model.HourlyPrice.ToString("0.##") × @hoursText</dt>
+                            <dd class="mb-0 text-end">₺@((Model.ChargedAmount + coveredAmount).ToString("0.##"))</dd>
+                        </div>
+                    }
+                    @if (Model.CoveredHours > 0)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">@Model.CoveredHours h from @Model.CompanyName package</dt>
+                            <dd class="mb-0 text-end text-success">-₺@coveredAmount.ToString("0.##")</dd>
+                        </div>
+                    }
+                    @if (!Model.PaidByCompany)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">Card</dt>
+                            <dd class="mb-0 text-end">@card</dd>
+                        </div>
+                    }
                     <div class="d-flex justify-content-between gap-3">
                         <dt class="fw-normal text-secondary">Booked on</dt>
                         <dd class="mb-0 text-end">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm")</dd>
@@ -74,7 +96,7 @@
                     }
                 </dl>
                 <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-3">
-                    <span class="fw-semibold">Paid</span>
+                    <span class="fw-semibold">@(Model.PaidByCompany ? $"Paid by {Model.CompanyName}" : "Paid")</span>
                     <strong class="fs-5">₺@((Model.ChargedAmount - Model.RefundedAmount).ToString("0.##"))</strong>
                 </div>
             </div>
@@ -144,7 +166,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-0">You will get <strong>₺@Model.CancelRefundAmount.ToString("0.##")</strong> back@(Model.CardLast4 is null ? " to your card" : $" to {card}").</p>
+                    <p class="mb-0">You will get <strong>₺@Model.CancelRefundAmount.ToString("0.##")</strong> back@(Model.PaidByCompany ? $" to {Model.CompanyName}" : Model.CardLast4 is null ? " to your card" : $" to {card}").</p>
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light" data-bs-dismiss="modal">Keep booking</button>

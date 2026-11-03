@@ -12,6 +12,7 @@ using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.Services.Payments;
 using CoWorkingHub.Services.Reports;
 using CoWorkingHub.Services.Settings;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.Services.Users;
 using CoWorkingHub.Services.VenueApplications;
 using CoWorkingHub.Services.Venues;
@@ -99,12 +100,18 @@ builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<IPaymentMethodService, PaymentMethodService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<ICorporateBookingService, CorporateBookingService>();
 builder.Services.AddScoped<IVenueBookingService, VenueBookingService>();
 builder.Services.AddScoped<IRevenueService, RevenueService>();
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<ICompanyAdminService, CompanyAdminService>();
+builder.Services.AddScoped<IPackageService, PackageService>();
+builder.Services.AddScoped<IDeskAllocationService, DeskAllocationService>();
+builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddScoped<ISubscriptionRenewalService, SubscriptionRenewalService>();
 builder.Services.AddHostedService<BookingReminderService>();
+builder.Services.AddHostedService<SubscriptionRenewalWorker>();
 
 var app = builder.Build();
 

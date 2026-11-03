@@ -8,6 +8,9 @@ public class VenueBookingItemViewModel
     public Guid Id { get; set; }
     public string CustomerName { get; set; } = string.Empty;
     public string CustomerEmail { get; set; } = string.Empty;
+
+    // Set when the company paid
+    public string? CompanyName { get; set; }
     public string SpaceName { get; set; } = string.Empty;
     public string? ZoneName { get; set; }
     public SpaceType SpaceType { get; set; }

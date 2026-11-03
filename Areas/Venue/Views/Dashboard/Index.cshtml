@@ -24,7 +24,8 @@
         ("Today", Model.TodayBookingCount.ToString(), "bi-calendar-check"),
         ("Upcoming", Model.UpcomingBookingCount.ToString(), "bi-calendar3"),
         ("This month", Model.MonthBookingCount.ToString(), "bi-graph-up"),
-        ("Revenue this month", "₺" + Model.MonthRevenue.ToString("#,0.##"), "bi-cash-stack")
+        ("Revenue this month", "₺" + Model.MonthRevenue.ToString("#,0.##"), "bi-cash-stack"),
+        ("Subscribers", Model.ActiveSubscriberCount.ToString(), "bi-buildings")
     };
 
     var now = CoWorkingHub.Services.TurkeyTime.Now;
@@ -144,7 +145,7 @@ else
         <div class="row g-0 stat-strip">
             @foreach (var stat in stats)
             {
-                <div class="col-6 col-md-3 d-flex align-items-center gap-3">
+                <div class="@(stat == stats[^1] ? "col-12" : "col-6") col-md d-flex align-items-center gap-3">
                     <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
                     <span>
                         <strong class="d-block h4 mb-0">@stat.Value</strong>

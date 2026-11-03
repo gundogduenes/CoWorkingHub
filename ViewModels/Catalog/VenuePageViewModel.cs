@@ -24,6 +24,12 @@ public class VenuePageViewModel
 
     public List<CatalogZoneViewModel> Zones { get; set; } = new();
 
+    // Active packages, cheapest first
+    public List<CatalogPackageViewModel> Packages { get; set; } = new();
+
+    // Signed in as a company admin
+    public bool CanSubscribe { get; set; }
+
     // Not live; only its staff and the admin can see it
     public bool IsPreview { get; set; }
 }

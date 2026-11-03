@@ -3,13 +3,14 @@ using System.Text.Json;
 using CoWorkingHub.Data;
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.Services.Venues;
 using CoWorkingHub.ViewModels.Catalog;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.Catalog;
 
-public class CatalogService(AppDbContext db, IVenueSettingsService settingsService) : ICatalogService
+public class CatalogService(AppDbContext db, IVenueSettingsService settingsService, IPackageService packageService) : ICatalogService
 {
     public const int PageSize = 12;
 
@@ -193,6 +194,7 @@ public class CatalogService(AppDbContext db, IVenueSettingsService settingsServi
             LateCancellationRefundPercent = venue.LateCancellationRefundPercent,
             WorkingDays = workingHours.Days,
             Zones = groups,
+            Packages = await packageService.GetActiveAsync(venueId),
             IsPreview = !isLive
         };
     }

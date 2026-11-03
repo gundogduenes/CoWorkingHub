@@ -1,0 +1,17 @@
+﻿@model (int Desks, int MeetingHours, int OfficeHours)
+
+@* What a package includes, only the parts above 0 *@
+<ul class="list-unstyled small d-grid gap-2 mb-0">
+    @if (Model.Desks > 0)
+    {
+        <li class="d-flex align-items-center gap-2"><i class="bi bi-person-workspace package-icon" aria-hidden="true"></i>@Model.Desks dedicated @(Model.Desks == 1 ? "desk" : "desks")</li>
+    }
+    @if (Model.MeetingHours > 0)
+    {
+        <li class="d-flex align-items-center gap-2"><i class="bi bi-easel package-icon" aria-hidden="true"></i>@Model.MeetingHours meeting room hours / month</li>
+    }
+    @if (Model.OfficeHours > 0)
+    {
+        <li class="d-flex align-items-center gap-2"><i class="bi bi-door-closed package-icon" aria-hidden="true"></i>@Model.OfficeHours private office hours / month</li>
+    }
+</ul>

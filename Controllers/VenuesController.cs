@@ -24,6 +24,7 @@ public class VenuesController(ICatalogService catalogService) : Controller
             return NotFound();
         }
 
+        model.CanSubscribe = !model.IsPreview && User.IsInRole(AppRoles.CompanyAdmin);
         return View(model);
     }
 }

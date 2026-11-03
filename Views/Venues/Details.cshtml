@@ -227,6 +227,44 @@
                     }
                 </div>
             </div>
+
+            @if (Model.Packages.Count > 0)
+            {
+                <div class="card border-0 rounded-4 shadow-sm" id="packages">
+                    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h5 mb-0 me-1">Company packages</h2>
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Packages.Count</span>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-3">
+                            @foreach (var package in Model.Packages)
+                            {
+                                <div class="col-md-6">
+                                    <div class="card package-card border-0 rounded-4 shadow-sm h-100 overflow-hidden" style="--package-color: @package.Color">
+                                        <div class="card-body p-4 d-flex flex-column">
+                                            <h3 class="h5 mb-2 text-break">@package.Name</h3>
+                                            @if (!string.IsNullOrWhiteSpace(package.Description))
+                                            {
+                                                <p class="small text-secondary text-pre-line mb-3">@package.Description</p>
+                                            }
+                                            <div class="mb-3">
+                                                <strong class="h3 mb-0">₺@package.Price.ToString("#,0.##")</strong><span class="small text-secondary"> / @(package.DurationMonths == 1 ? "1 month" : $"{package.DurationMonths} months")</span>
+                                            </div>
+                                            <div class="mb-4">
+                                                <partial name="_PackageEntitlements" model="(package.DeskCount, package.MeetingRoomHoursPerMonth, package.PrivateOfficeHoursPerMonth)" />
+                                            </div>
+                                            @if (Model.CanSubscribe)
+                                            {
+                                                <a asp-area="Company" asp-controller="Subscriptions" asp-action="Create" asp-route-packageId="@package.Id" class="btn btn-primary mt-auto">Subscribe</a>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
         </div>
 
         <aside class="col-lg-4">

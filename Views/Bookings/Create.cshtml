@@ -9,6 +9,28 @@
     var newCardDigits = new string((Model.NewCard?.CardNumber ?? "").Where(char.IsDigit).ToArray());
     var hasNewCard = Model.NewCard is not null && newCardDigits.Length >= 4;
     var selectedCardId = Model.PaymentMethodId ?? (hasNewCard ? null : Model.Cards.FirstOrDefault(c => c.IsDefault)?.Id ?? Model.Cards.FirstOrDefault()?.Id);
+    var company = Model.Company;
+    var payWithCompany = company is not null && (Model.PayWithCompany || company.IsReservedDesk);
+    var companyText = new List<string>();
+    if (company is not null)
+    {
+        if (company.IsReservedDesk)
+        {
+            companyText.Add("Your company desk");
+        }
+        if (company.PackageHoursLeft is int hoursLeft)
+        {
+            companyText.Add($"{hoursLeft} h left in package");
+        }
+        if (company.SpendingLimitLeft is decimal limitLeft)
+        {
+            companyText.Add($"Limit left ₺{limitLeft:#,0.##}");
+        }
+        if (!company.HasCard && !company.IsReservedDesk)
+        {
+            companyText.Add("No company card");
+        }
+    }
     var refundText = Model.LateCancellationRefundPercent > 0
         ? $"After that, {Model.LateCancellationRefundPercent}% is refunded."
         : "After that, there is no refund.";
@@ -56,7 +78,8 @@
 
                 <form asp-action="Create" method="post" id="bookingForm" class="d-grid gap-4"
                       data-booking-form="@(Model.IsOpen ? "true" : null)" data-price="@Model.HourlyPrice.ToString(CultureInfo.InvariantCulture)"
-                      data-min-hours="@Model.MinBookingHours" data-max-hours="@Model.MaxBookingHours">
+                      data-min-hours="@Model.MinBookingHours" data-max-hours="@Model.MaxBookingHours"
+                      data-package-hours="@company?.PackageHoursLeft" data-company-free="@(company?.IsReservedDesk == true ? "true" : null)" data-company-name="@company?.CompanyName">
                     <input type="hidden" name="SpaceId" value="@Model.SpaceId" />
                     <input type="hidden" name="Date" value="@Model.Date.ToString("yyyy-MM-dd")" />
                     <input type="hidden" name="StartHour" value="@Model.StartHour" />
@@ -110,12 +133,42 @@
                             <h2 class="h5 mb-0 me-auto">Payment</h2>
                             @if (Model.Cards.Count > 0 || hasNewCard)
                             {
-                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="modal" data-bs-target="#newCardModal" aria-label="Pay with a new card">
+                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="modal" data-bs-target="#newCardModal" aria-label="Pay with a new card" data-personal-pay hidden="@payWithCompany">
                                     <i class="bi bi-plus-lg" aria-hidden="true"></i>
                                 </button>
                             }
                         </div>
-                        <div class="list-group list-group-flush" data-card-list>
+                        @if (company is not null)
+                        {
+                            <div class="card-body p-4 @(company.IsReservedDesk ? null : "pb-3")">
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <input type="radio" class="btn-check" name="PayWithCompany" id="payCompany" value="true" checked="@payWithCompany" />
+                                        <label class="choice-card zone-choice card rounded-4 h-100 p-3 d-flex flex-row align-items-center gap-3" for="payCompany">
+                                            <span class="icon-box mb-0 flex-shrink-0"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                                            <span class="min-w-0">
+                                                <strong class="d-block text-truncate">@company.CompanyName</strong>
+                                                <span class="small text-secondary">@string.Join(" · ", companyText)</span>
+                                            </span>
+                                        </label>
+                                    </div>
+                                    @if (!company.IsReservedDesk)
+                                    {
+                                        <div class="col-sm-6">
+                                            <input type="radio" class="btn-check" name="PayWithCompany" id="payPersonal" value="false" checked="@(!payWithCompany)" />
+                                            <label class="choice-card zone-choice card rounded-4 h-100 p-3 d-flex flex-row align-items-center gap-3" for="payPersonal">
+                                                <span class="icon-box mb-0 flex-shrink-0"><i class="bi bi-credit-card" aria-hidden="true"></i></span>
+                                                <span class="min-w-0">
+                                                    <strong class="d-block">Personal card</strong>
+                                                    <span class="small text-secondary">Your saved cards</span>
+                                                </span>
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        <div class="list-group list-group-flush" data-card-list data-personal-pay hidden="@payWithCompany">
                             @foreach (var card in Model.Cards)
                             {
                                 <label class="list-group-item d-flex align-items-center gap-3 px-4 py-3">
@@ -146,7 +199,7 @@
                         </div>
                         @if (Model.Cards.Count == 0 && !hasNewCard)
                         {
-                            <div class="card-body p-4 text-center" data-no-cards>
+                            <div class="card-body p-4 text-center" data-no-cards data-personal-pay hidden="@payWithCompany">
                                 <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#newCardModal">
                                     <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add a card
                                 </button>
@@ -190,8 +243,19 @@
                                 <dd class="mb-0 text-end">₺@Model.HourlyPrice.ToString("0.##") / hour</dd>
                             </div>
                         </dl>
+                        @* Hours from the company package, filled by booking.js *@
+                        <dl class="small mb-0 border-top pt-3 mt-3 d-grid gap-2" data-package-summary hidden>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary" data-subtotal-label></dt>
+                                <dd class="mb-0 text-end" data-subtotal></dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary"><i class="bi bi-box-seam me-1" aria-hidden="true"></i><span data-covered-label></span></dt>
+                                <dd class="mb-0 text-end text-success" data-covered></dd>
+                            </div>
+                        </dl>
                         <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-1">
-                            <span class="fw-semibold">Total</span>
+                            <span class="fw-semibold" data-total-label>Total</span>
                             <strong class="fs-4" data-summary-total>-</strong>
                         </div>
                         <button type="submit" form="bookingForm" class="btn btn-primary w-100 mt-3" data-booking-submit disabled>Confirm and pay</button>

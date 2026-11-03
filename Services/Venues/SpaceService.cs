@@ -2,17 +2,23 @@
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services.Files;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.ViewModels.VenuePanel;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.Venues;
 
-public class SpaceService(AppDbContext db, IVenueAccessService accessService, IPhotoStorage photoStorage) : ISpaceService
+public class SpaceService(
+    AppDbContext db,
+    IVenueAccessService accessService,
+    IPhotoStorage photoStorage,
+    IDeskAllocationService deskService) : ISpaceService
 {
     public const int MaxPhotos = 10;
 
     private const string NotManager = "Only the venue manager can change this.";
     private const string NotFound = "Space not found.";
+    private const string DeskReserved = "This desk is reserved for a company. Change the desk on the Subscribers page first.";
 
     public async Task<SpacesIndexViewModel> GetIndexAsync(Guid venueId, bool isManager)
     {
@@ -160,6 +166,11 @@ public class SpaceService(AppDbContext db, IVenueAccessService accessService, IP
             return ServiceResult.Fail(NotFound);
         }
 
+        if (space.Type == SpaceType.Desk && await deskService.HasReservationAsync(space.Id))
+        {
+            return ServiceResult.Fail(DeskReserved);
+        }
+
         // Kept in the database for past bookings
         space.IsDeleted = true;
         await db.SaveChangesAsync();
@@ -208,6 +219,12 @@ public class SpaceService(AppDbContext db, IVenueAccessService accessService, IP
             !await db.Zones.AnyAsync(z => z.Id == model.ZoneId && z.VenueId == space.VenueId))
         {
             return ServiceResult.Fail("Please choose a zone from the list.");
+        }
+
+        if (!isNew && space.Type == SpaceType.Desk && model.Type != SpaceType.Desk
+            && await deskService.HasReservationAsync(space.Id))
+        {
+            return ServiceResult.Fail(DeskReserved);
         }
 
         if (model.MaxBookingHours is not null && model.MaxBookingHours < model.MinBookingHours)

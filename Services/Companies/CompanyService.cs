@@ -94,6 +94,7 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
     public async Task<CompanyDashboardViewModel?> GetDashboardAsync(Guid companyId)
     {
         var now = DateTime.UtcNow;
+        var today = TurkeyTime.Today;
         return await db.Companies
             .Where(c => c.Id == companyId)
             .Select(c => new CompanyDashboardViewModel
@@ -102,6 +103,9 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
                 MemberCount = c.Memberships.Count(m => m.EndedAt == null),
                 AdminCount = c.Memberships.Count(m => m.EndedAt == null && m.Role == CompanyRole.Admin),
                 PendingInvitationCount = c.Invitations.Count(i => i.Status == InvitationStatus.Pending && i.ExpiresAt > now),
+                ActiveSubscriptionCount = c.Subscriptions.Count(s => s.EndDate >= today
+                    && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod
+                        || s.Status == SubscriptionStatus.Scheduled)),
                 CreatedAt = c.CreatedAt
             })
             .FirstOrDefaultAsync();
@@ -128,6 +132,96 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
 
         members.ForEach(m => m.JoinedAt = TurkeyTime.ToLocal(m.JoinedAt));
         return new CompanyMembersViewModel { Items = members };
+    }
+
+    public async Task<CompanySpendingViewModel> GetSpendingAsync(Guid companyId, DateOnly? month)
+    {
+        var today = TurkeyTime.Today;
+        var thisMonth = new DateOnly(today.Year, today.Month, 1);
+        var monthStart = month is null ? thisMonth : new DateOnly(month.Value.Year, month.Value.Month, 1);
+        if (monthStart > thisMonth)
+        {
+            monthStart = thisMonth;
+        }
+
+        var from = TurkeyTime.ToUtc(monthStart, 0);
+        var to = TurkeyTime.ToUtc(monthStart.AddMonths(1), 0);
+
+        // The spending limit counts bookings by the day they were made
+        var bookings = await db.Bookings
+            .Where(b => b.CompanyId == companyId && b.PaidByCompany && b.CreatedAt >= from && b.CreatedAt < to)
+            .OrderByDescending(b => b.CreatedAt)
+            .Select(b => new
+            {
+                b.Id,
+                b.UserId,
+                b.User.FirstName,
+                b.User.LastName,
+                VenueName = b.Venue.Name,
+                SpaceName = b.Space.Name,
+                SpaceType = b.Space.Type,
+                b.StartAt,
+                b.TotalHours,
+                b.CoveredHours,
+                b.ChargedAmount,
+                b.RefundedAmount,
+                b.Status
+            })
+            .ToListAsync();
+
+        var members = await ActiveMemberships()
+            .Where(m => m.CompanyId == companyId)
+            .OrderBy(m => m.User.FirstName)
+            .ThenBy(m => m.User.LastName)
+            .Select(m => new { m.UserId, m.User.FirstName, m.User.LastName, m.User.Email, m.MonthlySpendingLimit })
+            .ToListAsync();
+
+        var model = new CompanySpendingViewModel
+        {
+            Month = monthStart,
+            PreviousMonth = monthStart.AddMonths(-1),
+            NextMonth = monthStart < thisMonth ? monthStart.AddMonths(1) : null,
+            TotalSpent = bookings.Sum(b => b.ChargedAmount - b.RefundedAmount),
+            TotalCoveredHours = bookings.Where(b => b.Status != BookingStatus.Cancelled).Sum(b => b.CoveredHours),
+            BookingCount = bookings.Count(b => b.Status != BookingStatus.Cancelled)
+        };
+
+        foreach (var member in members)
+        {
+            var own = bookings.Where(b => b.UserId == member.UserId).ToList();
+            model.Members.Add(new MemberSpendingViewModel
+            {
+                FullName = $"{member.FirstName} {member.LastName}",
+                Email = member.Email,
+                MonthlySpendingLimit = member.MonthlySpendingLimit,
+                Spent = own.Sum(b => b.ChargedAmount - b.RefundedAmount),
+                CoveredHours = own.Where(b => b.Status != BookingStatus.Cancelled).Sum(b => b.CoveredHours),
+                BookingCount = own.Count(b => b.Status != BookingStatus.Cancelled)
+            });
+        }
+
+        foreach (var b in bookings)
+        {
+            var start = TurkeyTime.ToLocal(b.StartAt);
+            model.Bookings.Add(new CompanyBookingItemViewModel
+            {
+                Id = b.Id,
+                Date = DateOnly.FromDateTime(start),
+                StartHour = start.Hour,
+                EndHour = start.Hour + b.TotalHours,
+                MemberName = $"{b.FirstName} {b.LastName}",
+                VenueName = b.VenueName,
+                SpaceName = b.SpaceName,
+                SpaceType = b.SpaceType,
+                TotalHours = b.TotalHours,
+                CoveredHours = b.CoveredHours,
+                ChargedAmount = b.ChargedAmount,
+                RefundedAmount = b.RefundedAmount,
+                Status = b.Status
+            });
+        }
+
+        return model;
     }
 
     public async Task<ServiceResult> SetLimitAsync(Guid companyId, Guid membershipId, decimal? limit)
@@ -247,6 +341,11 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
         await db.Invitations
             .Where(i => i.CompanyId == companyId && i.Status == InvitationStatus.Pending)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.Status, InvitationStatus.Cancelled));
+
+        // Subscriptions run until their end date but are not renewed
+        await db.Subscriptions
+            .Where(s => s.CompanyId == companyId && s.AutoRenew)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.AutoRenew, false));
 
         await db.SaveChangesAsync();
         return ServiceResult.Success();

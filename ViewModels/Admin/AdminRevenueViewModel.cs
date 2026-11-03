@@ -13,5 +13,11 @@ public class AdminRevenueViewModel
     public decimal VenueAmount { get; set; }
     public int BookingCount { get; set; }
 
+    public decimal BookingAmount { get; set; }
+    public decimal BookingCommission { get; set; }
+    public int SubscriptionCount { get; set; }
+    public decimal SubscriptionAmount { get; set; }
+    public decimal SubscriptionCommission { get; set; }
+
     public List<AdminRevenueVenueItemViewModel> Venues { get; set; } = new();
 }

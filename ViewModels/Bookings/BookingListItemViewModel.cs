@@ -18,4 +18,6 @@ public class BookingListItemViewModel
     public decimal ChargedAmount { get; set; }
     public decimal RefundedAmount { get; set; }
     public BookingStatus Status { get; set; }
+    public bool PaidByCompany { get; set; }
+    public string? CompanyName { get; set; }
 }

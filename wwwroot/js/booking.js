@@ -39,6 +39,11 @@ if (bookingForm) {
     const summaryHours = document.querySelector("[data-summary-hours]");
     const summaryTotal = document.querySelector("[data-summary-total]");
     const submitButton = document.querySelector("[data-booking-submit]");
+    const companyChoice = bookingForm.querySelector("[name=PayWithCompany][value=true]");
+    const packageHours = Number(bookingForm.dataset.packageHours || 0);
+    const companyFree = bookingForm.dataset.companyFree === "true";
+    const packageSummary = document.querySelector("[data-package-summary]");
+    const totalLabel = document.querySelector("[data-total-label]");
 
     // Indexes of the chosen check-in and check-out buttons
     let start = null;
@@ -69,6 +74,10 @@ if (bookingForm) {
         return hours >= minHours && hours <= maxHours && hours <= freeRun(start);
     }
 
+    function money(amount) {
+        return "₺" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    }
+
     function render() {
         buttons.forEach(function (button, i) {
             button.disabled = !canStart(i) && !canEnd(i) && i !== start && i !== end;
@@ -86,13 +95,35 @@ if (bookingForm) {
         startBox.classList.toggle("is-active", start === null || end !== null);
         endBox.classList.toggle("is-active", start !== null && end === null);
 
+        // Company payment: package hours first, a company desk is free
+        const byCompany = companyChoice !== null && companyChoice.checked;
+        const covered = byCompany && !companyFree ? Math.min(hours, packageHours) : 0;
+        const total = byCompany && companyFree ? 0 : price * (hours - covered);
+
+        document.querySelectorAll("[data-personal-pay]").forEach(function (element) {
+            element.hidden = byCompany;
+        });
+        bookingForm.querySelectorAll("[name=PaymentMethodId]").forEach(function (radio) {
+            radio.disabled = byCompany;
+        });
+
+        packageSummary.hidden = covered === 0;
+        packageSummary.querySelector("[data-subtotal-label]").textContent = money(price) + " × " + (hours === 1 ? "1 hour" : hours + " hours");
+        packageSummary.querySelector("[data-subtotal]").textContent = money(price * hours);
+        packageSummary.querySelector("[data-covered-label]").textContent = covered + " h from package";
+        packageSummary.querySelector("[data-covered]").textContent = "-" + money(price * covered);
+        totalLabel.textContent = byCompany ? bookingForm.dataset.companyName + " pays" : "Total";
+        submitButton.textContent = byCompany ? "Confirm booking" : "Confirm and pay";
+
         submitButton.disabled = hours === 0;
         summaryTime.textContent = hours ? label(start) + " - " + label(end) : "-";
         summaryHours.textContent = hours ? (hours === 1 ? "1 hour" : hours + " hours") : "-";
-        summaryTotal.textContent = hours
-            ? "₺" + (price * hours).toLocaleString("en-US", { maximumFractionDigits: 2 })
-            : "-";
+        summaryTotal.textContent = hours ? (total === 0 && byCompany ? "Free" : money(total)) : "-";
     }
+
+    bookingForm.querySelectorAll("[name=PayWithCompany]").forEach(function (radio) {
+        radio.addEventListener("change", render);
+    });
 
     buttons.forEach(function (button, i) {
         button.addEventListener("click", function () {

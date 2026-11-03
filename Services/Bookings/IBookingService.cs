@@ -22,4 +22,7 @@ public interface IBookingService
 
     // When an account is deleted; always a full refund
     Task CancelUpcomingForDeletedUserAsync(Guid userId);
+
+    // When a company subscription expires; always a full refund
+    Task CancelUpcomingForSubscriptionAsync(Guid subscriptionId);
 }

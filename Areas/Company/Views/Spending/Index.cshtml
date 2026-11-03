@@ -1,0 +1,166 @@
+﻿@model CompanySpendingViewModel
+@{
+    ViewData["Title"] = "Spending";
+
+    string Money(decimal amount) => $"₺{amount:#,0.##}";
+    string Hour(int hour) => $"{hour % 24:00}:00";
+    string TypeIcon(SpaceType type) => type switch
+    {
+        SpaceType.Desk => "bi-person-workspace",
+        SpaceType.MeetingRoom => "bi-easel",
+        _ => "bi-door-closed"
+    };
+
+    var stats = new (string Label, string Value, string Icon)[]
+    {
+        ("Spent", Money(Model.TotalSpent), "bi-wallet2"),
+        ("Package hours used", $"{Model.TotalCoveredHours} h", "bi-box-seam"),
+        ("Bookings", Model.BookingCount.ToString(), "bi-calendar3")
+    };
+}
+
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a asp-action="Index" asp-route-month="@Model.PreviousMonth.ToString("yyyy-MM-dd")" class="btn btn-light border btn-sm icon-btn" aria-label="Previous month">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+    </a>
+    <strong class="px-2">@Model.Month.ToString("MMMM yyyy")</strong>
+    @if (Model.NextMonth is DateOnly next)
+    {
+        <a asp-action="Index" asp-route-month="@next.ToString("yyyy-MM-dd")" class="btn btn-light border btn-sm icon-btn" aria-label="Next month">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </a>
+    }
+    else
+    {
+        <span class="btn btn-light border btn-sm icon-btn disabled" aria-disabled="true" aria-label="Next month">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+        </span>
+    }
+</div>
+
+<div class="row g-3 mb-4">
+    @foreach (var stat in stats)
+    {
+        <div class="col-sm-4">
+            <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    <strong class="d-block h3 mb-0">@stat.Value</strong>
+                    <span class="small text-secondary">@stat.Label</span>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Members</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Members.Count</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle text-nowrap mb-0">
+            <thead>
+                <tr class="small text-secondary">
+                    <th class="ps-4 fw-medium">Member</th>
+                    <th class="fw-medium">Spent</th>
+                    <th class="fw-medium">Package hours</th>
+                    <th class="pe-4 fw-medium">Bookings</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var member in Model.Members)
+                {
+                    <tr>
+                        <td class="ps-4">
+                            <strong class="d-block">@member.FullName</strong>
+                            <span class="small text-secondary">@member.Email</span>
+                        </td>
+                        <td class="spend-cell">
+                            @if (member.MonthlySpendingLimit is decimal limit && limit > 0)
+                            {
+                                var percent = (int)Math.Min(100, member.Spent * 100 / limit);
+                                <div class="d-flex justify-content-between gap-3 small mb-1">
+                                    <strong>@Money(member.Spent)</strong>
+                                    <span class="text-secondary">of @Money(limit)</span>
+                                </div>
+                                <div class="progress hours-bar" role="progressbar" aria-label="Spending of @member.FullName" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+                                    <div class="progress-bar @(percent >= 90 ? "bg-warning" : null)" style="width: @percent%"></div>
+                                </div>
+                            }
+                            else
+                            {
+                                <strong>@Money(member.Spent)</strong>
+                                <span class="small text-secondary">· @(member.MonthlySpendingLimit is null ? "No limit" : "Limit ₺0")</span>
+                            }
+                        </td>
+                        <td>@member.CoveredHours h</td>
+                        <td class="pe-4">@member.BookingCount</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Bookings</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Bookings.Count</span>
+    </div>
+    @if (Model.Bookings.Count == 0)
+    {
+        <div class="card-body p-5 text-center">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-0">No bookings this month.</h3>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle text-nowrap mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-medium">Date</th>
+                        <th class="fw-medium">Member</th>
+                        <th class="fw-medium">Space</th>
+                        <th class="fw-medium">Hours</th>
+                        <th class="fw-medium">Charged</th>
+                        <th class="pe-4 fw-medium">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var booking in Model.Bookings)
+                    {
+                        <tr>
+                            <td class="ps-4">
+                                <span class="d-block">@booking.Date.ToString("d MMM yyyy")</span>
+                                <span class="small text-secondary">@Hour(booking.StartHour) - @Hour(booking.EndHour)</span>
+                            </td>
+                            <td>@booking.MemberName</td>
+                            <td>
+                                <span class="d-block">@booking.VenueName</span>
+                                <span class="small text-secondary"><i class="bi @TypeIcon(booking.SpaceType) me-1" aria-hidden="true"></i>@booking.SpaceName</span>
+                            </td>
+                            <td>
+                                <span class="d-block">@booking.TotalHours h</span>
+                                @if (booking.CoveredHours > 0)
+                                {
+                                    <span class="small text-success">@booking.CoveredHours h from package</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="d-block">@(booking.ChargedAmount == 0 ? "Free" : Money(booking.ChargedAmount))</span>
+                                @if (booking.RefundedAmount > 0)
+                                {
+                                    <span class="small text-secondary">@Money(booking.RefundedAmount) refunded</span>
+                                }
+                            </td>
+                            <td class="pe-4"><partial name="~/Views/Bookings/_BookingStatusBadge.cshtml" model="booking.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

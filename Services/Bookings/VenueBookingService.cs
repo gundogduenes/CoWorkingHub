@@ -2,12 +2,16 @@
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services.Notifications;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.ViewModels.VenuePanel;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.Bookings;
 
-public class VenueBookingService(AppDbContext db, INotificationService notificationService) : IVenueBookingService
+public class VenueBookingService(
+    AppDbContext db,
+    INotificationService notificationService,
+    IDeskAllocationService deskService) : IVenueBookingService
 {
     private const int PageSize = 20;
     private const int ChartDays = 30;
@@ -70,6 +74,7 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
                 b.User.FirstName,
                 b.User.LastName,
                 b.User.Email,
+                CompanyName = b.PaidByCompany && b.Company != null ? b.Company.Name : null,
                 SpaceName = b.Space.Name,
                 ZoneName = b.Space.Zone != null ? b.Space.Zone.Name : null,
                 SpaceType = b.Space.Type,
@@ -93,6 +98,7 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
                 Id = b.Id,
                 CustomerName = $"{b.FirstName} {b.LastName}",
                 CustomerEmail = b.Email,
+                CompanyName = b.CompanyName,
                 SpaceName = b.SpaceName,
                 ZoneName = b.ZoneName,
                 SpaceType = b.SpaceType,
@@ -137,7 +143,7 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
             return null;
         }
 
-        return await db.Spaces
+        var options = await db.Spaces
             .Where(s => s.VenueId == venueId && !s.IsDeleted && s.Status == SpaceStatus.Active
                 && s.Type == booking.Space.Type && s.Id != booking.SpaceId
                 && !db.Bookings.Any(b => b.SpaceId == s.Id && b.Status != BookingStatus.Cancelled
@@ -151,6 +157,18 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
                 ZoneName = s.Zone != null ? s.Zone.Name : null
             })
             .ToListAsync();
+
+        // Desks reserved for another company are skipped
+        var result = new List<SpaceOptionViewModel>();
+        foreach (var option in options)
+        {
+            if (await CanMoveToAsync(booking, option.Id))
+            {
+                result.Add(option);
+            }
+        }
+
+        return result;
     }
 
     public async Task<ServiceResult> TransferAsync(Guid venueId, Guid bookingId, Guid targetSpaceId)
@@ -174,6 +192,11 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
         if (target is null || target.Id == booking.SpaceId || target.Type != booking.Space.Type)
         {
             return ServiceResult.Fail("Please choose an active space of the same type.");
+        }
+
+        if (!await CanMoveToAsync(booking, target.Id))
+        {
+            return ServiceResult.Fail("This desk is reserved for a company on that day.");
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -214,6 +237,12 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
 
         var active = db.Bookings.Where(b => b.VenueId == venueId && b.Status != BookingStatus.Cancelled);
         model.TodayBookingCount = await active.CountAsync(b => b.StartAt >= todayStart && b.StartAt < todayEnd);
+        model.ActiveSubscriberCount = await db.Subscriptions
+            .Where(s => s.VenueId == venueId && s.StartDate <= today && s.EndDate >= today
+                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod))
+            .Select(s => s.CompanyId)
+            .Distinct()
+            .CountAsync();
         model.UpcomingBookingCount = await active.CountAsync(b => b.Status == BookingStatus.Confirmed && b.EndAt > now);
         model.MonthBookingCount = await active.CountAsync(b => b.CreatedAt >= monthStart);
 
@@ -285,5 +314,18 @@ public class VenueBookingService(AppDbContext db, INotificationService notificat
         return payments
             .Select(p => (p.CreatedAt, p.Type == PaymentType.Refund ? -p.Amount : p.Amount))
             .ToList();
+    }
+
+    // A desk reserved for a company takes only that company's bookings
+    private async Task<bool> CanMoveToAsync(Booking booking, Guid spaceId)
+    {
+        if (booking.Space.Type != SpaceType.Desk)
+        {
+            return true;
+        }
+
+        var day = DateOnly.FromDateTime(TurkeyTime.ToLocal(booking.StartAt));
+        var companyId = await deskService.GetReservingCompanyIdAsync(spaceId, day);
+        return companyId is null || companyId == booking.CompanyId;
     }
 }

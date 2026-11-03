@@ -1,0 +1,14 @@
+﻿@model SubscriptionStatus
+@{
+    var (text, css) = Model switch
+    {
+        SubscriptionStatus.Active => ("Active", "bg-success-subtle text-success-emphasis"),
+        SubscriptionStatus.Scheduled => ("Scheduled", "bg-info-subtle text-info-emphasis"),
+        SubscriptionStatus.GracePeriod => ("Payment due", "bg-warning-subtle text-warning-emphasis"),
+        SubscriptionStatus.Suspended => ("Suspended", "bg-danger-subtle text-danger-emphasis"),
+        SubscriptionStatus.Cancelled => ("Cancelled", "bg-danger-subtle text-danger-emphasis"),
+        _ => ("Expired", "bg-secondary-subtle text-secondary-emphasis")
+    };
+}
+
+<span class="badge rounded-pill @css">@text</span>
