@@ -1615,6 +1615,11 @@ h1, h2, h3, h4, h5, h6,
     background-color: var(--package-color);
 }
 
+.package-dot-lg {
+    width: 14px;
+    height: 14px;
+}
+
 /* Desk zone choice on the subscribe page */
 .btn-check:checked + .zone-choice {
     background-color: var(--ch-accent-soft);

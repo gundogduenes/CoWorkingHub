@@ -36,6 +36,9 @@ public class SubscriptionService(
         foreach (var subscription in current)
         {
             var item = ToCompanyItem(subscription);
+            item.CanChangePackage = subscription.Status == SubscriptionStatus.Active && subscription.StartDate <= today
+                && !subscriptions.Any(s => s.PreviousSubscriptionId == subscription.Id && s.Status == SubscriptionStatus.Scheduled);
+            item.CanCancelScheduled = subscription.Status == SubscriptionStatus.Scheduled;
             item.Desks = subscription.DeskAllocations
                 .Where(a => a.EndDate >= today)
                 .OrderBy(a => a.StartDate)
@@ -71,7 +74,7 @@ public class SubscriptionService(
             VenueId = package.VenueId,
             VenueName = package.Venue.Name,
             StartDate = startDate,
-            EndDate = GetEndDate(startDate, package.DurationMonths),
+            EndDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths),
             Package = (await packageService.GetActiveAsync(package.VenueId)).First(p => p.Id == package.Id),
             Cards = await GetCompanyCardsAsync(companyId)
         };
@@ -108,7 +111,7 @@ public class SubscriptionService(
         }
 
         var startDate = TurkeyTime.Today;
-        var endDate = GetEndDate(startDate, package.DurationMonths);
+        var endDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths);
         var commissionRate = await db.PlatformSettings.Select(s => s.SubscriptionCommissionRate).FirstAsync();
         var commission = Math.Round(package.Price * commissionRate / 100, 2);
 
@@ -156,35 +159,9 @@ public class SubscriptionService(
             return ServiceResult.Fail(charge.Error!);
         }
 
-        var subscription = new Subscription
-        {
-            CompanyId = companyId,
-            VenueId = package.VenueId,
-            PackageId = package.Id,
-            PackageName = package.Name,
-            DurationMonths = package.DurationMonths,
-            Price = package.Price,
-            CommissionRate = commissionRate,
-            MeetingRoomHoursPerMonth = package.MeetingRoomHoursPerMonth,
-            PrivateOfficeHoursPerMonth = package.PrivateOfficeHoursPerMonth,
-            DeskCount = package.DeskCount,
-            StartDate = startDate,
-            EndDate = endDate,
-            AutoRenew = model.AutoRenew,
-            Status = SubscriptionStatus.Active
-        };
+        var subscription = FromPackage(companyId, package, commissionRate, startDate, endDate, model.AutoRenew, SubscriptionStatus.Active);
         db.Subscriptions.Add(subscription);
-
-        foreach (var desk in desks)
-        {
-            db.DeskAllocations.Add(new DeskAllocation
-            {
-                SubscriptionId = subscription.Id,
-                SpaceId = desk.Id,
-                StartDate = startDate,
-                EndDate = endDate
-            });
-        }
+        AddAllocations(subscription, desks);
 
         db.Payments.Add(new Payment
         {
@@ -226,7 +203,286 @@ public class SubscriptionService(
             return ServiceResult.Fail(NotFound);
         }
 
+        if (enabled && await HasScheduledNextAsync(subscription.Id))
+        {
+            return ServiceResult.Fail("A package change is scheduled after this subscription.");
+        }
+
         subscription.AutoRenew = enabled;
+        await db.SaveChangesAsync();
+
+        return ServiceResult.Success();
+    }
+
+    public async Task<ChangePackageViewModel?> GetChangeOptionsAsync(Guid companyId, Guid subscriptionId)
+    {
+        var subscription = await FindChangeableAsync(companyId, subscriptionId);
+        if (subscription is null)
+        {
+            return null;
+        }
+
+        var today = TurkeyTime.Today;
+        var packages = await packageService.GetActiveAsync(subscription.VenueId);
+
+        return new ChangePackageViewModel
+        {
+            SubscriptionId = subscription.Id,
+            VenueName = subscription.Venue.Name,
+            CurrentPackageName = subscription.PackageName,
+            CurrentColor = subscription.Package.Color,
+            CurrentEndDate = subscription.EndDate,
+            Options = packages
+                .Where(p => p.Id != subscription.PackageId)
+                .Select(p =>
+                {
+                    var isUpgrade = IsUpgrade(subscription, p.Price, p.DurationMonths);
+                    return new ChangeOptionViewModel
+                    {
+                        Package = p,
+                        IsUpgrade = isUpgrade,
+                        AmountDue = isUpgrade ? Math.Max(0, p.Price - GetCredit(subscription, today)) : p.Price,
+                        StartDate = isUpgrade ? today : subscription.EndDate.AddDays(1)
+                    };
+                })
+                .ToList()
+        };
+    }
+
+    public async Task<ChangeConfirmViewModel?> GetChangeConfirmAsync(Guid companyId, Guid subscriptionId, Guid packageId)
+    {
+        var subscription = await FindChangeableAsync(companyId, subscriptionId);
+        var package = await FindPackageAsync(packageId);
+        if (subscription is null || package is null
+            || package.VenueId != subscription.VenueId || package.Id == subscription.PackageId)
+        {
+            return null;
+        }
+
+        var today = TurkeyTime.Today;
+        var isUpgrade = IsUpgrade(subscription, package.Price, package.DurationMonths);
+        var startDate = isUpgrade ? today : subscription.EndDate.AddDays(1);
+        var credit = isUpgrade ? GetCredit(subscription, today) : 0;
+
+        var model = new ChangeConfirmViewModel
+        {
+            SubscriptionId = subscription.Id,
+            PackageId = package.Id,
+            AutoRenew = true,
+            VenueName = subscription.Venue.Name,
+            CurrentPackageName = subscription.PackageName,
+            Package = (await packageService.GetActiveAsync(package.VenueId)).First(p => p.Id == package.Id),
+            IsUpgrade = isUpgrade,
+            StartDate = startDate,
+            EndDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths),
+            Credit = credit,
+            AmountDue = Math.Max(0, package.Price - credit),
+            NeedsZone = package.DeskCount > 0 && subscription.DeskCount == 0,
+            Cards = await GetCompanyCardsAsync(companyId)
+        };
+        model.PaymentMethodId = model.Cards.FirstOrDefault(c => c.IsDefault)?.Id ?? model.Cards.FirstOrDefault()?.Id;
+
+        if (package.DeskCount > 0)
+        {
+            if (model.NeedsZone)
+            {
+                model.Zones = await deskService.GetZoneOptionsAsync(package.VenueId, model.StartDate, model.EndDate, package.DeskCount);
+                model.ZoneId = model.Zones.FirstOrDefault()?.Id;
+                if (model.Zones.Count == 0)
+                {
+                    model.BlockedReason = "There are not enough free desks in one zone for this package right now.";
+                }
+            }
+            else
+            {
+                var desks = await deskService.PickKeepingDesksAsync(package.VenueId, subscription.Id, model.StartDate, model.EndDate, package.DeskCount);
+                if (desks.Count == 0)
+                {
+                    model.BlockedReason = "There are not enough free desks in your zone for this package.";
+                }
+            }
+        }
+
+        return model;
+    }
+
+    public async Task<ServiceResult> ChangePackageAsync(Guid userId, Guid companyId, ChangeConfirmViewModel model)
+    {
+        var package = await FindPackageAsync(model.PackageId);
+        if (package is null)
+        {
+            return ServiceResult.Fail("This package can't be bought.");
+        }
+
+        var today = TurkeyTime.Today;
+        var commissionRate = await db.PlatformSettings.Select(s => s.SubscriptionCommissionRate).FirstAsync();
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Companies\" WHERE \"Id\" = {companyId} FOR UPDATE");
+        if (package.DeskCount > 0)
+        {
+            await deskService.LockDesksAsync(package.VenueId);
+        }
+
+        var old = await FindChangeableAsync(companyId, model.SubscriptionId);
+        if (old is null || package.VenueId != old.VenueId || package.Id == old.PackageId)
+        {
+            return ServiceResult.Fail("This subscription can't be changed.");
+        }
+
+        var isUpgrade = IsUpgrade(old, package.Price, package.DurationMonths);
+        var startDate = isUpgrade ? today : old.EndDate.AddDays(1);
+        var endDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths);
+        var amount = isUpgrade ? Math.Max(0, package.Price - GetCredit(old, today)) : package.Price;
+
+        // An upgrade is paid now; a downgrade is paid with the default card when it starts
+        PaymentMethod? card = null;
+        if (isUpgrade && amount > 0)
+        {
+            card = await db.PaymentMethods.FirstOrDefaultAsync(p =>
+                p.Id == model.PaymentMethodId && p.CompanyId == companyId && !p.IsDeleted);
+            if (card is null || CardExpiry.IsExpired(card.ExpMonth, card.ExpYear))
+            {
+                return ServiceResult.Fail("Please choose a valid company card.");
+            }
+        }
+        else if (!isUpgrade && (await GetCompanyCardsAsync(companyId)).Count == 0)
+        {
+            return ServiceResult.Fail("Please add a company card first.");
+        }
+
+        var desks = new List<Space>();
+        if (package.DeskCount > 0)
+        {
+            if (old.DeskCount > 0)
+            {
+                desks = await deskService.PickKeepingDesksAsync(package.VenueId, old.Id, startDate, endDate, package.DeskCount);
+            }
+            else if (model.ZoneId is null)
+            {
+                return ServiceResult.Fail("Please choose a zone for your desks.");
+            }
+            else
+            {
+                desks = await deskService.PickDesksAsync(package.VenueId, model.ZoneId.Value, startDate, endDate, package.DeskCount);
+            }
+
+            if (desks.Count == 0)
+            {
+                return ServiceResult.Fail("There are not enough free desks for this package.");
+            }
+        }
+
+        string? reference = null;
+        if (card is not null)
+        {
+            var charge = await paymentProvider.ChargeAsync(card.ProviderToken, amount);
+            if (!charge.Succeeded)
+            {
+                db.Payments.Add(new Payment
+                {
+                    Type = PaymentType.Subscription,
+                    Status = PaymentStatus.Failed,
+                    Amount = amount,
+                    PaymentMethodId = card.Id,
+                    PayerUserId = userId,
+                    CompanyId = companyId,
+                    VenueId = package.VenueId,
+                    FailureReason = charge.Error
+                });
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return ServiceResult.Fail(charge.Error!);
+            }
+
+            reference = charge.Reference;
+        }
+
+        var status = isUpgrade ? SubscriptionStatus.Active : SubscriptionStatus.Scheduled;
+        var subscription = FromPackage(companyId, package, commissionRate, startDate, endDate, model.AutoRenew, status);
+        subscription.PreviousSubscriptionId = old.Id;
+        db.Subscriptions.Add(subscription);
+        AddAllocations(subscription, desks);
+        old.AutoRenew = false;
+
+        if (isUpgrade)
+        {
+            old.Status = SubscriptionStatus.Cancelled;
+
+            // Past days keep their desks
+            var allocations = await db.DeskAllocations.Where(a => a.SubscriptionId == old.Id && a.EndDate >= today).ToListAsync();
+            foreach (var allocation in allocations)
+            {
+                if (allocation.StartDate < today)
+                {
+                    allocation.EndDate = today.AddDays(-1);
+                }
+                else
+                {
+                    db.DeskAllocations.Remove(allocation);
+                }
+            }
+
+            // Bookings from today on use the new package
+            var from = TurkeyTime.ToUtc(today, 0);
+            var bookings = await db.Bookings
+                .Where(b => b.SubscriptionId == old.Id && b.Status == BookingStatus.Confirmed && b.StartAt >= from)
+                .ToListAsync();
+            foreach (var booking in bookings)
+            {
+                booking.SubscriptionId = subscription.Id;
+            }
+        }
+
+        if (card is not null)
+        {
+            db.Payments.Add(new Payment
+            {
+                Type = PaymentType.Subscription,
+                Status = PaymentStatus.Succeeded,
+                Amount = amount,
+                CommissionAmount = Math.Round(amount * commissionRate / 100, 2),
+                PaymentMethodId = card.Id,
+                PayerUserId = userId,
+                CompanyId = companyId,
+                VenueId = package.VenueId,
+                SubscriptionId = subscription.Id,
+                ProviderReference = reference
+            });
+        }
+
+        await NotifyChangeAsync(old, subscription, package);
+
+        try
+        {
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            if (reference is not null)
+            {
+                await paymentProvider.RefundAsync(reference, amount);
+            }
+
+            throw;
+        }
+
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> CancelScheduledAsync(Guid companyId, Guid subscriptionId)
+    {
+        var subscription = await db.Subscriptions.FirstOrDefaultAsync(s =>
+            s.Id == subscriptionId && s.CompanyId == companyId && s.Status == SubscriptionStatus.Scheduled);
+        if (subscription is null)
+        {
+            return ServiceResult.Fail(NotFound);
+        }
+
+        // Its desks are free again because the status no longer holds them
+        subscription.Status = SubscriptionStatus.Cancelled;
         await db.SaveChangesAsync();
 
         return ServiceResult.Success();
@@ -283,6 +539,106 @@ public class SubscriptionService(
         };
     }
 
+    // New subscription with the package's values copied
+    public static Subscription FromPackage(Guid companyId, Package package, decimal commissionRate,
+        DateOnly startDate, DateOnly endDate, bool autoRenew, SubscriptionStatus status)
+    {
+        return new Subscription
+        {
+            CompanyId = companyId,
+            VenueId = package.VenueId,
+            PackageId = package.Id,
+            PackageName = package.Name,
+            DurationMonths = package.DurationMonths,
+            Price = package.Price,
+            CommissionRate = commissionRate,
+            MeetingRoomHoursPerMonth = package.MeetingRoomHoursPerMonth,
+            PrivateOfficeHoursPerMonth = package.PrivateOfficeHoursPerMonth,
+            DeskCount = package.DeskCount,
+            StartDate = startDate,
+            EndDate = endDate,
+            AutoRenew = autoRenew,
+            Status = status
+        };
+    }
+
+    private void AddAllocations(Subscription subscription, List<Space> desks)
+    {
+        foreach (var desk in desks)
+        {
+            db.DeskAllocations.Add(new DeskAllocation
+            {
+                SubscriptionId = subscription.Id,
+                SpaceId = desk.Id,
+                StartDate = subscription.StartDate,
+                EndDate = subscription.EndDate
+            });
+        }
+    }
+
+    // A running subscription with no package change waiting
+    private async Task<Subscription?> FindChangeableAsync(Guid companyId, Guid subscriptionId)
+    {
+        var today = TurkeyTime.Today;
+        var subscription = await db.Subscriptions
+            .Include(s => s.Venue)
+            .Include(s => s.Package)
+            .FirstOrDefaultAsync(s => s.Id == subscriptionId && s.CompanyId == companyId
+                && s.Status == SubscriptionStatus.Active && s.StartDate <= today && s.EndDate >= today);
+
+        if (subscription is null || await HasScheduledNextAsync(subscription.Id))
+        {
+            return null;
+        }
+
+        return subscription;
+    }
+
+    private Task<bool> HasScheduledNextAsync(Guid subscriptionId)
+    {
+        return db.Subscriptions.AnyAsync(s => s.PreviousSubscriptionId == subscriptionId && s.Status == SubscriptionStatus.Scheduled);
+    }
+
+    // A higher monthly price is an upgrade
+    private static bool IsUpgrade(Subscription subscription, decimal price, int durationMonths)
+    {
+        return price / durationMonths > subscription.Price / subscription.DurationMonths;
+    }
+
+    // The current month counts as used; the months not started yet are credited
+    private static decimal GetCredit(Subscription subscription, DateOnly today)
+    {
+        var usedMonths = SubscriptionMonth.Index(subscription.StartDate, today) + 1;
+        var unstartedMonths = Math.Max(0, subscription.DurationMonths - usedMonths);
+        return Math.Round(subscription.Price * unstartedMonths / subscription.DurationMonths, 2);
+    }
+
+    private async Task NotifyChangeAsync(Subscription old, Subscription subscription, Package package)
+    {
+        var text = subscription.Status == SubscriptionStatus.Active
+            ? $"{old.PackageName} → {package.Name} at {package.Venue.Name}, {subscription.StartDate:dd.MM.yyyy} - {subscription.EndDate:dd.MM.yyyy}."
+            : $"{package.Name} at {package.Venue.Name} starts on {subscription.StartDate:dd.MM.yyyy}.";
+
+        var admins = await db.CompanyMemberships
+            .Where(m => m.CompanyId == old.CompanyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
+            .Select(m => m.UserId)
+            .ToListAsync();
+        foreach (var adminId in admins)
+        {
+            notificationService.Add(adminId, "Package changed", text);
+        }
+
+        var companyName = await db.Companies.Where(c => c.Id == old.CompanyId).Select(c => c.Name).FirstAsync();
+        var managers = await db.VenueStaff
+            .Where(s => s.VenueId == old.VenueId && s.IsActive && s.Role == VenueStaffRole.Manager)
+            .Select(s => s.UserId)
+            .ToListAsync();
+        foreach (var managerId in managers)
+        {
+            notificationService.Add(managerId, "Subscriber changed package", $"{companyName}: {text}");
+        }
+    }
+
     private static bool IsCurrent(Subscription subscription, DateOnly today)
     {
         return subscription.EndDate >= today
@@ -297,12 +653,6 @@ public class SubscriptionService(
         return db.Subscriptions.AnyAsync(s => s.CompanyId == companyId && s.VenueId == venueId && s.EndDate >= today
             && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod
                 || s.Status == SubscriptionStatus.Scheduled));
-    }
-
-    // Last day of the subscription; a 1-month package from 15.01 ends on 14.02
-    private static DateOnly GetEndDate(DateOnly startDate, int months)
-    {
-        return startDate.AddMonths(months).AddDays(-1);
     }
 
     // Active package of a live venue
@@ -400,6 +750,7 @@ public class SubscriptionService(
             StartDate = subscription.StartDate,
             EndDate = subscription.EndDate,
             Status = subscription.Status,
+            GraceUntil = subscription.Status == SubscriptionStatus.GracePeriod ? subscription.GraceUntil : null,
             AutoRenew = subscription.AutoRenew,
             MeetingRoomHoursPerMonth = subscription.MeetingRoomHoursPerMonth,
             PrivateOfficeHoursPerMonth = subscription.PrivateOfficeHoursPerMonth,

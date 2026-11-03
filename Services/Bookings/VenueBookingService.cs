@@ -237,6 +237,12 @@ public class VenueBookingService(
 
         var active = db.Bookings.Where(b => b.VenueId == venueId && b.Status != BookingStatus.Cancelled);
         model.TodayBookingCount = await active.CountAsync(b => b.StartAt >= todayStart && b.StartAt < todayEnd);
+        model.ActiveSubscriberCount = await db.Subscriptions
+            .Where(s => s.VenueId == venueId && s.StartDate <= today && s.EndDate >= today
+                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod))
+            .Select(s => s.CompanyId)
+            .Distinct()
+            .CountAsync();
         model.UpcomingBookingCount = await active.CountAsync(b => b.Status == BookingStatus.Confirmed && b.EndAt > now);
         model.MonthBookingCount = await active.CountAsync(b => b.CreatedAt >= monthStart);
 

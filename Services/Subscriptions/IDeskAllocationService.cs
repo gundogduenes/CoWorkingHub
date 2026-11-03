@@ -13,6 +13,9 @@ public interface IDeskAllocationService
     // Free desks of a zone in order; empty if there are not enough
     Task<List<Space>> PickDesksAsync(Guid venueId, Guid zoneId, DateOnly startDate, DateOnly endDate, int deskCount);
 
+    // Desks for a new period of the subscription: its current desks first, then the same zone; empty if not enough
+    Task<List<Space>> PickKeepingDesksAsync(Guid venueId, Guid subscriptionId, DateOnly startDate, DateOnly endDate, int deskCount);
+
     // Locks the venue's desks until the transaction ends
     Task LockDesksAsync(Guid venueId);
 

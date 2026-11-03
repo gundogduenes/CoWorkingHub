@@ -28,7 +28,7 @@
         </div>
         <button type="submit" class="btn btn-dark btn-sm">Apply</button>
     </form>
-    <span class="small text-secondary"><i class="bi bi-receipt me-1" aria-hidden="true"></i>@Model.BookingCount bookings</span>
+    <span class="small text-secondary"><i class="bi bi-receipt me-1" aria-hidden="true"></i>@Model.BookingCount bookings · @Model.SubscriptionCount subscriptions</span>
 </div>
 
 <div class="row g-3 mb-4">
@@ -44,6 +44,46 @@
             </div>
         </div>
     }
+</div>
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+    <div class="card-header bg-transparent px-4 py-3">
+        <h2 class="h5 mb-0">Sources</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle text-nowrap mb-0">
+            <thead>
+                <tr class="small text-secondary">
+                    <th class="ps-4 fw-medium">Source</th>
+                    <th class="fw-medium text-end">Count</th>
+                    <th class="fw-medium text-end">Amount</th>
+                    <th class="pe-4 fw-medium text-end">Commission</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="ps-4"><i class="bi bi-calendar3 text-secondary me-2" aria-hidden="true"></i>Bookings</td>
+                    <td class="text-end">@Model.BookingCount</td>
+                    <td class="text-end">₺@Model.BookingAmount.ToString("#,0.##")</td>
+                    <td class="pe-4 text-end">₺@Model.BookingCommission.ToString("#,0.##")</td>
+                </tr>
+                <tr>
+                    <td class="ps-4"><i class="bi bi-box-seam text-secondary me-2" aria-hidden="true"></i>Subscriptions</td>
+                    <td class="text-end">@Model.SubscriptionCount</td>
+                    <td class="text-end">₺@Model.SubscriptionAmount.ToString("#,0.##")</td>
+                    <td class="pe-4 text-end">₺@Model.SubscriptionCommission.ToString("#,0.##")</td>
+                </tr>
+            </tbody>
+            <tfoot class="fw-semibold">
+                <tr>
+                    <td class="ps-4">Total</td>
+                    <td></td>
+                    <td class="text-end">₺@Model.NetAmount.ToString("#,0.##")</td>
+                    <td class="pe-4 text-end">₺@Model.CommissionAmount.ToString("#,0.##")</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
 </div>
 
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
@@ -66,6 +106,7 @@
                     <tr class="small text-secondary">
                         <th class="ps-4 fw-medium">Venue</th>
                         <th class="fw-medium text-end">Bookings</th>
+                        <th class="fw-medium text-end">Subscriptions</th>
                         <th class="fw-medium text-end">Gross</th>
                         <th class="fw-medium text-end">Refunds</th>
                         <th class="fw-medium text-end">Net</th>
@@ -81,6 +122,7 @@
                                 <span class="small text-secondary">@venue.City</span>
                             </td>
                             <td class="text-end">@venue.BookingCount</td>
+                            <td class="text-end">₺@venue.SubscriptionAmount.ToString("#,0.##") · @venue.SubscriptionCount</td>
                             <td class="text-end">₺@venue.GrossAmount.ToString("#,0.##")</td>
                             <td class="text-end text-secondary">₺@venue.RefundAmount.ToString("#,0.##")</td>
                             <td class="text-end fw-semibold">₺@venue.NetAmount.ToString("#,0.##")</td>
@@ -92,6 +134,7 @@
                     <tr>
                         <td class="ps-4">Total</td>
                         <td class="text-end">@Model.BookingCount</td>
+                        <td class="text-end">₺@Model.SubscriptionAmount.ToString("#,0.##") · @Model.SubscriptionCount</td>
                         <td class="text-end">₺@Model.GrossAmount.ToString("#,0.##")</td>
                         <td class="text-end text-secondary">₺@Model.RefundAmount.ToString("#,0.##")</td>
                         <td class="text-end">₺@Model.NetAmount.ToString("#,0.##")</td>

@@ -38,6 +38,34 @@ public class DeskAllocationService(
         return desks.Count == deskCount ? desks : new List<Space>();
     }
 
+    public async Task<List<Space>> PickKeepingDesksAsync(Guid venueId, Guid subscriptionId, DateOnly startDate, DateOnly endDate, int deskCount)
+    {
+        var current = await db.DeskAllocations
+            .Include(a => a.Space)
+            .Where(a => a.SubscriptionId == subscriptionId)
+            .OrderByDescending(a => a.EndDate)
+            .ThenBy(a => a.Space.PositionIndex)
+            .ToListAsync();
+        if (current.Count == 0)
+        {
+            return new List<Space>();
+        }
+
+        var zoneId = current[0].Space.ZoneId;
+        var currentIds = current.Select(a => a.SpaceId).ToList();
+        var free = (await GetFreeDesksAsync(venueId, startDate, endDate, null, subscriptionId))
+            .Where(s => s.ZoneId == zoneId)
+            .ToList();
+
+        // Current desks first, then the next free ones of the zone
+        var desks = free.Where(s => currentIds.Contains(s.Id))
+            .Concat(free.Where(s => !currentIds.Contains(s.Id)))
+            .Take(deskCount)
+            .ToList();
+
+        return desks.Count == deskCount ? desks : new List<Space>();
+    }
+
     public async Task LockDesksAsync(Guid venueId)
     {
         await db.Database.ExecuteSqlAsync(
@@ -161,7 +189,9 @@ public class DeskAllocationService(
     }
 
     // Active desks with no reservation and no booking between the dates
-    private async Task<List<Space>> GetFreeDesksAsync(Guid venueId, DateOnly startDate, DateOnly endDate, Guid? ignoredAllocationId)
+    // The ignored subscription's own desks and bookings don't count
+    private async Task<List<Space>> GetFreeDesksAsync(Guid venueId, DateOnly startDate, DateOnly endDate,
+        Guid? ignoredAllocationId, Guid? ignoredSubscriptionId = null)
     {
         var from = TurkeyTime.ToUtc(startDate, 0);
         var to = TurkeyTime.ToUtc(endDate.AddDays(1), 0);
@@ -176,8 +206,10 @@ public class DeskAllocationService(
             .Include(s => s.Zone)
             .Where(s => s.VenueId == venueId && s.Type == SpaceType.Desk && !s.IsDeleted && s.Status == SpaceStatus.Active)
             .Where(s => !held.Any(a => a.SpaceId == s.Id && a.Id != ignoredAllocationId
+                && a.SubscriptionId != ignoredSubscriptionId
                 && a.StartDate <= endDate && a.EndDate >= startDate))
             .Where(s => !db.Bookings.Any(b => b.SpaceId == s.Id && b.Status != BookingStatus.Cancelled
+                && (ignoredSubscriptionId == null || b.SubscriptionId != ignoredSubscriptionId)
                 && b.StartAt < to && b.EndAt > from))
             .OrderBy(s => s.PositionIndex)
             .ThenBy(s => s.CreatedAt)

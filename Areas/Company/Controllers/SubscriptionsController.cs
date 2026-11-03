@@ -67,4 +67,70 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
 
         return RedirectToAction(nameof(Index));
     }
+
+    [HttpGet]
+    public async Task<IActionResult> Change(Guid id)
+    {
+        var model = await subscriptionService.GetChangeOptionsAsync(CompanyId, id);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> ChangeConfirm(Guid id, Guid packageId)
+    {
+        var model = await subscriptionService.GetChangeConfirmAsync(CompanyId, id, packageId);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ChangeConfirm(ChangeConfirmViewModel model)
+    {
+        var result = await subscriptionService.ChangePackageAsync(User.GetUserId(), CompanyId, model);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Your package has been changed.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var form = await subscriptionService.GetChangeConfirmAsync(CompanyId, model.SubscriptionId, model.PackageId);
+        if (form is null)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(Index));
+        }
+
+        form.ZoneId = model.ZoneId;
+        form.PaymentMethodId = model.PaymentMethodId;
+        form.AutoRenew = model.AutoRenew;
+        ModelState.AddModelError(string.Empty, result.Error!);
+        return View(form);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelScheduled(Guid id)
+    {
+        var result = await subscriptionService.CancelScheduledAsync(CompanyId, id);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "The scheduled package was cancelled.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
 }

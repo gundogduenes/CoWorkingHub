@@ -538,6 +538,29 @@ public class BookingService(
         }
     }
 
+    public async Task CancelUpcomingForSubscriptionAsync(Guid subscriptionId)
+    {
+        var now = DateTime.UtcNow;
+        var bookings = await db.Bookings
+            .Include(b => b.Venue)
+            .Include(b => b.Space)
+            .Where(b => b.SubscriptionId == subscriptionId && b.Status == BookingStatus.Confirmed && b.StartAt > now)
+            .ToListAsync();
+
+        foreach (var booking in bookings)
+        {
+            var result = await CancelWithRefundAsync(booking, booking.ChargedAmount, "The company subscription ended.");
+            if (result.Succeeded)
+            {
+                var start = TurkeyTime.ToLocal(booking.StartAt);
+                notificationService.Add(booking.UserId, "Booking cancelled",
+                    $"{booking.Space.Name} at {booking.Venue.Name} on {start:dd.MM.yyyy HH:mm}. Your company's subscription ended.");
+            }
+        }
+
+        await db.SaveChangesAsync();
+    }
+
     // Refunds through the provider, saves a refund payment and cancels the booking
     private async Task<ServiceResult> CancelWithRefundAsync(Booking booking, decimal refund, string reason)
     {

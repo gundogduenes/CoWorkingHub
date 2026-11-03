@@ -109,7 +109,9 @@ builder.Services.AddScoped<ICompanyAdminService, CompanyAdminService>();
 builder.Services.AddScoped<IPackageService, PackageService>();
 builder.Services.AddScoped<IDeskAllocationService, DeskAllocationService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
+builder.Services.AddScoped<ISubscriptionRenewalService, SubscriptionRenewalService>();
 builder.Services.AddHostedService<BookingReminderService>();
+builder.Services.AddHostedService<SubscriptionRenewalWorker>();
 
 var app = builder.Build();
 
