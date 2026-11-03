@@ -16,7 +16,8 @@ public interface IDeskAllocationService
     // Locks the venue's desks until the transaction ends
     Task LockDesksAsync(Guid venueId);
 
-    Task<bool> IsReservedAsync(Guid spaceId, DateOnly day);
+    // Company the desk is reserved for on that day, or null
+    Task<Guid?> GetReservingCompanyIdAsync(Guid spaceId, DateOnly day);
 
     // True if the desk is reserved today or later
     Task<bool> HasReservationAsync(Guid spaceId);

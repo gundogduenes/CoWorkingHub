@@ -45,7 +45,7 @@ public class BookingsController(IBookingService bookingService) : Controller
         var userId = User.GetUserId();
 
         // New card fields are checked only when no saved card is chosen
-        if (request.PaymentMethodId is not null)
+        if (request.PayWithCompany || request.PaymentMethodId is not null)
         {
             foreach (var key in ModelState.Keys.Where(k => k.StartsWith("NewCard.")).ToList())
             {
@@ -74,9 +74,14 @@ public class BookingsController(IBookingService bookingService) : Controller
 
         model.StartHour = request.StartHour;
         model.Hours = request.Hours;
-        model.PaymentMethodId = request.PaymentMethodId;
+        model.PayWithCompany = request.PayWithCompany && model.Company is not null;
+        if (!request.PayWithCompany)
+        {
+            model.PaymentMethodId = request.PaymentMethodId;
+        }
+
         model.SaveCard = request.SaveCard;
-        if (request.PaymentMethodId is null && request.NewCard is not null)
+        if (!request.PayWithCompany && request.PaymentMethodId is null && request.NewCard is not null)
         {
             ModelState.Remove("NewCard.Cvc");
             request.NewCard.Cvc = string.Empty;

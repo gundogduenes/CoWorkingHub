@@ -58,6 +58,10 @@
                     </div>
                     <div class="text-end flex-shrink-0">
                         <strong class="d-block">₺@item.ChargedAmount.ToString("0.##")</strong>
+                        @if (item.PaidByCompany)
+                        {
+                            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis" title="@item.CompanyName"><i class="bi bi-buildings me-1" aria-hidden="true"></i>Company</span>
+                        }
                         <partial name="_BookingStatusBadge" model="item.Status" />
                         @if (item.RefundedAmount > 0)
                         {

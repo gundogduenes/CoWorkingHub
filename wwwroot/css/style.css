@@ -1632,3 +1632,8 @@ h1, h2, h3, h4, h5, h6,
 .desk-chip {
     cursor: pointer;
 }
+
+/* Member spending bar on the company Spending page */
+.spend-cell {
+    min-width: 200px;
+}

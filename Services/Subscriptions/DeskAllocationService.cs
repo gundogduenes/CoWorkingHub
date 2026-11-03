@@ -44,9 +44,12 @@ public class DeskAllocationService(
             $"SELECT 1 FROM \"Spaces\" WHERE \"VenueId\" = {venueId} AND \"Type\" = {(int)SpaceType.Desk} FOR UPDATE");
     }
 
-    public Task<bool> IsReservedAsync(Guid spaceId, DateOnly day)
+    public Task<Guid?> GetReservingCompanyIdAsync(Guid spaceId, DateOnly day)
     {
-        return HeldAllocations().AnyAsync(a => a.SpaceId == spaceId && a.StartDate <= day && a.EndDate >= day);
+        return HeldAllocations()
+            .Where(a => a.SpaceId == spaceId && a.StartDate <= day && a.EndDate >= day)
+            .Select(a => (Guid?)a.Subscription.CompanyId)
+            .FirstOrDefaultAsync();
     }
 
     public Task<bool> HasReservationAsync(Guid spaceId)
@@ -98,6 +101,22 @@ public class DeskAllocationService(
         }
 
         var oldDeskName = allocation.Space.Name;
+        var subscription = allocation.Subscription;
+
+        // The company's bookings on the old desk move with it
+        var from = TurkeyTime.ToUtc(startDate, 0);
+        var to = TurkeyTime.ToUtc(allocation.EndDate.AddDays(1), 0);
+        var bookings = await db.Bookings
+            .Where(b => b.SpaceId == allocation.SpaceId && b.CompanyId == subscription.CompanyId
+                && b.Status == BookingStatus.Confirmed && b.StartAt >= from && b.StartAt < to)
+            .ToListAsync();
+        foreach (var booking in bookings)
+        {
+            booking.TransferredFromSpaceId = booking.SpaceId;
+            booking.SpaceId = desk.Id;
+            notificationService.Add(booking.UserId, "Your booking was moved",
+                $"{oldDeskName} → {desk.Name} at {subscription.Venue.Name} on {TurkeyTime.ToLocal(booking.StartAt):dd.MM.yyyy HH:mm}.");
+        }
 
         // Past days stay on the old desk
         if (allocation.StartDate < today)
@@ -116,7 +135,6 @@ public class DeskAllocationService(
             allocation.SpaceId = desk.Id;
         }
 
-        var subscription = allocation.Subscription;
         var admins = await db.CompanyMemberships
             .Where(m => m.CompanyId == subscription.CompanyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
             .Select(m => m.UserId)

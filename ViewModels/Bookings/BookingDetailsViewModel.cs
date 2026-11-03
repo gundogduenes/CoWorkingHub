@@ -7,6 +7,9 @@ public class BookingDetailsViewModel : BookingListItemViewModel
     public decimal HourlyPrice { get; set; }
     public string? CardBrand { get; set; }
     public string? CardLast4 { get; set; }
+
+    // Hours paid by the company package
+    public int CoveredHours { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? CancelledAt { get; set; }
     public string? CancelReason { get; set; }

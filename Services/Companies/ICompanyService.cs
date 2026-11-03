@@ -19,6 +19,9 @@ public interface ICompanyService
 
     Task<CompanyMembersViewModel> GetMembersAsync(Guid userId, Guid companyId);
 
+    // Company-paid bookings of a month (default: this month)
+    Task<CompanySpendingViewModel> GetSpendingAsync(Guid companyId, DateOnly? month);
+
     Task<ServiceResult> SetLimitAsync(Guid companyId, Guid membershipId, decimal? limit);
 
     Task<ServiceResult> MakeAdminAsync(Guid companyId, Guid membershipId);

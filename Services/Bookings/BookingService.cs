@@ -14,6 +14,7 @@ public class BookingService(
     IPaymentProvider paymentProvider,
     IPaymentMethodService paymentMethodService,
     IDeskAllocationService deskService,
+    ICorporateBookingService corporateService,
     INotificationService notificationService) : IBookingService
 {
     public const int MaxDaysAhead = 60;
@@ -68,8 +69,22 @@ public class BookingService(
             MaxDate = today.AddDays(MaxDaysAhead),
             ClosedDays = Enum.GetValues<DayOfWeek>().Where(d => !openDays.Contains(d)).ToList(),
             Hours = space.MinBookingHours,
-            BlockedReason = await GetBlockedReasonAsync(userId, venue.Id)
+            BlockedReason = await GetBlockedReasonAsync(userId, space, day)
         };
+
+        var company = await corporateService.GetOptionAsync(userId, space, day);
+        if (company is not null)
+        {
+            model.Company = new CompanyPaymentViewModel
+            {
+                CompanyName = company.CompanyName,
+                PackageHoursLeft = company.PackageHoursLeft,
+                IsReservedDesk = company.IsReservedDesk,
+                SpendingLimitLeft = company.SpendingLimitLeft,
+                HasCard = company.Card is not null
+            };
+            model.PayWithCompany = true;
+        }
 
         var hours = GetOpeningHours(workingHours, day);
         model.IsOpen = hours is not null;
@@ -77,8 +92,9 @@ public class BookingService(
         {
             var taken = await GetTakenHoursAsync(space.Id, day);
 
-            // A desk reserved for a company is closed for the whole day
-            var isReserved = space.Type == SpaceType.Desk && await deskService.IsReservedAsync(space.Id, day);
+            // A desk reserved for another company is closed for the whole day
+            var reservedFor = space.Type == SpaceType.Desk ? await deskService.GetReservingCompanyIdAsync(space.Id, day) : null;
+            var isReserved = reservedFor is not null && company?.IsReservedDesk != true;
             var now = DateTime.UtcNow;
             for (var hour = hours.Value.Open; hour < hours.Value.Close; hour++)
             {
@@ -105,7 +121,7 @@ public class BookingService(
         }
 
         var venue = space.Venue;
-        var blockedReason = await GetBlockedReasonAsync(userId, venue.Id);
+        var blockedReason = await GetBlockedReasonAsync(userId, space, model.Date);
         if (blockedReason is not null)
         {
             return (ServiceResult.Fail(blockedReason), null);
@@ -140,10 +156,19 @@ public class BookingService(
             return (ServiceResult.Fail("This time has already passed."), null);
         }
 
-        // A saved card, or a new card that is saved first or used only once
-        Guid? cardId;
-        string token;
-        if (model.PaymentMethodId is not null)
+        // Company payment, or a saved card, or a new card that is saved first or used only once
+        CompanyPaymentOption? company = null;
+        Guid? cardId = null;
+        string? token = null;
+        if (model.PayWithCompany)
+        {
+            company = await corporateService.GetOptionAsync(userId, space, model.Date);
+            if (company is null)
+            {
+                return (ServiceResult.Fail("Your company can't pay for this booking."), null);
+            }
+        }
+        else if (model.PaymentMethodId is not null)
         {
             var card = await db.PaymentMethods.FirstOrDefaultAsync(p =>
                 p.Id == model.PaymentMethodId && p.UserId == userId && !p.IsDeleted);
@@ -186,14 +211,21 @@ public class BookingService(
             return (ServiceResult.Fail("Please choose a card."), null);
         }
 
-        var commissionRate = await db.PlatformSettings.Select(s => s.BookingCommissionRate).FirstAsync();
-        var amount = space.HourlyPrice * totalHours;
-        var commission = Math.Round(amount * commissionRate / 100, 2);
-
         await using var transaction = await db.Database.BeginTransactionAsync();
 
         // Locks the space so two people can't book the same hour at once
         await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Spaces\" WHERE \"Id\" = {space.Id} FOR UPDATE");
+
+        if (company is not null)
+        {
+            // Package hours and the limit are read again while the company is locked
+            await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Companies\" WHERE \"Id\" = {company.CompanyId} FOR UPDATE");
+            company = await corporateService.GetOptionAsync(userId, space, model.Date);
+            if (company is null)
+            {
+                return (ServiceResult.Fail("Your company can't pay for this booking."), null);
+            }
+        }
 
         var isTaken = await db.Bookings.AnyAsync(b => b.SpaceId == space.Id && b.Status != BookingStatus.Cancelled
             && b.StartAt < endAt && b.EndAt > startAt);
@@ -202,28 +234,61 @@ public class BookingService(
             return (ServiceResult.Fail("This time is no longer available."), null);
         }
 
-        if (space.Type == SpaceType.Desk && await deskService.IsReservedAsync(space.Id, model.Date))
+        if (space.Type == SpaceType.Desk && await deskService.GetReservingCompanyIdAsync(space.Id, model.Date) is not null
+            && company?.IsReservedDesk != true)
         {
             return (ServiceResult.Fail("This desk is reserved for a company on this day."), null);
         }
 
-        var charge = await paymentProvider.ChargeAsync(token, amount);
-        if (!charge.Succeeded)
+        // Package hours are used first; a reserved desk is free
+        var coveredHours = 0;
+        if (company is not null)
         {
-            db.Payments.Add(new Payment
-            {
-                Type = PaymentType.Booking,
-                Status = PaymentStatus.Failed,
-                Amount = amount,
-                PaymentMethodId = cardId,
-                PayerUserId = userId,
-                VenueId = venue.Id,
-                FailureReason = charge.Error
-            });
-            await db.SaveChangesAsync();
-            await transaction.CommitAsync();
+            coveredHours = company.IsReservedDesk ? totalHours : Math.Min(totalHours, company.PackageHoursLeft ?? 0);
+        }
 
-            return (ServiceResult.Fail(charge.Error!), null);
+        var amount = space.HourlyPrice * (totalHours - coveredHours);
+        if (company is not null && amount > 0)
+        {
+            if (company.Card is null)
+            {
+                return (ServiceResult.Fail("Your company has no valid card to pay for the extra hours."), null);
+            }
+
+            if (company.SpendingLimitLeft is not null && amount > company.SpendingLimitLeft)
+            {
+                return (ServiceResult.Fail($"This booking is over your monthly company limit. Limit left: ₺{company.SpendingLimitLeft:N2}."), null);
+            }
+
+            cardId = company.Card.Id;
+            token = company.Card.ProviderToken;
+        }
+
+        var commissionRate = await db.PlatformSettings.Select(s => s.BookingCommissionRate).FirstAsync();
+        var commission = Math.Round(amount * commissionRate / 100, 2);
+
+        ProviderResult? charge = null;
+        if (amount > 0)
+        {
+            charge = await paymentProvider.ChargeAsync(token!, amount);
+            if (!charge.Succeeded)
+            {
+                db.Payments.Add(new Payment
+                {
+                    Type = PaymentType.Booking,
+                    Status = PaymentStatus.Failed,
+                    Amount = amount,
+                    PaymentMethodId = cardId,
+                    PayerUserId = userId,
+                    CompanyId = company?.CompanyId,
+                    VenueId = venue.Id,
+                    FailureReason = charge.Error
+                });
+                await db.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return (ServiceResult.Fail(charge.Error!), null);
+            }
         }
 
         var booking = new Booking
@@ -235,28 +300,37 @@ public class BookingService(
             EndAt = endAt,
             HourlyPrice = space.HourlyPrice,
             TotalHours = totalHours,
+            CoveredHours = coveredHours,
             ChargedAmount = amount,
-            PaymentMethodId = cardId,
+            PaymentMethodId = amount > 0 ? cardId : null,
+            CompanyId = company?.CompanyId,
+            SubscriptionId = company?.Subscription.Id,
+            PaidByCompany = company is not null,
             CommissionRate = commissionRate,
             CommissionAmount = commission
         };
         db.Bookings.Add(booking);
 
-        db.Payments.Add(new Payment
+        if (charge is not null)
         {
-            Type = PaymentType.Booking,
-            Status = PaymentStatus.Succeeded,
-            Amount = amount,
-            CommissionAmount = commission,
-            PaymentMethodId = cardId,
-            PayerUserId = userId,
-            VenueId = venue.Id,
-            BookingId = booking.Id,
-            ProviderReference = charge.Reference
-        });
+            db.Payments.Add(new Payment
+            {
+                Type = PaymentType.Booking,
+                Status = PaymentStatus.Succeeded,
+                Amount = amount,
+                CommissionAmount = commission,
+                PaymentMethodId = cardId,
+                PayerUserId = userId,
+                CompanyId = company?.CompanyId,
+                VenueId = venue.Id,
+                BookingId = booking.Id,
+                ProviderReference = charge.Reference
+            });
+        }
 
+        var paidBy = company is null ? "" : $" Paid by {company.CompanyName}.";
         notificationService.Add(userId, "Booking confirmed",
-            $"{space.Name} at {venue.Name} on {model.Date:dd.MM.yyyy}, {startHour:00}:00-{startHour + totalHours:00}:00.");
+            $"{space.Name} at {venue.Name} on {model.Date:dd.MM.yyyy}, {startHour:00}:00-{startHour + totalHours:00}:00.{paidBy}");
 
         try
         {
@@ -266,7 +340,11 @@ public class BookingService(
         catch
         {
             // The money goes back if the booking can't be saved
-            await paymentProvider.RefundAsync(charge.Reference!, amount);
+            if (charge is not null)
+            {
+                await paymentProvider.RefundAsync(charge.Reference!, amount);
+            }
+
             throw;
         }
 
@@ -305,7 +383,9 @@ public class BookingService(
                 b.TotalHours,
                 b.ChargedAmount,
                 b.RefundedAmount,
-                b.Status
+                b.Status,
+                b.PaidByCompany,
+                CompanyName = b.Company != null ? b.Company.Name : null
             })
             .ToListAsync();
 
@@ -329,7 +409,9 @@ public class BookingService(
                 TotalHours = b.TotalHours,
                 ChargedAmount = b.ChargedAmount,
                 RefundedAmount = b.RefundedAmount,
-                Status = b.Status
+                Status = b.Status,
+                PaidByCompany = b.PaidByCompany,
+                CompanyName = b.CompanyName
             }).ToList()
         };
     }
@@ -341,6 +423,7 @@ public class BookingService(
             .Include(b => b.Venue)
             .Include(b => b.Space)
             .Include(b => b.PaymentMethod)
+            .Include(b => b.Company)
             .FirstOrDefaultAsync(b => b.Id == bookingId && b.UserId == userId);
         if (booking is null)
         {
@@ -370,6 +453,9 @@ public class BookingService(
             Status = booking.Status,
             CardBrand = booking.PaymentMethod?.Brand,
             CardLast4 = booking.PaymentMethod?.Last4,
+            PaidByCompany = booking.PaidByCompany,
+            CompanyName = booking.Company?.Name,
+            CoveredHours = booking.CoveredHours,
             CreatedAt = TurkeyTime.ToLocal(booking.CreatedAt),
             CancelledAt = booking.CancelledAt is null ? null : TurkeyTime.ToLocal(booking.CancelledAt.Value),
             CancelReason = booking.CancelReason,
@@ -480,6 +566,7 @@ public class BookingService(
                 CommissionAmount = Math.Round(payment.CommissionAmount * refund / payment.Amount, 2),
                 PaymentMethodId = payment.PaymentMethodId,
                 PayerUserId = payment.PayerUserId,
+                CompanyId = payment.CompanyId,
                 VenueId = payment.VenueId,
                 BookingId = booking.Id,
                 OriginalPaymentId = payment.Id,
@@ -502,12 +589,12 @@ public class BookingService(
         return await db.Spaces
             .Include(s => s.Venue)
             .FirstOrDefaultAsync(s => s.Id == spaceId && !s.IsDeleted && s.Status == SpaceStatus.Active
-                && s.Access == CustomerAccess.Everyone
                 && s.Venue.Status == VenueStatus.Active && s.Venue.PublishedAt != null);
     }
 
-    private async Task<string?> GetBlockedReasonAsync(Guid userId, Guid venueId)
+    private async Task<string?> GetBlockedReasonAsync(Guid userId, Space space, DateOnly day)
     {
+        var venueId = space.VenueId;
         if (await db.Users.AnyAsync(u => u.Id == userId && u.IsSystemAdmin))
         {
             return "An admin account can't make bookings.";
@@ -516,6 +603,12 @@ public class BookingService(
         if (await db.VenueStaff.AnyAsync(s => s.UserId == userId && s.VenueId == venueId && s.IsActive))
         {
             return "You can't book at your own venue.";
+        }
+
+        if (space.Access == CustomerAccess.CorporateOnly
+            && !await corporateService.CanBookCorporateOnlyAsync(userId, venueId, day))
+        {
+            return "Only members of companies subscribed at this venue can book this space.";
         }
 
         return null;
