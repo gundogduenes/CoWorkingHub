@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<UserToken> UserTokens => Set<UserToken>();
 
     // Venues
     public DbSet<VenueApplication> VenueApplications => Set<VenueApplication>();
@@ -18,6 +19,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Space> Spaces => Set<Space>();
     public DbSet<VenueStaff> VenueStaff => Set<VenueStaff>();
     public DbSet<KioskDevice> KioskDevices => Set<KioskDevice>();
+    public DbSet<StaffInvitation> StaffInvitations => Set<StaffInvitation>();
 
     // Companies
     public DbSet<Company> Companies => Set<Company>();

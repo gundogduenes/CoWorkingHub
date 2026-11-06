@@ -8,24 +8,23 @@
     <h1 class="h2 mb-0">@ViewData["Title"]</h1>
 </div>
 
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
-        <h2 class="h5 mb-0 me-1">Invitations</h2>
-        @if (Model.Items.Count > 0)
-        {
-            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
-        }
-    </div>
-
-    @if (Model.Items.Count == 0)
-    {
+@if (Model.Items.Count == 0 && Model.StaffItems.Count == 0)
+{
+    <div class="card border-0 rounded-4 shadow-sm">
         <div class="card-body p-5 text-center">
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-envelope-open" aria-hidden="true"></i></span>
             <h3 class="h5 mb-0">No invitations</h3>
         </div>
-    }
-    else
-    {
+    </div>
+}
+
+@if (Model.Items.Count > 0)
+{
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+        <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h5 mb-0 me-1">Company invitations</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
+        </div>
         <ul class="list-group list-group-flush">
             @foreach (var item in Model.Items)
             {
@@ -57,5 +56,43 @@
                 </li>
             }
         </ul>
-    }
-</div>
+    </div>
+}
+
+@if (Model.StaffItems.Count > 0)
+{
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h5 mb-0 me-1">Staff invitations</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.StaffItems.Count</span>
+        </div>
+        <ul class="list-group list-group-flush">
+            @foreach (var item in Model.StaffItems)
+            {
+                <li class="list-group-item px-4 py-3">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <div class="d-flex gap-3 flex-grow-1 min-w-0">
+                            <span class="icon-box mb-0 flex-shrink-0"><i class="bi bi-shop" aria-hidden="true"></i></span>
+                            <div class="min-w-0">
+                                <strong class="d-block">@item.VenueName</strong>
+                                <span class="small text-secondary">Invited by @item.InvitedByName · @item.CreatedAt.ToString("d MMM yyyy")</span>
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    <span class="badge rounded-pill bg-soft text-body fw-medium"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@item.VenueCity</span>
+                                    <span class="badge rounded-pill bg-soft text-body fw-medium"><i class="bi bi-clock me-1" aria-hidden="true"></i>Expires @item.ExpiresAt.ToString("d MMM yyyy")</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <form asp-action="RejectStaff" asp-route-id="@item.Id" method="post" data-confirm-danger data-confirm-title="Reject invitation" data-confirm="You will not join @item.VenueName.">
+                                <button type="submit" class="btn btn-light border">Reject</button>
+                            </form>
+                            <form asp-action="AcceptStaff" asp-route-id="@item.Id" method="post">
+                                <button type="submit" class="btn btn-primary">Accept</button>
+                            </form>
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </div>
+}

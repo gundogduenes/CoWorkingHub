@@ -1,14 +1,18 @@
 ﻿using CoWorkingHub.Services;
 using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Companies;
+using CoWorkingHub.Services.Venues;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Controllers;
 
-// Company invitations sent to the signed-in user
+// Company and staff invitations sent to the signed-in user
 [Authorize]
-public class InvitationsController(IInvitationService invitationService) : Controller
+public class InvitationsController(
+    IInvitationService invitationService,
+    IStaffService staffService,
+    IAuthService authService) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -18,7 +22,9 @@ public class InvitationsController(IInvitationService invitationService) : Contr
             return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
         }
 
-        return View(await invitationService.GetMineAsync(User.GetUserId()));
+        var model = await invitationService.GetMineAsync(User.GetUserId());
+        model.StaffItems = await staffService.GetMyInvitationsAsync(User.GetUserId());
+        return View(model);
     }
 
     [HttpPost]
@@ -42,6 +48,33 @@ public class InvitationsController(IInvitationService invitationService) : Contr
     {
         var result = await invitationService.RejectAsync(User.GetUserId(), id);
         SetMessage(result, "The invitation has been rejected.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptStaff(Guid id)
+    {
+        var userId = User.GetUserId();
+        var result = await staffService.AcceptInvitationAsync(userId, id);
+        if (!result.Succeeded)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Adds the venue staff role to the cookie
+        await authService.RefreshClaimsAsync(userId);
+        TempData["Success"] = "You have joined the venue staff.";
+        return RedirectToAction("Index", "Dashboard", new { area = "Venue" });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RejectStaff(Guid id)
+    {
+        var result = await staffService.RejectInvitationAsync(User.GetUserId(), id);
+        SetMessage(result, "The invitation has been declined.");
         return RedirectToAction(nameof(Index));
     }
 

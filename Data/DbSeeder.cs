@@ -43,7 +43,8 @@ public static class DbSeeder
                     FirstName = configuration["Seed:Admin:FirstName"] ?? "System",
                     LastName = configuration["Seed:Admin:LastName"] ?? "Administrator",
                     Email = email,
-                    IsSystemAdmin = true
+                    IsSystemAdmin = true,
+                    EmailConfirmedAt = DateTime.UtcNow
                 };
                 admin.PasswordHash = passwordHasher.HashPassword(admin, adminPassword);
 

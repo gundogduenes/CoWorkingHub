@@ -8,18 +8,22 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace CoWorkingHub.Controllers;
 
 [Authorize]
-public class AccountController(IAuthService authService, IUserService userService) : Controller
+public class AccountController(
+    IAuthService authService,
+    IAccountEmailService accountEmailService,
+    IUserService userService) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
-    public IActionResult Register()
+    public IActionResult Register(string? email = null)
     {
         if (User.Identity?.IsAuthenticated == true)
         {
             return RedirectToAction("Index", "Home");
         }
 
-        return View(new RegisterViewModel());
+        // Filled in from a staff invitation link
+        return View(new RegisterViewModel { Email = email ?? string.Empty });
     }
 
     [AllowAnonymous]
@@ -40,8 +44,40 @@ public class AccountController(IAuthService authService, IUserService userServic
             return View(model);
         }
 
-        TempData["Success"] = $"Welcome, {model.FirstName.Trim()}! Your account has been created.";
-        return RedirectToAction("Index", "Home");
+        TempData["Success"] = "Your account has been created. Please verify your email to sign in. We have sent you a link.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ConfirmEmail(string? token)
+    {
+        var result = await accountEmailService.ConfirmEmailAsync(token);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Your email has been verified. You can sign in now.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(AuthDefaults.RateLimitPolicy)]
+    public async Task<IActionResult> ResendConfirmation(string? email)
+    {
+        if (!string.IsNullOrWhiteSpace(email))
+        {
+            await accountEmailService.ResendConfirmationAsync(email);
+        }
+
+        TempData["Success"] = "If your account is not verified yet, we have sent a new link.";
+        return RedirectToAction(nameof(Login));
     }
 
     [AllowAnonymous]
@@ -67,15 +103,75 @@ public class AccountController(IAuthService authService, IUserService userServic
             return View(model);
         }
 
-        var result = await authService.LoginAsync(model);
+        var (result, needsVerification) = await authService.LoginAsync(model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
             model.Password = string.Empty;
+            model.NeedsVerification = needsVerification;
             return View(model);
         }
 
         return RedirectToLocal(model.ReturnUrl);
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public IActionResult ForgotPassword()
+    {
+        return View(new ForgotPasswordViewModel());
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(AuthDefaults.RateLimitPolicy)]
+    public async Task<IActionResult> ForgotPassword(ForgotPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        // Same message either way, so registered emails are not revealed
+        await accountEmailService.SendPasswordResetAsync(model.Email);
+        TempData["Success"] = "If an account exists for this email, we have sent a password reset link.";
+        return RedirectToAction(nameof(Login));
+    }
+
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<IActionResult> ResetPassword(string? token)
+    {
+        if (!await accountEmailService.IsResetTokenValidAsync(token))
+        {
+            TempData["Error"] = "This link is invalid or has expired.";
+            return RedirectToAction(nameof(ForgotPassword));
+        }
+
+        return View(new ResetPasswordViewModel { Token = token! });
+    }
+
+    [AllowAnonymous]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting(AuthDefaults.RateLimitPolicy)]
+    public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await accountEmailService.ResetPasswordAsync(model);
+        if (!result.Succeeded)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(ForgotPassword));
+        }
+
+        TempData["Success"] = "Your password has been changed. You can sign in now.";
+        return RedirectToAction(nameof(Login));
     }
 
     [HttpPost]

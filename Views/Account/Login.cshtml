@@ -1,6 +1,12 @@
 ﻿@model LoginViewModel
 @{
     ViewData["Title"] = "Log In";
+
+    // Messages are shown inside the card, so the layout doesn't show them again
+    var success = TempData["Success"] as string;
+    var error = TempData["Error"] as string;
+    TempData.Remove("Success");
+    TempData.Remove("Error");
 }
 
 <section class="glow-top py-5">
@@ -26,9 +32,28 @@
                     <h1 class="h2 mb-1">Log in</h1>
                     <p class="text-secondary mb-4">Don't have an account? <a asp-controller="Account" asp-action="Register" class="link-accent">Sign up now</a></p>
 
+                    @if (success is not null)
+                    {
+                        <div class="alert alert-success small d-flex align-items-center gap-2"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div>
+                    }
+                    @if (error is not null)
+                    {
+                        <div class="alert alert-danger small d-flex align-items-center gap-2"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@error</div>
+                    }
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                    @if (Model.NeedsVerification)
+                    {
+                        <form asp-controller="Account" asp-action="ResendConfirmation" method="post" class="d-flex flex-wrap align-items-center gap-2 small mt-n2 mb-3">
+                            <input type="hidden" name="Email" value="@Model.Email">
+                            <span class="text-secondary">Didn't get the email?</span>
+                            <button type="submit" class="btn btn-link btn-sm link-accent p-0">Resend verification email</button>
+                        </form>
+                    }
+
                     <form asp-controller="Account" asp-action="Login" method="post">
                         <input type="hidden" asp-for="ReturnUrl">
-                        <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
 
                         <div class="mb-3">
                             <label asp-for="Email" class="form-label">Email</label>
@@ -40,7 +65,10 @@
                         </div>
 
                         <div class="mb-3">
-                            <label asp-for="Password" class="form-label">Password</label>
+                            <div class="d-flex justify-content-between gap-2">
+                                <label asp-for="Password" class="form-label">Password</label>
+                                <a asp-controller="Account" asp-action="ForgotPassword" class="small link-accent">Forgot password?</a>
+                            </div>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
                                 <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="••••••••">
