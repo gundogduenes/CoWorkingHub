@@ -7,6 +7,7 @@ using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.Services.Catalog;
 using CoWorkingHub.Services.CheckIns;
 using CoWorkingHub.Services.Companies;
+using CoWorkingHub.Services.Email;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Kiosks;
 using CoWorkingHub.Services.Locations;
@@ -62,7 +63,7 @@ builder.Services
     });
 builder.Services.AddAuthorization();
 
-// At most 10 sign-in and register attempts per minute per IP
+// At most 10 sign-in, register and email requests per minute per IP
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -82,9 +83,15 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
+// Email (smtp4dev in development)
+builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
+builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
+builder.Services.AddScoped<ILinkService, LinkService>();
+
 // Application services
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAccountEmailService, AccountEmailService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IPlatformSettingsService, PlatformSettingsService>();
 builder.Services.AddSingleton<ILocationService, LocationService>();

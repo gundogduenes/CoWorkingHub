@@ -1,7 +1,4 @@
-﻿using System.Buffers.Text;
-using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
+﻿using System.Security.Claims;
 using CoWorkingHub.Data;
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
@@ -16,7 +13,8 @@ namespace CoWorkingHub.Services.Auth;
 public class AuthService(
     AppDbContext db,
     IHttpContextAccessor httpContextAccessor,
-    IPasswordHasher<User> passwordHasher) : IAuthService
+    IPasswordHasher<User> passwordHasher,
+    IAccountEmailService accountEmailService) : IAuthService
 {
     // Same message for a wrong email and a wrong password, so we do not reveal which emails are registered.
     private const string InvalidLoginMessage = "Incorrect email or password.";
@@ -28,27 +26,29 @@ public class AuthService(
     {
         var email = EmailNormalizer.Normalize(model.Email);
 
-        if (await db.Users.AnyAsync(u => u.Email == email))
+        var existing = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+        if (existing is not null && (existing.EmailConfirmedAt is not null || existing.DeletedAt is not null))
         {
             return ServiceResult.Fail("An account with this email address already exists.");
         }
 
-        var user = new User
-        {
-            FirstName = model.FirstName.Trim(),
-            LastName = model.LastName.Trim(),
-            Email = email,
-            Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim()
-        };
+        // Not verified yet: the account goes to whoever verifies the new link
+        var user = existing ?? new User { Email = email };
+        user.FirstName = model.FirstName.Trim();
+        user.LastName = model.LastName.Trim();
+        user.Phone = string.IsNullOrWhiteSpace(model.Phone) ? null : model.Phone.Trim();
         user.PasswordHash = passwordHasher.HashPassword(user, model.Password);
 
-        db.Users.Add(user);
-        await SignInAsync(user, Guid.CreateVersion7());
+        if (existing is null)
+        {
+            db.Users.Add(user);
+        }
 
+        await accountEmailService.SendConfirmationAsync(user);
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> LoginAsync(LoginViewModel model)
+    public async Task<(ServiceResult Result, bool NeedsVerification)> LoginAsync(LoginViewModel model)
     {
         var email = EmailNormalizer.Normalize(model.Email);
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email && u.DeletedAt == null);
@@ -57,13 +57,18 @@ public class AuthService(
         {
             // Hash anyway, so the response time does not reveal registered emails.
             passwordHasher.HashPassword(new User(), model.Password);
-            return ServiceResult.Fail(InvalidLoginMessage);
+            return (ServiceResult.Fail(InvalidLoginMessage), false);
         }
 
         var result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, model.Password);
         if (result == PasswordVerificationResult.Failed)
         {
-            return ServiceResult.Fail(InvalidLoginMessage);
+            return (ServiceResult.Fail(InvalidLoginMessage), false);
+        }
+
+        if (user.EmailConfirmedAt is null)
+        {
+            return (ServiceResult.Fail("Please verify your email to sign in."), true);
         }
 
         // Rehash if the hash uses older settings.
@@ -73,7 +78,7 @@ public class AuthService(
         }
 
         await SignInAsync(user, Guid.CreateVersion7());
-        return ServiceResult.Success();
+        return (ServiceResult.Success(), false);
     }
 
     public async Task<bool> TryRefreshAsync()
@@ -85,7 +90,7 @@ public class AuthService(
         }
 
         var now = DateTime.UtcNow;
-        var tokenHash = HashToken(rawToken);
+        var tokenHash = TokenHasher.Hash(rawToken);
         var token = await db.RefreshTokens
             .Include(t => t.User)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash);
@@ -227,12 +232,12 @@ public class AuthService(
     // Creates a refresh token and sets both cookies. replacing = refresh of an existing session.
     private async Task SignInAsync(User user, Guid sessionId, RefreshToken? replacing = null)
     {
-        var rawToken = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+        var rawToken = TokenHasher.NewToken();
         var refreshToken = new RefreshToken
         {
             UserId = user.Id,
             SessionId = sessionId,
-            TokenHash = HashToken(rawToken),
+            TokenHash = TokenHasher.Hash(rawToken),
             AuthVersion = user.AuthVersion,
             ExpiresAt = DateTime.UtcNow.Add(AuthDefaults.RefreshTokenLifetime)
         };
@@ -330,7 +335,7 @@ public class AuthService(
             return null;
         }
 
-        var tokenHash = HashToken(rawToken);
+        var tokenHash = TokenHasher.Hash(rawToken);
         return await db.RefreshTokens
             .Where(t => t.TokenHash == tokenHash)
             .Select(t => (Guid?)t.SessionId)
@@ -367,8 +372,4 @@ public class AuthService(
             Path = "/"
         });
     }
-
-    // SHA-256 hash of the token (64 hex characters)
-    private static string HashToken(string rawToken) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
 }

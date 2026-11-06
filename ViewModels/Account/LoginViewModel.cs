@@ -17,4 +17,7 @@ public class LoginViewModel
 
     // Only local URLs are used
     public string? ReturnUrl { get; set; }
+
+    // Right password, email not verified: the view shows the resend form
+    public bool NeedsVerification { get; set; }
 }

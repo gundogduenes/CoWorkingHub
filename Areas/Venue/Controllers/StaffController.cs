@@ -17,7 +17,7 @@ public class StaffController(IStaffService staffService) : VenuePanelController
     [HttpPost]
     [ValidateAntiForgeryToken]
     [VenueManagerOnly]
-    public async Task<IActionResult> Add(AddStaffViewModel model)
+    public async Task<IActionResult> Invite(AddStaffViewModel model)
     {
         if (!ModelState.IsValid)
         {
@@ -25,8 +25,17 @@ public class StaffController(IStaffService staffService) : VenuePanelController
             return RedirectToAction(nameof(Index));
         }
 
-        var result = await staffService.AddAsync(User.GetUserId(), CurrentVenue.Id, model.Email);
-        return Back(result, "The staff member has been added.");
+        var result = await staffService.InviteAsync(User.GetUserId(), CurrentVenue.Id, model.Email);
+        return Back(result, "The invitation has been sent.");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [VenueManagerOnly]
+    public async Task<IActionResult> CancelInvitation(Guid id)
+    {
+        var result = await staffService.CancelInvitationAsync(User.GetUserId(), CurrentVenue.Id, id);
+        return Back(result, "The invitation has been cancelled.");
     }
 
     [HttpPost]

@@ -1,6 +1,7 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Email;
 using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.ViewModels.Companies;
 using CoWorkingHub.ViewModels.CompanyPanel;
@@ -8,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.Companies;
 
-public class InvitationService(AppDbContext db, INotificationService notificationService) : IInvitationService
+public class InvitationService(
+    AppDbContext db,
+    INotificationService notificationService,
+    IEmailSender emailSender,
+    ILinkService linkService) : IInvitationService
 {
     private const int ValidDays = 7;
     private const string NotFound = "Invitation not found.";
@@ -76,6 +81,11 @@ public class InvitationService(AppDbContext db, INotificationService notificatio
         notificationService.Add(user.Id, "Company invitation", $"{company.Name} invited you to join. See My Invitations.");
 
         await db.SaveChangesAsync();
+
+        var invitedByName = await db.Users.Where(u => u.Id == userId).Select(u => u.FirstName + " " + u.LastName).FirstAsync();
+        await emailSender.SendAsync(email, $"Invitation from {company.Name}",
+            EmailTemplates.CompanyInvitation(company.Name, invitedByName, linkService.Action("Index", "Invitations")));
+
         return ServiceResult.Success();
     }
 

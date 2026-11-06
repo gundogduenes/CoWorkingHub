@@ -5,10 +5,11 @@ namespace CoWorkingHub.Services.Auth;
 
 public interface IAuthService
 {
-    // Creates an account and signs the user in.
+    // Creates an account and sends the verification email; the user is not signed in.
     Task<ServiceResult> RegisterAsync(RegisterViewModel model);
 
-    Task<ServiceResult> LoginAsync(LoginViewModel model);
+    // NeedsVerification: the password is right but the email is not verified.
+    Task<(ServiceResult Result, bool NeedsVerification)> LoginAsync(LoginViewModel model);
 
     // Called by the middleware when the session cookie has expired.
     Task<bool> TryRefreshAsync();

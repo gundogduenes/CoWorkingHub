@@ -25,6 +25,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Seed__Admin__Password: ${ADMIN_PASSWORD}
+      Email__Host: smtp4dev
+      Email__Port: 25
     ports:
       - "8080:8080"
     volumes:
@@ -33,6 +35,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      smtp4dev:
+        condition: service_started
+
+  # Catches all emails in development, inbox at http://localhost:5000
+  smtp4dev:
+    image: rnwood/smtp4dev:v3
+    container_name: coworkinghub-mail
+    ports:
+      - "5000:80"
+      - "2525:25"
 
 volumes:
   pgdata:

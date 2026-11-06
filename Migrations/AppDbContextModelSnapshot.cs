@@ -702,6 +702,44 @@ namespace CoWorkingHub.Migrations
                     b.ToTable("Spaces");
                 });
 
+            modelBuilder.Entity("CoWorkingHub.Models.StaffInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InvitedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("VenueId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InvitedById");
+
+                    b.HasIndex("VenueId");
+
+                    b.ToTable("StaffInvitations");
+                });
+
             modelBuilder.Entity("CoWorkingHub.Models.Subscription", b =>
                 {
                     b.Property<Guid>("Id")
@@ -804,6 +842,9 @@ namespace CoWorkingHub.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTime?>("EmailConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("FirstName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -829,6 +870,39 @@ namespace CoWorkingHub.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("CoWorkingHub.Models.UserToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("UsedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserTokens");
                 });
 
             modelBuilder.Entity("CoWorkingHub.Models.Venue", b =>
@@ -1396,6 +1470,25 @@ namespace CoWorkingHub.Migrations
                     b.Navigation("Zone");
                 });
 
+            modelBuilder.Entity("CoWorkingHub.Models.StaffInvitation", b =>
+                {
+                    b.HasOne("CoWorkingHub.Models.User", "InvitedBy")
+                        .WithMany()
+                        .HasForeignKey("InvitedById")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("CoWorkingHub.Models.Venue", "Venue")
+                        .WithMany()
+                        .HasForeignKey("VenueId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("InvitedBy");
+
+                    b.Navigation("Venue");
+                });
+
             modelBuilder.Entity("CoWorkingHub.Models.Subscription", b =>
                 {
                     b.HasOne("CoWorkingHub.Models.Company", "Company")
@@ -1428,6 +1521,17 @@ namespace CoWorkingHub.Migrations
                     b.Navigation("PreviousSubscription");
 
                     b.Navigation("Venue");
+                });
+
+            modelBuilder.Entity("CoWorkingHub.Models.UserToken", b =>
+                {
+                    b.HasOne("CoWorkingHub.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("CoWorkingHub.Models.VenueApplication", b =>

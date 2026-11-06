@@ -10,6 +10,7 @@ public class User
     public string? Phone { get; set; }
     public bool IsSystemAdmin { get; set; }
     public int AuthVersion { get; set; } = 1;
+    public DateTime? EmailConfirmedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

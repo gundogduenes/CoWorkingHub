@@ -4,7 +4,7 @@
 }
 
 <div class="row g-4">
-    <div class="@(Model.IsManager ? "col-xl-8" : "col-12")">
+    <div class="@(Model.IsManager ? "col-xl-8" : "col-12") d-grid gap-4 align-content-start">
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
                 <h2 class="h5 mb-0 me-1">Team</h2>
@@ -93,6 +93,54 @@
                 </table>
             </div>
         </div>
+
+        @if (Model.Invitations.Count > 0)
+        {
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                    <h2 class="h5 mb-0 me-1">Pending invitations</h2>
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Invitations.Count</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr class="small text-secondary">
+                                <th class="ps-4 fw-semibold">Email</th>
+                                <th class="fw-semibold d-none d-md-table-cell">Invited by</th>
+                                <th class="fw-semibold">Sent</th>
+                                <th class="fw-semibold d-none d-md-table-cell">Expires</th>
+                                <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var invitation in Model.Invitations)
+                            {
+                                <tr>
+                                    <td class="ps-4"><strong>@invitation.Email</strong></td>
+                                    <td class="d-none d-md-table-cell">@invitation.InvitedByName</td>
+                                    <td class="text-nowrap">@invitation.CreatedAt.ToString("d MMM yyyy")</td>
+                                    <td class="text-nowrap d-none d-md-table-cell">@invitation.ExpiresAt.ToString("d MMM yyyy")</td>
+                                    <td class="pe-4 text-end">
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Options for @invitation.Email">
+                                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <form asp-action="CancelInvitation" asp-route-id="@invitation.Id" method="post" data-confirm-danger data-confirm-title="Cancel invitation" data-confirm="The invitation to @invitation.Email will no longer work.">
+                                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancel invitation</button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
     </div>
 
     @if (Model.IsManager)
@@ -100,14 +148,13 @@
         <div class="col-xl-4">
             <div class="card border-0 rounded-4 shadow-sm">
                 <div class="card-header bg-transparent px-4 py-3">
-                    <h2 class="h5 mb-0">Add staff</h2>
+                    <h2 class="h5 mb-0">Invite staff</h2>
                 </div>
                 <div class="card-body p-4">
-                    <form asp-action="Add" method="post">
+                    <form asp-action="Invite" method="post">
                         <label for="Email" class="form-label">Email</label>
-                        <input type="email" id="Email" name="Email" class="form-control" placeholder="name@example.com" required>
-                        <div class="form-text mb-3">Must be a registered CoWorkingHub user.</div>
-                        <button type="submit" class="btn btn-primary w-100">Add staff</button>
+                        <input type="email" id="Email" name="Email" class="form-control mb-3" placeholder="name@example.com" required>
+                        <button type="submit" class="btn btn-primary w-100">Send invitation</button>
                     </form>
                 </div>
             </div>
