@@ -1,0 +1,198 @@
+﻿@model VenueCheckInsViewModel
+@{
+    ViewData["Title"] = "Check-ins";
+
+    // NextDate is null only for today
+    var isToday = Model.NextDate is null;
+    var dateText = isToday ? $"Today, {Model.Date:d MMM}" : Model.Date.ToString("ddd, d MMM yyyy");
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    @if (Model.PreviousDate is not null)
+    {
+        <a asp-action="Index" asp-route-date="@Model.PreviousDate.Value.ToString("yyyy-MM-dd")" class="btn btn-light border btn-sm icon-btn" aria-label="Previous day"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+    }
+    <strong class="px-2">@dateText</strong>
+    @if (Model.NextDate is not null)
+    {
+        <a asp-action="Index" asp-route-date="@Model.NextDate.Value.ToString("yyyy-MM-dd")" class="btn btn-light border btn-sm icon-btn" aria-label="Next day"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+    }
+    else
+    {
+        <span class="btn btn-light border btn-sm icon-btn disabled" aria-disabled="true" aria-label="Next day"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+    }
+    <button type="button" class="btn btn-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#manualCheckInModal">
+        <i class="bi bi-person-check me-1" aria-hidden="true"></i>Check in a customer
+    </button>
+</div>
+
+@if (isToday)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6">
+            <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card-body p-4 d-flex align-items-center gap-3">
+                    <span class="icon-box mb-0"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+                    <span><strong class="d-block h3 mb-0">@Model.InsideCount</strong><span class="small text-secondary">Inside now</span></span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="card border-0 rounded-4 shadow-sm h-100">
+                <div class="card-body p-4 d-flex align-items-center gap-3">
+                    <span class="icon-box mb-0"><i class="bi bi-cup-hot" aria-hidden="true"></i></span>
+                    <span><strong class="d-block h3 mb-0">@Model.OnBreakCount</strong><span class="small text-secondary">On break</span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+        <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h5 mb-0 me-1">Inside now</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Inside.Count</span>
+        </div>
+        @if (Model.Inside.Count == 0)
+        {
+            <div class="card-body p-4 text-secondary">Nobody is inside.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle text-nowrap mb-0">
+                    <thead>
+                        <tr class="small text-secondary">
+                            <th class="ps-4 fw-medium">Customer</th>
+                            <th class="fw-medium">For</th>
+                            <th class="fw-medium">Checked in</th>
+                            <th class="fw-medium">Status</th>
+                            <th class="pe-4 fw-medium text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Inside)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <strong class="d-block">@item.FullName</strong>
+                                    <span class="small text-secondary">@item.Email</span>
+                                </td>
+                                <td>@item.Source</td>
+                                <td>
+                                    @item.CheckedInAt.ToString("HH:mm")
+                                    @if (item.BreakStartedAt is not null)
+                                    {
+                                        <span class="small text-secondary d-block">Break since @item.BreakStartedAt.Value.ToString("HH:mm")</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (item.IsOnBreak)
+                                    {
+                                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">On break</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Inside</span>
+                                    }
+                                </td>
+                                <td class="pe-4 text-end">
+                                    <div class="dropdown">
+                                        <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Options for @item.FullName">
+                                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li>
+                                                <form asp-action="CheckOut" asp-route-id="@item.Id" method="post" data-confirm-title="Check out" data-confirm="@item.FullName will be checked out now.">
+                                                    <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Check out</button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+}
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">All check-ins</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body p-4 text-secondary">No check-ins on this day.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle text-nowrap mb-0">
+                <thead>
+                    <tr class="small text-secondary">
+                        <th class="ps-4 fw-medium">Customer</th>
+                        <th class="fw-medium">For</th>
+                        <th class="fw-medium">In</th>
+                        <th class="fw-medium">Out</th>
+                        <th class="fw-medium">Breaks</th>
+                        <th class="pe-4 fw-medium"><span class="visually-hidden">Status</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td class="ps-4"><strong>@item.FullName</strong></td>
+                            <td>@item.Source</td>
+                            <td>@item.CheckedInAt.ToString("HH:mm")</td>
+                            <td>@(item.CheckedOutAt?.ToString("HH:mm") ?? "-")</td>
+                            <td>@(item.TotalBreakMinutes > 0 ? $"{item.TotalBreakMinutes} min" : "-")</td>
+                            <td class="pe-4">
+                                @if (item.IsOnBreak)
+                                {
+                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">On break</span>
+                                }
+                                else if (item.IsInside)
+                                {
+                                    <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Inside</span>
+                                }
+                                else if (item.AutoCheckedOut)
+                                {
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Auto</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<div class="modal fade" id="manualCheckInModal" tabindex="-1" aria-labelledby="manualCheckInTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="ManualCheckIn" method="post" class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h3 class="modal-title fs-5" id="manualCheckInTitle">Check in a customer</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body d-grid gap-3">
+                <div>
+                    <label for="Email" class="form-label">Customer email</label>
+                    <input type="email" id="Email" name="Email" class="form-control" required>
+                </div>
+                <div>
+                    <label for="Code" class="form-label">Code on the kiosk</label>
+                    <input type="text" id="Code" name="Code" class="form-control text-uppercase font-monospace" maxlength="6" placeholder="K7P2QX" autocomplete="off" required>
+                </div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark">Check in</button>
+            </div>
+        </form>
+    </div>
+</div>

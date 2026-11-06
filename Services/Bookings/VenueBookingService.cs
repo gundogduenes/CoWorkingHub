@@ -237,6 +237,7 @@ public class VenueBookingService(
 
         var active = db.Bookings.Where(b => b.VenueId == venueId && b.Status != BookingStatus.Cancelled);
         model.TodayBookingCount = await active.CountAsync(b => b.StartAt >= todayStart && b.StartAt < todayEnd);
+        model.InsideNowCount = await db.CheckIns.CountAsync(c => c.VenueId == venueId && c.CheckedOutAt == null);
         model.ActiveSubscriberCount = await db.Subscriptions
             .Where(s => s.VenueId == venueId && s.StartDate <= today && s.EndDate >= today
                 && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod))
