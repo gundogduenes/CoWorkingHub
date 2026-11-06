@@ -1,0 +1,25 @@
+﻿@model CoWorkingHub.ViewModels.Kiosk.KioskScreenViewModel
+@{
+    Layout = "_KioskLayout";
+}
+
+<header class="d-flex align-items-center gap-3 px-4 py-3">
+    <span class="logo"><span class="logo-mark">C</span>CoWorkingHub</span>
+    <span class="ms-auto text-white-50 text-truncate">@Model.VenueName · @Model.KioskName</span>
+</header>
+
+<main class="flex-grow-1 d-flex flex-column align-items-center justify-content-center gap-4 p-3 text-center">
+    <h1 class="h2 mb-0">Scan to check in or out</h1>
+    <div class="bg-white rounded-4 p-4 shadow">
+        <div class="kiosk-qr" data-kiosk-qr data-seconds="@Model.SecondsLeft" data-code-url="@Url.Action("Code")">@Html.Raw(Model.QrSvg)</div>
+        <div class="progress kiosk-timer mt-3" aria-hidden="true">
+            <div class="progress-bar" data-kiosk-timer></div>
+        </div>
+        <div class="kiosk-code text-body mt-3" data-kiosk-code>@Model.ManualCode</div>
+    </div>
+    <span class="fs-5"><i class="bi bi-people me-2" aria-hidden="true"></i>People inside: <span data-kiosk-count>@Model.InsideCount</span></span>
+</main>
+
+@section Scripts {
+    <script src="~/js/kiosk.js" asp-append-version="true"></script>
+}

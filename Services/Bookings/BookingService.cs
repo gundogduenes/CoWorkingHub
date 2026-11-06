@@ -433,6 +433,11 @@ public class BookingService(
         var venue = booking.Venue;
         var freeUntil = booking.StartAt.AddHours(-venue.FreeCancellationHours);
 
+        var checkIn = await db.CheckIns
+            .Where(c => c.BookingId == booking.Id)
+            .OrderByDescending(c => c.CheckedInAt)
+            .FirstOrDefaultAsync();
+
         return new BookingDetailsViewModel
         {
             Id = booking.Id,
@@ -456,6 +461,8 @@ public class BookingService(
             PaidByCompany = booking.PaidByCompany,
             CompanyName = booking.Company?.Name,
             CoveredHours = booking.CoveredHours,
+            CheckedInAt = checkIn is null ? null : TurkeyTime.ToLocal(checkIn.CheckedInAt),
+            CheckedOutAt = checkIn?.CheckedOutAt is null ? null : TurkeyTime.ToLocal(checkIn.CheckedOutAt.Value),
             CreatedAt = TurkeyTime.ToLocal(booking.CreatedAt),
             CancelledAt = booking.CancelledAt is null ? null : TurkeyTime.ToLocal(booking.CancelledAt.Value),
             CancelReason = booking.CancelReason,

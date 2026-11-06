@@ -11,6 +11,8 @@ public class BookingDetailsViewModel : BookingListItemViewModel
     // Hours paid by the company package
     public int CoveredHours { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? CheckedInAt { get; set; }
+    public DateTime? CheckedOutAt { get; set; }
     public DateTime? CancelledAt { get; set; }
     public string? CancelReason { get; set; }
     public int FreeCancellationHours { get; set; }

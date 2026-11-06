@@ -87,6 +87,20 @@
                         <dt class="fw-normal text-secondary">Booked on</dt>
                         <dd class="mb-0 text-end">@Model.CreatedAt.ToString("d MMM yyyy, HH:mm")</dd>
                     </div>
+                    @if (Model.CheckedInAt is not null)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">Checked in</dt>
+                            <dd class="mb-0 text-end">@Model.CheckedInAt.Value.ToString("HH:mm")</dd>
+                        </div>
+                    }
+                    @if (Model.CheckedOutAt is not null)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">Checked out</dt>
+                            <dd class="mb-0 text-end">@Model.CheckedOutAt.Value.ToString("HH:mm")</dd>
+                        </div>
+                    }
                     @if (Model.RefundedAmount > 0)
                     {
                         <div class="d-flex justify-content-between gap-3">

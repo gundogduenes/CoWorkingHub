@@ -33,6 +33,7 @@ public class VenueDashboardViewModel
     public int MonthBookingCount { get; set; }
     public decimal MonthRevenue { get; set; }
     public int ActiveSubscriberCount { get; set; }
+    public int InsideNowCount { get; set; }
 
     // Occupancy from bookings
     public int BusyNowCount { get; set; }

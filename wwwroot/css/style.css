@@ -1642,3 +1642,117 @@ h1, h2, h3, h4, h5, h6,
 .spend-cell {
     min-width: 200px;
 }
+
+/* ===== 21. Kiosk and check-in ===== */
+/* Pairing code on the venue Kiosks page */
+.pair-code {
+    font-family: var(--bs-font-monospace);
+    font-size: 2.5rem;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+}
+
+/* Full-screen kiosk tablet */
+.kiosk-body {
+    min-height: 100vh;
+    background: var(--ch-navy);
+}
+
+.kiosk-body .logo {
+    color: #fff;
+}
+
+.kiosk-body .logo-mark {
+    background: var(--ch-accent);
+}
+
+.kiosk-pair-card {
+    max-width: 420px;
+}
+
+.pair-input {
+    font-family: var(--bs-font-monospace);
+    font-size: 2rem;
+    letter-spacing: 0.4em;
+    text-align: center;
+}
+
+.kiosk-qr {
+    width: min(46vh, 80vw);
+    aspect-ratio: 1;
+}
+
+.kiosk-qr svg {
+    width: 100%;
+    height: 100%;
+}
+
+.kiosk-code {
+    font-family: var(--bs-font-monospace);
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+}
+
+.kiosk-timer {
+    height: 4px;
+    --bs-progress-bar-bg: var(--ch-accent);
+}
+
+/* Action switch on the customer check-in page */
+.checkin-switch {
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    background: #fff;
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.checkin-seg {
+    flex: 1 1 0;
+    padding-top: 0.8rem;
+    padding-bottom: 0.8rem;
+    border: 0;
+    border-radius: 50rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--bs-secondary-color);
+}
+
+.checkin-seg:hover {
+    background: var(--bs-tertiary-bg);
+}
+
+.btn-check:checked + .checkin-seg {
+    background: var(--ch-navy);
+    color: #fff;
+}
+
+@media (max-width: 575.98px) {
+    .checkin-seg {
+        padding-left: 0.25rem;
+        padding-right: 0.25rem;
+        font-size: 0.9rem;
+    }
+}
+
+/* Camera area */
+.scan-box {
+    position: relative;
+    aspect-ratio: 1;
+    max-width: 320px;
+    margin: 0 auto;
+    border-radius: 1rem;
+    overflow: hidden;
+    background: #1b2433;
+}
+
+.scan-reader {
+    position: absolute;
+    inset: 0;
+}
+
+.scan-reader video {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+}

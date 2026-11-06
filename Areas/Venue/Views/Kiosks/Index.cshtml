@@ -1,0 +1,119 @@
+﻿@model KiosksIndexViewModel
+@{
+    ViewData["Title"] = "Kiosks";
+}
+
+@if (Model.PairingCode is not null)
+{
+    <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-body p-4 d-flex flex-wrap align-items-center gap-4">
+            <div class="me-auto">
+                <span class="small text-secondary d-block mb-1">Pairing code · @Model.PairingDeviceName</span>
+                <span class="pair-code">@Model.PairingCode.Insert(3, " ")</span>
+            </div>
+            <div class="small d-grid gap-1">
+                <span><i class="bi bi-clock me-1 text-secondary" aria-hidden="true"></i>Valid until @Model.PairingExpiresAt?.ToString("HH:mm")</span>
+                <span><i class="bi bi-tablet me-1 text-secondary" aria-hidden="true"></i>Open <code class="text-body">/Kiosk</code> on the tablet</span>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Kiosks</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
+        <button type="button" class="btn btn-primary btn-sm ms-auto" data-bs-toggle="modal" data-bs-target="#addKioskModal">
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add kiosk
+        </button>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body p-4 text-secondary">No kiosks yet.</div>
+    }
+    else
+    {
+        <ul class="list-group list-group-flush">
+            @foreach (var kiosk in Model.Items)
+            {
+                var revoked = kiosk.Status == KioskStatus.Revoked;
+                var info = kiosk.PairedAt is null ? "Not paired yet" : $"Paired {kiosk.PairedAt.Value:d MMM yyyy}";
+                if (!revoked && kiosk.LastSeenAt is not null)
+                {
+                    info += $" · Seen {kiosk.LastSeenAt.Value:d MMM, HH:mm}";
+                }
+                <li class="list-group-item d-flex align-items-center gap-3 px-4 py-3 @(revoked ? "opacity-75" : null)">
+                    <span class="icon-box mb-0 flex-shrink-0"><i class="bi bi-tablet" aria-hidden="true"></i></span>
+                    <div class="me-auto min-w-0">
+                        <strong class="d-block text-truncate">@kiosk.Name</strong>
+                        <span class="small text-secondary">@info</span>
+                    </div>
+                    @if (revoked)
+                    {
+                        <span class="badge rounded-pill bg-danger-subtle text-danger-emphasis">Revoked</span>
+                    }
+                    else if (kiosk.Status == KioskStatus.PendingPairing)
+                    {
+                        <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Waiting for pairing</span>
+                    }
+                    else if (kiosk.IsOnline)
+                    {
+                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Online</span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Offline</span>
+                    }
+                    @if (!revoked)
+                    {
+                        <div class="dropdown flex-shrink-0">
+                            <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Options for @kiosk.Name">
+                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    @if (kiosk.Status == KioskStatus.Active)
+                                    {
+                                        <form asp-action="NewCode" asp-route-id="@kiosk.Id" method="post" data-confirm-title="New pairing code" data-confirm="@kiosk.Name will be unpaired until the new code is entered.">
+                                            <button type="submit" class="dropdown-item"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>New pairing code</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-action="NewCode" asp-route-id="@kiosk.Id" method="post">
+                                            <button type="submit" class="dropdown-item"><i class="bi bi-arrow-repeat me-2" aria-hidden="true"></i>New pairing code</button>
+                                        </form>
+                                    }
+                                </li>
+                                <li>
+                                    <form asp-action="Revoke" asp-route-id="@kiosk.Id" method="post" data-confirm-danger data-confirm-title="Revoke kiosk" data-confirm="@kiosk.Name will stop working. This cannot be undone.">
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-slash-circle me-2" aria-hidden="true"></i>Revoke</button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+<div class="modal fade" id="addKioskModal" tabindex="-1" aria-labelledby="addKioskTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form asp-action="Create" method="post" class="modal-content border-0 rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <h3 class="modal-title fs-5" id="addKioskTitle">Add kiosk</h3>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <label for="Name" class="form-label">Name</label>
+                <input type="text" id="Name" name="Name" class="form-control" maxlength="100" placeholder="Entrance tablet" required>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-dark">Add kiosk</button>
+            </div>
+        </form>
+    </div>
+</div>

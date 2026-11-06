@@ -1,0 +1,101 @@
+﻿@model CoWorkingHub.ViewModels.CheckIns.CheckInPageViewModel
+@{
+    ViewData["Title"] = "Check in";
+
+    // Only the actions that fit the current state
+    var actions = Model.State switch
+    {
+        CheckInState.Inside => new[] { (CheckInAction.Break, "bi-cup-hot", "Take a break"), (CheckInAction.Out, "bi-box-arrow-right", "Check out") },
+        CheckInState.OnBreak => new[] { (CheckInAction.Back, "bi-box-arrow-in-right", "Back inside") },
+        _ => new[] { (CheckInAction.In, "bi-box-arrow-in-right", "Check in") }
+    };
+}
+
+<div class="container py-4 py-lg-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <h1 class="h2 mb-4">Check in</h1>
+
+            <form asp-action="Submit" method="post" id="checkInForm">
+                <div class="checkin-switch d-flex p-1 rounded-pill">
+                    @for (var i = 0; i < actions.Length; i++)
+                    {
+                        var (action, icon, text) = actions[i];
+                        <input type="radio" class="btn-check" name="Action" id="action@(action)" value="@action" checked="@(i == 0)">
+                        <label class="btn checkin-seg" for="action@(action)"><i class="bi @icon me-2" aria-hidden="true"></i>@text</label>
+                    }
+                </div>
+
+                <div class="card border-0 rounded-4 shadow-sm mb-4">
+                    <div class="card-body p-4">
+                        <div class="scan-box d-flex align-items-center justify-content-center">
+                            <div id="scanReader" class="scan-reader"></div>
+                            <button type="button" class="btn btn-light btn-lg rounded-pill px-4 fw-semibold position-relative" data-scan-start>
+                                <i class="bi bi-qr-code-scan me-2" aria-hidden="true"></i>Scan QR code
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light rounded-pill position-absolute top-0 end-0 m-2 d-none" data-scan-stop aria-label="Close camera">
+                                <i class="bi bi-x-lg" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="small text-danger text-center mt-2 d-none" data-scan-error></div>
+
+                        <input type="hidden" name="Kiosk">
+                        <label for="Code" class="form-label small text-secondary mt-4">Or enter the code on the kiosk</label>
+                        <div class="input-group">
+                            <input type="text" id="Code" name="Code" class="form-control text-uppercase" maxlength="6" placeholder="K7P2QX" autocomplete="off" required>
+                            <button type="submit" class="btn btn-primary">Send</button>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            @if (Model.State != CheckInState.Outside)
+            {
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="icon-box mb-0 flex-shrink-0"><i class="bi bi-building" aria-hidden="true"></i></span>
+                            <div class="me-auto min-w-0">
+                                <h2 class="h5 mb-1">@Model.CurrentVenueName</h2>
+                                @if (Model.Source is not null)
+                                {
+                                    <span class="small text-secondary d-block"><i class="bi bi-calendar3 me-1" aria-hidden="true"></i>@Model.Source</span>
+                                }
+                            </div>
+                            @if (Model.State == CheckInState.OnBreak)
+                            {
+                                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">On break</span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Inside</span>
+                            }
+                        </div>
+                        <dl class="small mb-0 border-top pt-3 mt-3 d-grid gap-2">
+                            <div class="d-flex justify-content-between">
+                                <dt class="fw-normal text-secondary">Checked in</dt>
+                                <dd class="mb-0">@Model.CheckedInAt?.ToString("HH:mm")</dd>
+                            </div>
+                            @if (Model.BreakStartedAt is not null)
+                            {
+                                <div class="d-flex justify-content-between">
+                                    <dt class="fw-normal text-secondary">Break since</dt>
+                                    <dd class="mb-0">@Model.BreakStartedAt.Value.ToString("HH:mm")</dd>
+                                </div>
+                            }
+                            <div class="d-flex justify-content-between">
+                                <dt class="fw-normal text-secondary">Breaks</dt>
+                                <dd class="mb-0">@Model.TotalBreakMinutes min</dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/html5-qrcode/html5-qrcode.min.js"></script>
+    <script src="~/js/checkin.js" asp-append-version="true"></script>
+}

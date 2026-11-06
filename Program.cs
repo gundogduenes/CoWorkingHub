@@ -5,8 +5,10 @@ using CoWorkingHub.Models;
 using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.Services.Catalog;
+using CoWorkingHub.Services.CheckIns;
 using CoWorkingHub.Services.Companies;
 using CoWorkingHub.Services.Files;
+using CoWorkingHub.Services.Kiosks;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.Services.Payments;
@@ -112,6 +114,9 @@ builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<ISubscriptionRenewalService, SubscriptionRenewalService>();
 builder.Services.AddHostedService<BookingReminderService>();
 builder.Services.AddHostedService<SubscriptionRenewalWorker>();
+builder.Services.AddScoped<IKioskService, KioskService>();
+builder.Services.AddScoped<ICheckInService, CheckInService>();
+builder.Services.AddHostedService<CheckOutWorker>();
 
 var app = builder.Build();
 

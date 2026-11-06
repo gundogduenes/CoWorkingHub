@@ -1,0 +1,20 @@
+﻿@model CoWorkingHub.ViewModels.Kiosk.KioskPairViewModel
+@{
+    Layout = "_KioskLayout";
+}
+
+<main class="flex-grow-1 d-flex flex-column align-items-center justify-content-center gap-4 p-3">
+    <span class="logo"><span class="logo-mark">C</span>CoWorkingHub</span>
+    <div class="card border-0 rounded-4 shadow text-body w-100 kiosk-pair-card">
+        <div class="card-body p-4 p-sm-5 text-center">
+            <h1 class="h4 mb-4">Pair this kiosk</h1>
+            <form asp-action="Pair" method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small text-start"></div>
+                <label asp-for="Code" class="visually-hidden">Pairing code</label>
+                <input asp-for="Code" class="form-control form-control-lg pair-input" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off" autofocus>
+                <span asp-validation-for="Code" class="d-block small text-danger mt-2"></span>
+                <button type="submit" class="btn btn-primary btn-lg w-100 mt-3">Pair</button>
+            </form>
+        </div>
+    </div>
+</main>
