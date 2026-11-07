@@ -78,8 +78,22 @@ public class CatalogService(AppDbContext db, IVenueSettingsService settingsServi
         var page = Math.Clamp(search.Page, 1, totalPages);
         search.Page = page;
 
+        // Price sorts use the same lowest price as the card
+        query = search.Sort switch
+        {
+            VenueSort.PriceLow => query.OrderBy(v => v.Spaces
+                .Where(s => !s.IsDeleted && s.Status == SpaceStatus.Active
+                    && (type == null || s.Type == type) && s.Capacity >= people)
+                .Min(s => s.HourlyPrice)).ThenBy(v => v.Name),
+            VenueSort.PriceHigh => query.OrderByDescending(v => v.Spaces
+                .Where(s => !s.IsDeleted && s.Status == SpaceStatus.Active
+                    && (type == null || s.Type == type) && s.Capacity >= people)
+                .Min(s => s.HourlyPrice)).ThenBy(v => v.Name),
+            VenueSort.Name => query.OrderBy(v => v.Name),
+            _ => query.OrderByDescending(v => v.PublishedAt)
+        };
+
         var venues = await query
-            .OrderByDescending(v => v.PublishedAt)
             .Skip((page - 1) * PageSize)
             .Take(PageSize)
             .Select(v => new

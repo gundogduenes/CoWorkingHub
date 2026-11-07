@@ -20,5 +20,7 @@ public class VenueSearchViewModel
     // A venue must have all of them
     public List<string> Amenities { get; set; } = new();
 
+    public VenueSort Sort { get; set; } = VenueSort.Newest;
+
     public int Page { get; set; } = 1;
 }

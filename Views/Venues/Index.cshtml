@@ -3,7 +3,6 @@
     ViewData["Title"] = "Venues";
 
     var search = Model.Search;
-    var amenityText = search.Amenities.Count > 0 ? string.Join(", ", search.Amenities) : "Any";
     var spaceTypes = new (SpaceType Type, string Text)[]
     {
         (SpaceType.Desk, "Desk"),
@@ -11,6 +10,26 @@
         (SpaceType.PrivateOffice, "Private office")
     };
     var peopleOptions = new (int Value, string Text)[] { (1, "1+ person"), (2, "2+ people"), (5, "5+ people"), (10, "10+ people") };
+    var sortOptions = new (VenueSort Value, string Text)[]
+    {
+        (VenueSort.Newest, "Newest"),
+        (VenueSort.PriceLow, "Price: low to high"),
+        (VenueSort.PriceHigh, "Price: high to low"),
+        (VenueSort.Name, "Name: A to Z")
+    };
+
+    var typeText = spaceTypes.FirstOrDefault(t => t.Type == search.Type).Text;
+    var peopleText = peopleOptions.FirstOrDefault(p => p.Value == search.People).Text;
+    var sortText = sortOptions.First(s => s.Value == search.Sort).Text;
+
+    // Number of filters in use (search text not counted)
+    var filterCount = 0;
+    if (!string.IsNullOrEmpty(search.City)) filterCount++;
+    if (!string.IsNullOrEmpty(search.District)) filterCount++;
+    if (search.Date is not null) filterCount++;
+    if (search.Type is not null) filterCount++;
+    if (search.People is not null) filterCount++;
+    if (search.Amenities.Count > 0) filterCount++;
 
     // Page link that keeps every filter
     string PageUrl(int page)
@@ -23,6 +42,7 @@
             new("Date", search.Date?.ToString("yyyy-MM-dd")),
             new("Type", search.Type?.ToString()),
             new("People", search.People?.ToString()),
+            new("Sort", search.Sort.ToString()),
             new("Page", page.ToString())
         };
         query.AddRange(search.Amenities.Select(a => new KeyValuePair<string, string?>("Amenities", a)));
@@ -35,85 +55,153 @@
     <div class="container">
         <h1 class="section-title mb-4">Venues</h1>
 
-        <form asp-controller="Venues" asp-action="Index" method="get" class="card border-0 rounded-4 shadow-sm">
+        <form id="venueSearch" asp-controller="Venues" asp-action="Index" method="get" class="card border-0 rounded-4 shadow-sm">
             <div class="card-body p-3 p-md-4">
-                <div class="row g-3 align-items-end">
-                    <div class="col-12 col-lg-6">
-                        <label for="Query" class="form-label">Search</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-                            <input type="search" id="Query" name="Query" value="@search.Query" class="form-control border-start-0" placeholder="Venue or district">
-                        </div>
+                <div class="d-flex flex-column flex-md-row gap-2">
+                    <div class="input-group flex-grow-1">
+                        <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <input type="search" id="Query" name="Query" value="@search.Query" class="form-control border-start-0" placeholder="Venue or district" aria-label="Search">
                     </div>
-                    <div class="col-6 col-lg-3">
-                        <label for="City" class="form-label">City</label>
-                        <select id="City" name="City" class="form-select" data-submit-on-change>
-                            <option value="">All cities</option>
-                            @foreach (var city in Model.Cities)
-                            {
-                                <option value="@city" selected="@(city == search.City)">@city</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-lg-3">
-                        <label for="District" class="form-label">District</label>
-                        <select id="District" name="District" class="form-select" disabled="@(Model.Districts.Count == 0)">
-                            <option value="">All districts</option>
-                            @foreach (var district in Model.Districts)
-                            {
-                                <option value="@district" selected="@(district == search.District)">@district</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-lg-2">
-                        <label for="Date" class="form-label">Date</label>
-                        <input type="date" id="Date" name="Date" value="@search.Date?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control">
-                    </div>
-                    <div class="col-6 col-lg-2">
-                        <label for="Type" class="form-label">Space type</label>
-                        <select id="Type" name="Type" class="form-select">
-                            <option value="">All</option>
-                            @foreach (var type in spaceTypes)
-                            {
-                                <option value="@type.Type" selected="@(type.Type == search.Type)">@type.Text</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-lg-2">
-                        <label for="People" class="form-label">People</label>
-                        <select id="People" name="People" class="form-select">
-                            <option value="">Any</option>
-                            @foreach (var people in peopleOptions)
-                            {
-                                <option value="@people.Value" selected="@(people.Value == search.People)">@people.Text</option>
-                            }
-                        </select>
-                    </div>
-                    <div class="col-6 col-lg-3">
-                        <span class="form-label d-block" id="amenitiesLabel">Amenities</span>
+                    <button type="submit" class="btn btn-primary px-4">Search</button>
+                </div>
+
+                <button type="button" class="btn btn-sm btn-filter dropdown-toggle w-100 mt-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#venueFilters"
+                        aria-expanded="false" aria-controls="venueFilters">
+                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>Filters
+                    @if (filterCount > 0)
+                    {
+                        <span class="badge rounded-pill text-bg-primary ms-1">@filterCount</span>
+                    }
+                </button>
+
+                <div class="collapse d-md-block" id="venueFilters" data-remember-open>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
                         <div class="dropdown">
-                            <button type="button" class="form-select text-start text-truncate" data-bs-toggle="dropdown" data-bs-auto-close="outside"
-                                    aria-expanded="false" aria-labelledby="amenitiesLabel" data-amenity-text>@amenityText</button>
-                            <div class="dropdown-menu p-3 w-100">
-                                @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
+                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.City is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span>City</span>@if (search.City is not null) {<text>: <span class="fw-semibold">@search.City</span></text>}
+                            </button>
+                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                    <input class="form-check-input mt-0" type="radio" name="City" value="" checked="@(search.City is null)" data-submit-on-change>All cities
+                                </label>
+                                @foreach (var city in Model.Cities)
                                 {
-                                    var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
-                                    <div class="form-check py-1">
-                                        <input class="form-check-input" type="checkbox" id="amenity-@i" name="Amenities" value="@amenity" checked="@search.Amenities.Contains(amenity)">
-                                        <label class="form-check-label" for="amenity-@i">@amenity</label>
-                                    </div>
+                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                        <input class="form-check-input mt-0" type="radio" name="City" value="@city" checked="@(city == search.City)" data-submit-on-change>@city
+                                    </label>
                                 }
                             </div>
                         </div>
-                    </div>
-                    <div class="col-12 col-lg-3">
-                        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.District is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false"
+                                    disabled="@(Model.Districts.Count == 0)">
+                                <span>District</span>@if (search.District is not null) {<text>: <span class="fw-semibold">@search.District</span></text>}
+                            </button>
+                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                    <input class="form-check-input mt-0" type="radio" name="District" value="" checked="@(search.District is null)" data-submit-on-change>All districts
+                                </label>
+                                @foreach (var district in Model.Districts)
+                                {
+                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                        <input class="form-check-input mt-0" type="radio" name="District" value="@district" checked="@(district == search.District)" data-submit-on-change>@district
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.Date is null ? null : "is-set")" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <span>Date</span>@if (search.Date is not null) {<text>: <span class="fw-semibold">@search.Date.Value.ToString("d MMM yyyy")</span></text>}
+                            </button>
+                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                <label for="Date" class="form-label small px-1">Date</label>
+                                <input type="date" id="Date" name="Date" value="@search.Date?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm">
+                                <div class="border-top mt-2 pt-2">
+                                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.Type is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span>Space type</span>@if (search.Type is not null) {<text>: <span class="fw-semibold">@typeText</span></text>}
+                            </button>
+                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                    <input class="form-check-input mt-0" type="radio" name="Type" value="" checked="@(search.Type is null)" data-submit-on-change>All
+                                </label>
+                                @foreach (var type in spaceTypes)
+                                {
+                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                        <input class="form-check-input mt-0" type="radio" name="Type" value="@type.Type" checked="@(type.Type == search.Type)" data-submit-on-change>@type.Text
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.People is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span>People</span>@if (search.People is not null) {<text>: <span class="fw-semibold">@peopleText</span></text>}
+                            </button>
+                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                    <input class="form-check-input mt-0" type="radio" name="People" value="" checked="@(search.People is null)" data-submit-on-change>Any
+                                </label>
+                                @foreach (var people in peopleOptions)
+                                {
+                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                        <input class="form-check-input mt-0" type="radio" name="People" value="@people.Value" checked="@(people.Value == search.People)" data-submit-on-change>@people.Text
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.Amenities.Count == 0 ? null : "is-set")" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <span>Amenities</span>@if (search.Amenities.Count > 0) {<text>: <span class="fw-semibold">@search.Amenities.Count</span></text>}
+                            </button>
+                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
+                                {
+                                    var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
+                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2" for="amenity-@i">
+                                        <input class="form-check-input mt-0" type="checkbox" id="amenity-@i" name="Amenities" value="@amenity" checked="@search.Amenities.Contains(amenity)">@amenity
+                                    </label>
+                                }
+                                <div class="border-top mt-2 pt-2">
+                                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (filterCount > 0)
+                        {
+                            <a asp-controller="Venues" asp-action="Index" asp-route-Query="@search.Query" asp-route-Sort="@search.Sort"
+                               class="btn btn-sm btn-link link-accent text-decoration-none fw-semibold"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>Clear all filters</a>
+                        }
                     </div>
                 </div>
             </div>
         </form>
 
-        <h2 class="h5 mt-5 mb-3">@Model.TotalCount @(Model.TotalCount == 1 ? "venue" : "venues")</h2>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-5 mb-3">
+            <h2 class="h5 mb-0">@Model.TotalCount @(Model.TotalCount == 1 ? "venue" : "venues")</h2>
+            <div class="dropdown">
+                <button type="button" class="btn btn-sm btn-filter dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-arrow-down-up me-1" aria-hidden="true"></i>Sort: <span class="fw-semibold">@sortText</span>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end filter-menu p-2 shadow-sm">
+                    @foreach (var sort in sortOptions)
+                    {
+                        <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                            <input class="form-check-input mt-0" type="radio" name="Sort" value="@sort.Value" form="venueSearch" checked="@(sort.Value == search.Sort)" data-submit-on-change>@sort.Text
+                        </label>
+                    }
+                </div>
+            </div>
+        </div>
 
         @if (Model.Venues.Count == 0)
         {
