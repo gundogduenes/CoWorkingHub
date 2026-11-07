@@ -12,7 +12,7 @@ namespace CoWorkingHub.Controllers;
 [AllowAnonymous]
 public class KioskController(IKioskService kioskService, ICheckInService checkInService) : Controller
 {
-    private const string KioskCookie = "KioskDevice";
+    public const string KioskCookie = "KioskDevice";
 
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -23,11 +23,13 @@ public class KioskController(IKioskService kioskService, ICheckInService checkIn
             return View("Pair", new KioskPairViewModel());
         }
 
-        var (code, secondsLeft) = KioskCode.Current(kiosk.DeviceKeyHash!);
+        var (code, secondsLeft) = KioskCode.Current(kiosk.Id, kiosk.DeviceKeyHash!);
         return View(new KioskScreenViewModel
         {
             VenueName = kiosk.Venue.Name,
             KioskName = kiosk.Name,
+            District = kiosk.Venue.District,
+            City = kiosk.Venue.City,
             QrSvg = QrSvg.Create(GetScanUrl(kiosk.Id, code)),
             ManualCode = code,
             SecondsLeft = secondsLeft,
@@ -75,7 +77,7 @@ public class KioskController(IKioskService kioskService, ICheckInService checkIn
             return Unauthorized();
         }
 
-        var (code, secondsLeft) = KioskCode.Current(kiosk.DeviceKeyHash!);
+        var (code, secondsLeft) = KioskCode.Current(kiosk.Id, kiosk.DeviceKeyHash!);
         return Json(new
         {
             qrSvg = QrSvg.Create(GetScanUrl(kiosk.Id, code)),

@@ -12,7 +12,10 @@ namespace CoWorkingHub.Controllers;
 
 // Check in and out by scanning the kiosk QR code on this page
 [Authorize]
-public class CheckInController(ICheckInService checkInService, IKioskService kioskService) : Controller
+public class CheckInController(
+    ICheckInService checkInService,
+    IKioskService kioskService,
+    IKioskScreenService kioskScreenService) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Index()
@@ -27,35 +30,42 @@ public class CheckInController(ICheckInService checkInService, IKioskService kio
         return RedirectToAction(nameof(Index));
     }
 
-    // The chosen action and the scanned or typed code, in one post
+    // The chosen action and the scanned or typed code, in one post.
+    // The result is shown on the kiosk screen; the phone only shows errors.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Submit(CheckInSubmitViewModel model)
     {
+        var userId = User.GetUserId();
         KioskDevice? kiosk = model.Kiosk is null
             ? await kioskService.FindByManualCodeAsync(model.Code)
             : await kioskService.FindByCodeAsync(model.Kiosk.Value, model.Code);
         if (kiosk is null)
         {
-            TempData["Error"] = "This code has expired. Please scan the QR code again.";
+            var expired = ServiceResult.Fail("This code has expired. Please scan the QR code again.");
+
+            // A scanned QR names its kiosk, so the warning is shown there too
+            var scannedKiosk = model.Kiosk is null ? null : await kioskService.FindActiveAsync(model.Kiosk.Value);
+            if (scannedKiosk is not null)
+            {
+                await kioskScreenService.ShowScanAsync(scannedKiosk, userId, model.Action, expired);
+            }
+
+            TempData["Error"] = expired.Error;
             return RedirectToAction(nameof(Index));
         }
 
-        var userId = User.GetUserId();
-        var (result, success) = model.Action switch
+        var result = model.Action switch
         {
-            CheckInAction.In => (await checkInService.CheckInAsync(userId, kiosk.Id), "You are checked in. Welcome!"),
-            CheckInAction.Break => (await checkInService.BreakAsync(userId, kiosk.Id), "Enjoy your break."),
-            CheckInAction.Back => (await checkInService.BackAsync(userId, kiosk.Id), "Welcome back."),
-            CheckInAction.Out => (await checkInService.CheckOutAsync(userId, kiosk.Id), "You are checked out. See you soon!"),
-            _ => (ServiceResult.Fail("Please choose an action."), "")
+            CheckInAction.In => await checkInService.CheckInAsync(userId, kiosk.Id),
+            CheckInAction.Break => await checkInService.BreakAsync(userId, kiosk.Id),
+            CheckInAction.Back => await checkInService.BackAsync(userId, kiosk.Id),
+            CheckInAction.Out => await checkInService.CheckOutAsync(userId, kiosk.Id),
+            _ => ServiceResult.Fail("Please choose an action.")
         };
 
-        if (result.Succeeded)
-        {
-            TempData["Success"] = success;
-        }
-        else
+        await kioskScreenService.ShowScanAsync(kiosk, userId, model.Action, result);
+        if (!result.Succeeded)
         {
             TempData["Error"] = result.Error;
         }

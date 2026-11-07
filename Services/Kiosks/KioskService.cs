@@ -138,13 +138,18 @@ public class KioskService(AppDbContext db) : IKioskService
         return kiosk;
     }
 
-    public async Task<KioskDevice?> FindByCodeAsync(Guid kioskId, string? code)
+    public Task<KioskDevice?> FindActiveAsync(Guid kioskId)
     {
-        var kiosk = await db.KioskDevices
+        return db.KioskDevices
             .Include(k => k.Venue)
             .FirstOrDefaultAsync(k => k.Id == kioskId && k.Status == KioskStatus.Active);
+    }
 
-        return kiosk is not null && KioskCode.IsCurrent(kiosk.DeviceKeyHash!, code) ? kiosk : null;
+    public async Task<KioskDevice?> FindByCodeAsync(Guid kioskId, string? code)
+    {
+        var kiosk = await FindActiveAsync(kioskId);
+
+        return kiosk is not null && KioskCode.IsCurrent(kiosk.Id, kiosk.DeviceKeyHash!, code) ? kiosk : null;
     }
 
     public async Task<KioskDevice?> FindByManualCodeAsync(string? code, Guid? venueId = null)
@@ -159,7 +164,7 @@ public class KioskService(AppDbContext db) : IKioskService
             .Where(k => k.Status == KioskStatus.Active && (venueId == null || k.VenueId == venueId))
             .ToListAsync();
 
-        return kiosks.FirstOrDefault(k => KioskCode.IsCurrent(k.DeviceKeyHash!, code));
+        return kiosks.FirstOrDefault(k => KioskCode.IsCurrent(k.Id, k.DeviceKeyHash!, code));
     }
 
     private static string SetPairingCode(KioskDevice kiosk)
