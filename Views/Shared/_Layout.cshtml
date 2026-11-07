@@ -29,6 +29,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/lib/sweetalert2/sweetalert2.min.css" />
     @* Page-specific library styles, before style.css *@
     @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
@@ -97,16 +98,6 @@
     </header>
 
     <main class="flex-grow-1">
-        @* TempData messages *@
-        @if (TempData["Success"] is string success)
-        {
-            <div class="container mt-4"><div class="alert alert-success d-flex align-items-center gap-2 mb-0"><i class="bi bi-check-circle" aria-hidden="true"></i>@success</div></div>
-        }
-        @if (TempData["Error"] is string error)
-        {
-            <div class="container mt-4"><div class="alert alert-danger d-flex align-items-center gap-2 mb-0"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>@error</div></div>
-        }
-
         @RenderBody()
     </main>
 
@@ -140,25 +131,11 @@
         </div>
     </footer>
 
-    @* Confirm dialog (form[data-confirm]) *@
-    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content border-0 rounded-4 text-center">
-                <div class="modal-body p-4">
-                    <span class="icon-box icon-box-lg mx-auto" data-confirm-icon><i class="bi bi-question-lg" aria-hidden="true"></i></span>
-                    <h3 class="h5 mb-2" id="confirmTitle" data-confirm-title>Are you sure?</h3>
-                    <p class="text-secondary mb-4" data-confirm-text></p>
-                    <div class="d-grid gap-2">
-                        <button type="button" class="btn btn-dark" data-confirm-ok>Yes, continue</button>
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    <partial name="_ToastMessages" />
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/sweetalert2/sweetalert2.min.js"></script>
     <script src="~/js/script.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
