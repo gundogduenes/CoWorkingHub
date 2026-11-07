@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.CheckIns;
 
-public class CheckInService(AppDbContext db, IKioskService kioskService) : ICheckInService
+public class CheckInService(
+    AppDbContext db,
+    IKioskService kioskService,
+    IKioskScreenService kioskScreenService) : ICheckInService
 {
     // A booking can be checked in this early
     private static readonly TimeSpan EarlyCheckIn = TimeSpan.FromMinutes(15);
@@ -142,7 +145,9 @@ public class CheckInService(AppDbContext db, IKioskService kioskService) : IChec
             return ServiceResult.Fail("No customer has this email.");
         }
 
-        return await CheckInAtKioskAsync(user.Id, kiosk);
+        var result = await CheckInAtKioskAsync(user.Id, kiosk);
+        await kioskScreenService.ShowScanAsync(kiosk, user.Id, CheckInAction.In, result);
+        return result;
     }
 
     public async Task<ServiceResult> StaffCheckOutAsync(Guid venueId, Guid checkInId)

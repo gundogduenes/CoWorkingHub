@@ -21,6 +21,9 @@ public interface IKioskService
     // The paired tablet of the cookie, or null
     Task<KioskDevice?> FindByCookieAsync(string? cookie);
 
+    // A paired kiosk, without checking the code
+    Task<KioskDevice?> FindActiveAsync(Guid kioskId);
+
     // The kiosk if the code is its current one
     Task<KioskDevice?> FindByCodeAsync(Guid kioskId, string? code);
 

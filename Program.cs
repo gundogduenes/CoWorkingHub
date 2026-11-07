@@ -1,5 +1,6 @@
 ﻿using System.Threading.RateLimiting;
 using CoWorkingHub.Data;
+using CoWorkingHub.Hubs;
 using CoWorkingHub.Middleware;
 using CoWorkingHub.Models;
 using CoWorkingHub.Services.Auth;
@@ -28,6 +29,9 @@ var builder = WebApplication.CreateBuilder(args);
 
 // MVC and database
 builder.Services.AddControllersWithViews();
+
+// Live kiosk screens
+builder.Services.AddSignalR();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -122,6 +126,7 @@ builder.Services.AddScoped<ISubscriptionRenewalService, SubscriptionRenewalServi
 builder.Services.AddHostedService<BookingReminderService>();
 builder.Services.AddHostedService<SubscriptionRenewalWorker>();
 builder.Services.AddScoped<IKioskService, KioskService>();
+builder.Services.AddScoped<IKioskScreenService, KioskScreenService>();
 builder.Services.AddScoped<ICheckInService, CheckInService>();
 builder.Services.AddHostedService<CheckOutWorker>();
 
@@ -168,6 +173,8 @@ app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+app.MapHub<KioskHub>("/hubs/kiosk");
 
 app.MapControllerRoute(
     name: "default",

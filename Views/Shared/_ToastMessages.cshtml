@@ -1,0 +1,9 @@
+﻿@* TempData messages, shown as toasts by script.js *@
+@if (TempData["Success"] is string success)
+{
+    <div hidden data-toast="success" data-toast-text="@success"></div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div hidden data-toast="error" data-toast-text="@error"></div>
+}

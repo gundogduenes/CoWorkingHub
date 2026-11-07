@@ -7,13 +7,12 @@
 
     const startButton = form.querySelector("[data-scan-start]");
     const stopButton = form.querySelector("[data-scan-stop]");
-    const error = form.querySelector("[data-scan-error]");
     let scanner = null;
     let sent = false;
 
+    // toast comes from script.js
     function showError(text) {
-        error.textContent = text;
-        error.classList.toggle("d-none", !text);
+        toast.fire({ icon: "error", title: text, timer: 6000 });
     }
 
     async function stop() {
@@ -39,7 +38,10 @@
         const kiosk = url ? url.searchParams.get("kiosk") : null;
         const code = url ? url.searchParams.get("code") : null;
         if (!kiosk || !code) {
-            showError("This is not a kiosk QR code.");
+            // The camera reads the same QR many times a second
+            if (!Swal.isVisible()) {
+                showError("This is not a kiosk QR code.");
+            }
             return;
         }
 
@@ -53,7 +55,6 @@
     }
 
     startButton.addEventListener("click", async function () {
-        showError("");
         startButton.classList.add("d-none");
         stopButton.classList.remove("d-none");
         scanner = scanner || new Html5Qrcode("scanReader");

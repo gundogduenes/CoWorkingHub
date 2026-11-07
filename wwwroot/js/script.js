@@ -31,7 +31,6 @@ if (contactForm) {
         const subject = document.getElementById("subject");
         const message = document.getElementById("message");
         const consent = document.getElementById("consent");
-        const result = document.getElementById("contactMessage");
 
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         const phoneDigits = phone.value.replace(/\D/g, "");
@@ -46,66 +45,71 @@ if (contactForm) {
         consent.classList.toggle("is-invalid", !consent.checked);
         valid = consent.checked && valid;
 
-        result.hidden = false;
-
         if (!valid) {
-            result.textContent = "Please fix the highlighted fields.";
-            result.className = "alert alert-danger mt-3 mb-0";
+            toast.fire({ icon: "error", title: "Please fix the highlighted fields.", timer: 6000 });
             return;
         }
 
-        result.textContent = "Thanks, " + fullName.value.trim() + "! We received your message and will get back to you soon.";
-        result.className = "alert alert-success mt-3 mb-0";
+        toast.fire({ icon: "success", title: "Thanks, " + fullName.value.trim() + "! We received your message and will get back to you soon.", timer: 4000 });
         contactForm.reset();
         document.getElementById("typeIndividual").checked = true;
     });
 }
 
-// Confirm dialog
-const confirmModal = document.getElementById("confirmModal");
-
-if (confirmModal) {
-    const modal = bootstrap.Modal.getOrCreateInstance(confirmModal);
-    let pendingForm = null;
-
-    document.querySelectorAll("form[data-confirm]").forEach(function (form) {
-        form.addEventListener("submit", function (event) {
-            if (form.dataset.confirmed === "true") {
-                return;
-            }
-
-            event.preventDefault();
-            pendingForm = form;
-            confirmModal.querySelector("[data-confirm-title]").textContent = (form.dataset.confirmTitle || "Are you sure") + "?";
-            confirmModal.querySelector("[data-confirm-text]").textContent = form.dataset.confirm;
-
-            // Red icon and button for actions that remove or end something
-            const danger = form.hasAttribute("data-confirm-danger");
-            const icon = confirmModal.querySelector("[data-confirm-icon]");
-            const ok = confirmModal.querySelector("[data-confirm-ok]");
-
-            icon.classList.toggle("bg-danger-subtle", danger);
-            icon.classList.toggle("text-danger", danger);
-            icon.querySelector("i").className = danger ? "bi bi-exclamation-lg" : "bi bi-question-lg";
-            ok.className = danger ? "btn btn-danger" : "btn btn-dark";
-            ok.textContent = form.dataset.confirmTitle || "Yes, continue";
-            modal.show();
-        });
-    });
-
-    confirmModal.querySelector("[data-confirm-ok]").addEventListener("click", function () {
-        if (pendingForm) {
-            pendingForm.dataset.confirmed = "true";
-            pendingForm.requestSubmit();
+// Confirm dialog (form[data-confirm])
+document.querySelectorAll("form[data-confirm]").forEach(function (form) {
+    form.addEventListener("submit", function (event) {
+        if (form.dataset.confirmed === "true") {
+            return;
         }
 
-        modal.hide();
-    });
+        event.preventDefault();
 
-    confirmModal.addEventListener("hidden.bs.modal", function () {
-        pendingForm = null;
+        // Red button for actions that remove or end something
+        const danger = form.hasAttribute("data-confirm-danger");
+        Swal.fire({
+            title: (form.dataset.confirmTitle || "Are you sure") + "?",
+            text: form.dataset.confirm,
+            icon: danger ? "warning" : "question",
+            iconColor: danger ? "#dc3545" : "#d95f00",
+            showCancelButton: true,
+            confirmButtonText: form.dataset.confirmTitle || "Yes, continue",
+            cancelButtonText: "Cancel",
+            reverseButtons: true,
+            buttonsStyling: false,
+            customClass: {
+                confirmButton: danger ? "btn btn-danger" : "btn btn-dark",
+                cancelButton: "btn btn-light border"
+            }
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                form.dataset.confirmed = "true";
+                form.requestSubmit();
+            }
+        });
     });
-}
+});
+
+// Success and error messages from the server (_ToastMessages)
+const toast = Swal.mixin({
+    toast: true,
+    position: "top-end",
+    showConfirmButton: false,
+    timerProgressBar: true,
+    didOpen: function (popup) {
+        popup.addEventListener("mouseenter", Swal.stopTimer);
+        popup.addEventListener("mouseleave", Swal.resumeTimer);
+    }
+});
+
+document.querySelectorAll("[data-toast]").forEach(function (message) {
+    const success = message.dataset.toast === "success";
+    toast.fire({
+        icon: success ? "success" : "error",
+        title: message.dataset.toastText,
+        timer: success ? 4000 : 6000
+    });
+});
 
 // Password strength (length, uppercase, digit, symbol)
 document.querySelectorAll("[data-strength-for]").forEach(function (bar) {
@@ -161,22 +165,30 @@ document.querySelectorAll("select[data-district-for]").forEach(function (distric
     });
 });
 
-// Select that submits its form on change (venue picker)
-document.querySelectorAll("[data-submit-on-change]").forEach(function (select) {
-    select.addEventListener("change", function () {
-        select.form.submit();
+// Mobile filter panel stays open after the page reloads
+document.querySelectorAll("[data-remember-open]").forEach(function (panel) {
+    const key = "open-" + panel.id;
+
+    try {
+        if (sessionStorage.getItem(key) === "1") {
+            panel.classList.add("show");
+            document.querySelector('[data-bs-target="#' + panel.id + '"]')?.setAttribute("aria-expanded", "true");
+        }
+    } catch (e) { }
+
+    panel.addEventListener("shown.bs.collapse", function () {
+        try { sessionStorage.setItem(key, "1"); } catch (e) { }
+    });
+
+    panel.addEventListener("hidden.bs.collapse", function () {
+        try { sessionStorage.removeItem(key); } catch (e) { }
     });
 });
 
-// Amenity dropdown on venue search: the button shows the ticked items
-document.querySelectorAll("[data-amenity-text]").forEach(function (button) {
-    const boxes = button.parentElement.querySelectorAll("input[type=checkbox]");
-
-    boxes.forEach(function (box) {
-        box.addEventListener("change", function () {
-            const names = Array.from(boxes).filter(b => b.checked).map(b => b.value);
-            button.textContent = names.length > 0 ? names.join(", ") : "Any";
-        });
+// Select or radio that submits its form on change (venue picker, venue filters)
+document.querySelectorAll("[data-submit-on-change]").forEach(function (input) {
+    input.addEventListener("change", function () {
+        input.form.submit();
     });
 });
 

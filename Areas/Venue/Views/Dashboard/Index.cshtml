@@ -256,12 +256,12 @@ else
             <div class="tab-content">
                 <div class="tab-pane fade show active" id="chartRevenue" role="tabpanel">
                     <div class="chart-box">
-                        <canvas data-chart data-label="Revenue" data-money="true" data-labels="@Json.Serialize(Model.ChartLabels)" data-values="@Json.Serialize(Model.ChartRevenue)" role="img" aria-label="Revenue in the last 30 days"></canvas>
+                        <canvas data-chart data-label="Revenue" data-money="true" data-labels="@Json.Serialize(Model.ChartLabels).ToString()" data-values="@Json.Serialize(Model.ChartRevenue).ToString()" role="img" aria-label="Revenue in the last 30 days"></canvas>
                     </div>
                 </div>
                 <div class="tab-pane fade" id="chartBookings" role="tabpanel">
                     <div class="chart-box">
-                        <canvas data-chart data-label="Bookings" data-money="false" data-labels="@Json.Serialize(Model.ChartLabels)" data-values="@Json.Serialize(Model.ChartBookings)" role="img" aria-label="Bookings in the last 30 days"></canvas>
+                        <canvas data-chart data-label="Bookings" data-money="false" data-labels="@Json.Serialize(Model.ChartLabels).ToString()" data-values="@Json.Serialize(Model.ChartBookings).ToString()" role="img" aria-label="Bookings in the last 30 days"></canvas>
                     </div>
                 </div>
             </div>

@@ -1,25 +1,48 @@
 ﻿@model CoWorkingHub.ViewModels.Kiosk.KioskScreenViewModel
 @{
     Layout = "_KioskLayout";
+    var location = string.Join(" / ", new[] { Model.District, Model.City }.Where(p => !string.IsNullOrWhiteSpace(p)));
 }
 
-<header class="d-flex align-items-center gap-3 px-4 py-3">
-    <span class="logo"><span class="logo-mark">C</span>CoWorkingHub</span>
-    <span class="ms-auto text-white-50 text-truncate">@Model.VenueName · @Model.KioskName</span>
+<header class="d-flex justify-content-between align-items-start gap-3 p-4 p-lg-5">
+    <div>
+        <div class="kiosk-time" data-kiosk-time></div>
+        <div class="text-white-50 mt-2" data-kiosk-date></div>
+    </div>
+    <div class="text-end min-w-0">
+        <div class="fs-5 fw-semibold text-truncate">@Model.VenueName</div>
+        @if (location != "")
+        {
+            <div class="small text-white-50">@location</div>
+        }
+    </div>
 </header>
 
-<main class="flex-grow-1 d-flex flex-column align-items-center justify-content-center gap-4 p-3 text-center">
-    <h1 class="h2 mb-0">Scan to check in or out</h1>
-    <div class="bg-white rounded-4 p-4 shadow">
-        <div class="kiosk-qr" data-kiosk-qr data-seconds="@Model.SecondsLeft" data-code-url="@Url.Action("Code")">@Html.Raw(Model.QrSvg)</div>
-        <div class="progress kiosk-timer mt-3" aria-hidden="true">
+<main class="flex-grow-1 d-flex flex-column align-items-center justify-content-center gap-3 px-4">
+    <div class="kiosk-qr-card bg-white text-body rounded-5 p-4 text-center shadow">
+        <div class="kiosk-qr" data-kiosk-qr data-seconds="@Model.SecondsLeft" data-code-url="@Url.Action("Code")" data-hub-url="@Url.Content("~/hubs/kiosk")">@Html.Raw(Model.QrSvg)</div>
+        <div class="progress kiosk-timer my-3" aria-hidden="true">
             <div class="progress-bar" data-kiosk-timer></div>
         </div>
-        <div class="kiosk-code text-body mt-3" data-kiosk-code>@Model.ManualCode</div>
+        <div class="kiosk-code" data-kiosk-code>@Model.ManualCode</div>
     </div>
-    <span class="fs-5"><i class="bi bi-people me-2" aria-hidden="true"></i>People inside: <span data-kiosk-count>@Model.InsideCount</span></span>
+    <span class="text-white-50 fs-5">Scan to check in or out</span>
 </main>
 
+<footer class="text-center text-white-50 p-4 p-lg-5">
+    <i class="bi bi-people me-2" aria-hidden="true"></i><span data-kiosk-count>@Model.InsideCount</span> people inside
+</footer>
+
+@* Full-screen message after each scan, filled by kiosk.js *@
+<div class="kiosk-message d-flex align-items-center justify-content-center p-4" data-kiosk-message role="status" aria-live="polite">
+    <div class="kiosk-message-content">
+        <i class="bi" data-kiosk-message-icon aria-hidden="true"></i>
+        <h2 class="display-4 fw-semibold mb-0" data-kiosk-message-title></h2>
+        <p class="fs-3 mt-2 mb-0 opacity-75" data-kiosk-message-text hidden></p>
+    </div>
+</div>
+
 @section Scripts {
+    <script src="~/lib/microsoft-signalr/signalr.min.js"></script>
     <script src="~/js/kiosk.js" asp-append-version="true"></script>
 }
