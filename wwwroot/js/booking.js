@@ -1,56 +1,73 @@
-﻿// Booking page: date picker, check-in and check-out hours, new card and the price summary
-const bookingForm = document.querySelector("[data-booking-form]");
+﻿// Booking page: date picker, hour blocks, new card and the price summary
+const bookingForm = document.querySelector("[data-booking-form=true]");
 const dateInput = document.querySelector("[data-booking-date]");
 
+// Shared by the hourly booking and the office rental summaries
+function money(amount) {
+    return "₺" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+// Price summary next to the form; with company payment the personal payment fields hide
+function showSummary(form, summary) {
+    const submitButton = document.querySelector("[data-booking-submit]");
+    const personalTotal = form.querySelector("[data-personal-total]");
+
+    document.querySelectorAll("[data-personal-pay]").forEach(function (element) {
+        element.hidden = summary.byCompany;
+    });
+
+    document.querySelector("[data-summary-time]").textContent = summary.time;
+    document.querySelector("[data-subtotal-label]").textContent = summary.subtotalLabel;
+    document.querySelector("[data-subtotal]").textContent = summary.subtotal;
+    document.querySelector("[data-summary-total]").textContent = summary.total;
+    document.querySelector("[data-total-label]").textContent = summary.byCompany ? form.dataset.companyName + " pays" : "Total";
+    submitButton.textContent = summary.byCompany ? summary.companyButton : "Confirm and pay";
+    submitButton.disabled = summary.personalAmount === null;
+    if (personalTotal) {
+        personalTotal.textContent = summary.personalAmount === null ? "Your saved cards" : "Pay " + money(summary.personalAmount);
+    }
+}
+
+// Days the venue is closed can't be picked (moreDatesPicker comes from date-filter.js)
 if (dateInput) {
     const closedDays = dateInput.dataset.closedDays
         ? dateInput.dataset.closedDays.split(",").map(Number)
         : [];
 
-    flatpickr(dateInput, {
-        dateFormat: "Y-m-d",
-        altInput: true,
-        altFormat: "D, j M Y",
-        minDate: dateInput.dataset.minDate,
-        maxDate: dateInput.dataset.maxDate,
-        disableMobile: true,
-        locale: { firstDayOfWeek: 1 },
-        disable: [
-            function (date) {
-                return closedDays.includes(date.getDay());
-            }
-        ],
-        onChange: function () {
-            dateInput.form.submit();
+    moreDatesPicker(dateInput, document.querySelector("[data-date-more]"), [
+        function (date) {
+            return closedDays.includes(date.getDay());
         }
-    });
+    ]);
 }
 
 if (bookingForm) {
     const price = Number(bookingForm.dataset.price);
-    const minHours = Number(bookingForm.dataset.minHours);
+    const minHours = Number(bookingForm.dataset.minHours) || 1;
     const maxHours = Number(bookingForm.dataset.maxHours) || 24;
     const buttons = Array.from(bookingForm.querySelectorAll("[data-hour]"));
     const startInput = bookingForm.querySelector("[name=StartHour]");
     const hoursInput = bookingForm.querySelector("[name=Hours]");
-    const startBox = bookingForm.querySelector("[data-start-box]");
-    const endBox = bookingForm.querySelector("[data-end-box]");
-    const summaryTime = document.querySelector("[data-summary-time]");
-    const summaryHours = document.querySelector("[data-summary-hours]");
-    const summaryTotal = document.querySelector("[data-summary-total]");
-    const submitButton = document.querySelector("[data-booking-submit]");
     const companyChoice = bookingForm.querySelector("[name=PayWithCompany][value=true]");
     const packageHours = Number(bookingForm.dataset.packageHours || 0);
     const companyFree = bookingForm.dataset.companyFree === "true";
     const packageSummary = document.querySelector("[data-package-summary]");
-    const totalLabel = document.querySelector("[data-total-label]");
+    const cancelNote = document.querySelector("[data-cancel-note]");
+    const priceText = document.querySelector("[data-subtotal-label]").textContent;
 
-    // Indexes of the chosen check-in and check-out buttons
+    // Indexes of the first and the last chosen hour block
     let start = null;
     let end = null;
+    // true after a start click: the next later click sets the end.
+    // false when the time is complete: the next click starts a new time.
+    let pickingEnd = false;
 
-    function label(index) {
-        return buttons[index].textContent.trim();
+    function hourText(hour) {
+        return String(hour % 24).padStart(2, "0") + ":00";
+    }
+
+    function hourOf(index) {
+        return Number(buttons[index].dataset.hour);
     }
 
     // Free hours in a row from this button
@@ -66,59 +83,53 @@ if (bookingForm) {
         return buttons[index].dataset.free === "true" && freeRun(index) >= minHours;
     }
 
-    function canEnd(index) {
-        if (start === null || end !== null) {
+    // A later block makes the chosen time longer
+    function canExtend(index) {
+        if (!pickingEnd || start === null || index < start) {
             return false;
         }
-        const hours = index - start;
+        const hours = index - start + 1;
         return hours >= minHours && hours <= maxHours && hours <= freeRun(start);
-    }
-
-    function money(amount) {
-        return "₺" + amount.toLocaleString("en-US", { maximumFractionDigits: 2 });
     }
 
     function render() {
         buttons.forEach(function (button, i) {
-            button.disabled = !canStart(i) && !canEnd(i) && i !== start && i !== end;
-            button.classList.toggle("is-start", i === start);
-            button.classList.toggle("is-end", i === end);
-            button.classList.toggle("in-range", end !== null && i > start && i < end);
+            button.disabled = !canStart(i) && !canExtend(i);
+            button.classList.toggle("is-selected", start !== null && i >= start && i <= end);
         });
 
-        const hours = end === null ? 0 : end - start;
+        const hours = start === null ? 0 : end - start + 1;
         startInput.value = start === null ? "" : buttons[start].dataset.hour;
         hoursInput.value = hours || "";
-
-        startBox.querySelector("strong").textContent = start === null ? "--:--" : label(start);
-        endBox.querySelector("strong").textContent = end === null ? "--:--" : label(end);
-        startBox.classList.toggle("is-active", start === null || end !== null);
-        endBox.classList.toggle("is-active", start !== null && end === null);
 
         // Company payment: package hours first, a company desk is free
         const byCompany = companyChoice !== null && companyChoice.checked;
         const covered = byCompany && !companyFree ? Math.min(hours, packageHours) : 0;
         const total = byCompany && companyFree ? 0 : price * (hours - covered);
 
-        document.querySelectorAll("[data-personal-pay]").forEach(function (element) {
-            element.hidden = byCompany;
-        });
-        bookingForm.querySelectorAll("[name=PaymentMethodId]").forEach(function (radio) {
-            radio.disabled = byCompany;
+        showSummary(bookingForm, {
+            byCompany: byCompany,
+            time: hours ? hourText(hourOf(start)) + " - " + hourText(hourOf(end) + 1) : "-",
+            subtotalLabel: hours ? money(price) + " × " + (hours === 1 ? "1 hour" : hours + " hours") : priceText,
+            subtotal: hours ? money(price * hours) : "-",
+            total: hours ? (total === 0 && byCompany ? "Free" : money(total)) : "-",
+            companyButton: "Confirm booking",
+            personalAmount: hours ? price * hours : null
         });
 
         packageSummary.hidden = covered === 0;
-        packageSummary.querySelector("[data-subtotal-label]").textContent = money(price) + " × " + (hours === 1 ? "1 hour" : hours + " hours");
-        packageSummary.querySelector("[data-subtotal]").textContent = money(price * hours);
         packageSummary.querySelector("[data-covered-label]").textContent = covered + " h from package";
         packageSummary.querySelector("[data-covered]").textContent = "-" + money(price * covered);
-        totalLabel.textContent = byCompany ? bookingForm.dataset.companyName + " pays" : "Total";
-        submitButton.textContent = byCompany ? "Confirm booking" : "Confirm and pay";
 
-        submitButton.disabled = hours === 0;
-        summaryTime.textContent = hours ? label(start) + " - " + label(end) : "-";
-        summaryHours.textContent = hours ? (hours === 1 ? "1 hour" : hours + " hours") : "-";
-        summaryTotal.textContent = hours ? (total === 0 && byCompany ? "Free" : money(total)) : "-";
+        // Free cancellation deadline: start time minus the free hours
+        if (hours) {
+            const deadline = new Date(cancelNote.dataset.date + "T00:00:00");
+            deadline.setHours(hourOf(start) - Number(cancelNote.dataset.freeHours));
+            const day = deadline.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+            cancelNote.textContent = deadline > new Date()
+                ? "Free cancellation until " + day + ", " + hourText(deadline.getHours()) + ". " + cancelNote.dataset.refund
+                : "No free cancellation for this time. " + cancelNote.dataset.refund;
+        }
     }
 
     bookingForm.querySelectorAll("[name=PayWithCompany]").forEach(function (radio) {
@@ -127,11 +138,13 @@ if (bookingForm) {
 
     buttons.forEach(function (button, i) {
         button.addEventListener("click", function () {
-            if (canEnd(i)) {
+            if (canExtend(i) && i !== start) {
                 end = i;
+                pickingEnd = false;
             } else if (canStart(i)) {
                 start = i;
-                end = null;
+                end = i + minHours - 1;
+                pickingEnd = true;
             }
             render();
         });
@@ -142,7 +155,7 @@ if (bookingForm) {
         start = buttons.findIndex(function (button) {
             return button.dataset.hour === startInput.value;
         });
-        end = start + Number(hoursInput.value);
+        end = start + Number(hoursInput.value) - 1;
         if (start === -1 || end >= buttons.length) {
             start = null;
             end = null;
@@ -151,71 +164,82 @@ if (bookingForm) {
     render();
 }
 
-// Pay with a new card: the fields post with the booking form
+// Private office rental: the chosen months set the end date and the total
+const rentForm = document.querySelector("[data-rent-form=true]");
+
+if (rentForm) {
+    const monthlyPrice = Number(rentForm.dataset.monthlyPrice);
+    const monthInputs = rentForm.querySelectorAll("[name=Months]");
+    const companyChoice = rentForm.querySelector("[name=PayWithCompany][value=true]");
+
+    function render() {
+        const checked = rentForm.querySelector("[name=Months]:checked");
+        const months = checked ? Number(checked.value) : 0;
+        const total = monthlyPrice * months;
+
+        showSummary(rentForm, {
+            byCompany: companyChoice !== null && companyChoice.checked,
+            time: checked ? checked.dataset.endDate : "-",
+            subtotalLabel: money(monthlyPrice) + " × " + (months === 1 ? "1 month" : months + " months"),
+            subtotal: months ? money(total) : "-",
+            total: months ? money(total) : "-",
+            companyButton: "Confirm rental",
+            personalAmount: months ? total : null
+        });
+    }
+
+    monthInputs.forEach(function (input) {
+        input.addEventListener("change", render);
+    });
+    rentForm.querySelectorAll("[name=PayWithCompany]").forEach(function (radio) {
+        radio.addEventListener("change", render);
+    });
+    render();
+}
+
+// Payment: saved card (select) or new card (fields), only the chosen one is posted
 const newCard = document.querySelector("[data-new-card]");
 
 if (newCard) {
-    const holderInput = newCard.querySelector("[name='NewCard.HolderName']");
-    const numberMask = IMask(newCard.querySelector("[name='NewCard.CardNumber']"), { mask: "0000 0000 0000 0000" });
-    const cvcMask = IMask(newCard.querySelector("[name='NewCard.Cvc']"), { mask: "000" });
-    const expiryMask = IMask(newCard.querySelector("[name='NewCard.Expiry']"), {
-        mask: "MM/YY",
-        blocks: {
-            MM: { mask: IMask.MaskedRange, from: 1, to: 12, maxLength: 2 },
-            YY: { mask: IMask.MaskedRange, from: 0, to: 99, maxLength: 2 }
-        }
-    });
-    const error = newCard.querySelector("[data-new-card-error]");
-    const cardList = document.querySelector("[data-card-list]");
-    const noCards = document.querySelector("[data-no-cards]");
+    const savedCard = document.querySelector("[data-saved-card]");
+    const cardChoices = document.querySelectorAll("[data-card-choice]");
+    const companyRadio = document.querySelector("[name=PayWithCompany][value=true]");
+    const brandText = newCard.querySelector("[data-card-brand]");
+    // Masks and brand come from payment-card.js
+    const masks = maskCardFields(
+        newCard.querySelector("[name='NewCard.CardNumber']"),
+        newCard.querySelector("[name='NewCard.Expiry']"),
+        newCard.querySelector("[name='NewCard.Cvc']")
+    );
 
-    function findBrand(digits) {
-        if (/^4/.test(digits)) {
-            return "Visa";
+    function updateCardFields() {
+        const byCompany = companyRadio !== null && companyRadio.checked;
+        const useNew = savedCard === null || document.querySelector("[data-card-choice][value=new]").checked;
+
+        if (savedCard) {
+            savedCard.hidden = useNew;
+            savedCard.querySelector("[name=PaymentMethodId]").disabled = useNew || byCompany;
+            savedCard.querySelector("[data-card-select-button]").disabled = useNew || byCompany;
         }
-        if (/^(5[1-5]|2(2[2-9]|[3-6]|7[0-2]))/.test(digits)) {
-            return "Mastercard";
-        }
-        if (/^(9792|65)/.test(digits)) {
-            return "Troy";
-        }
-        return "Card";
+        newCard.hidden = !useNew;
+        newCard.querySelectorAll("input").forEach(function (input) {
+            input.disabled = !useNew || byCompany;
+        });
     }
 
-    newCard.querySelector("[data-new-card-use]").addEventListener("click", function () {
-        const digits = numberMask.unmaskedValue;
-        const ok = holderInput.value.trim() !== "" && digits.length === 16
-            && expiryMask.unmaskedValue.length === 4 && cvcMask.unmaskedValue.length === 3;
+    // Brand shows next to the card number while typing
+    function showBrand() {
+        const brand = findCardBrand(masks.number.unmaskedValue);
+        brandText.innerHTML = brand || "<i class=\"bi bi-credit-card\" aria-hidden=\"true\"></i>";
+    }
+    masks.number.on("accept", showBrand);
+    showBrand();
 
-        error.hidden = ok;
-        if (!ok) {
-            return;
-        }
-
-        let row = cardList.querySelector("[data-new-card-row]");
-        if (!row) {
-            row = document.createElement("label");
-            row.className = "list-group-item d-flex align-items-center gap-3 px-4 py-3";
-            row.dataset.newCardRow = "";
-            row.innerHTML =
-                "<input class=\"form-check-input mt-0 flex-shrink-0\" type=\"radio\" name=\"PaymentMethodId\" value=\"\" form=\"bookingForm\">" +
-                "<span class=\"card-chip bg-dark text-white rounded-2 d-flex align-items-center justify-content-center flex-shrink-0\"></span>" +
-                "<span class=\"me-auto\"><strong class=\"d-block\"></strong><span class=\"small text-secondary\"></span></span>" +
-                "<span class=\"badge rounded-pill bg-secondary-subtle text-secondary-emphasis\">New</span>";
-            cardList.append(row);
-        }
-
-        const brand = findBrand(digits);
-        row.querySelector(".card-chip").textContent = brand;
-        row.querySelector("strong").textContent = brand + " •••• " + digits.slice(-4);
-        row.querySelector(".text-secondary").textContent = newCard.querySelector("#SaveCard").checked
-            ? "Will be saved"
-            : "This booking only";
-        row.querySelector("input").checked = true;
-
-        if (noCards) {
-            noCards.hidden = true;
-        }
-        bootstrap.Modal.getInstance(newCard.closest(".modal")).hide();
+    cardChoices.forEach(function (choice) {
+        choice.addEventListener("change", updateCardFields);
     });
+    document.querySelectorAll("[name=PayWithCompany]").forEach(function (radio) {
+        radio.addEventListener("change", updateCardFields);
+    });
+    updateCardFields();
 }

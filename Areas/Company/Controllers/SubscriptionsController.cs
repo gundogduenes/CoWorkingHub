@@ -14,9 +14,9 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
     }
 
     [HttpGet]
-    public async Task<IActionResult> Create(Guid packageId)
+    public async Task<IActionResult> Create(Guid packageId, int? months)
     {
-        var model = await subscriptionService.GetSubscribeFormAsync(CompanyId, packageId);
+        var model = await subscriptionService.GetSubscribeFormAsync(CompanyId, packageId, months);
         if (model is null)
         {
             return NotFound();
@@ -37,7 +37,7 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
         }
 
         // The form is filled again with the posted choices
-        var form = await subscriptionService.GetSubscribeFormAsync(CompanyId, model.PackageId);
+        var form = await subscriptionService.GetSubscribeFormAsync(CompanyId, model.PackageId, model.Months);
         if (form is null)
         {
             TempData["Error"] = result.Error;
@@ -45,6 +45,7 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
         }
 
         form.ZoneId = model.ZoneId;
+        form.OfficeIds = model.OfficeIds;
         form.PaymentMethodId = model.PaymentMethodId;
         form.AutoRenew = model.AutoRenew;
         ModelState.AddModelError(string.Empty, result.Error!);
@@ -81,9 +82,9 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
     }
 
     [HttpGet]
-    public async Task<IActionResult> ChangeConfirm(Guid id, Guid packageId)
+    public async Task<IActionResult> ChangeConfirm(Guid id, Guid packageId, int months)
     {
-        var model = await subscriptionService.GetChangeConfirmAsync(CompanyId, id, packageId);
+        var model = await subscriptionService.GetChangeConfirmAsync(CompanyId, id, packageId, months);
         if (model is null)
         {
             return NotFound();
@@ -103,7 +104,7 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
             return RedirectToAction(nameof(Index));
         }
 
-        var form = await subscriptionService.GetChangeConfirmAsync(CompanyId, model.SubscriptionId, model.PackageId);
+        var form = await subscriptionService.GetChangeConfirmAsync(CompanyId, model.SubscriptionId, model.PackageId, model.Months);
         if (form is null)
         {
             TempData["Error"] = result.Error;
@@ -111,6 +112,7 @@ public class SubscriptionsController(ISubscriptionService subscriptionService) :
         }
 
         form.ZoneId = model.ZoneId;
+        form.OfficeIds = model.OfficeIds;
         form.PaymentMethodId = model.PaymentMethodId;
         form.AutoRenew = model.AutoRenew;
         ModelState.AddModelError(string.Empty, result.Error!);

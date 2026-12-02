@@ -3,38 +3,54 @@
     ViewData["Title"] = "Venues";
 
     // Filter tabs: null = all
-    var tabs = new (VenueStatus? Status, string Text, int Count)[]
+    var tabs = new (VenueStatus? Status, string Text, int Count, string Icon)[]
     {
-        (null, "All", Model.ActiveCount + Model.InactiveCount + Model.SuspendedCount),
-        (VenueStatus.Active, "Live", Model.ActiveCount),
-        (VenueStatus.Inactive, "Offline", Model.InactiveCount),
-        (VenueStatus.Suspended, "Suspended", Model.SuspendedCount)
+        (null, "All", Model.ActiveCount + Model.InactiveCount + Model.SuspendedCount, "bi-grid"),
+        (VenueStatus.Active, "Live", Model.ActiveCount, "bi-broadcast"),
+        (VenueStatus.Inactive, "Offline", Model.InactiveCount, "bi-pause-circle"),
+        (VenueStatus.Suspended, "Suspended", Model.SuspendedCount, "bi-slash-circle")
     };
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
-    <nav class="nav nav-pills filter-tabs gap-1 flex-nowrap overflow-x-auto" aria-label="Venue status">
-        @foreach (var tab in tabs)
-        {
-            var isActive = Model.Status == tab.Status;
-            <a asp-area="Admin" asp-controller="Venues" asp-action="Index" asp-route-status="@tab.Status" asp-route-query="@Model.Query"
-               class="nav-link text-nowrap @(isActive ? "active" : null)">
-                @tab.Text
-                <span class="badge rounded-pill ms-1 @(isActive ? "bg-white text-body" : "bg-secondary-subtle text-secondary-emphasis")">@tab.Count</span>
-            </a>
-        }
-    </nav>
-
-    <form asp-area="Admin" asp-controller="Venues" asp-action="Index" method="get" class="search-box" role="search">
-        <input type="hidden" name="status" value="@Model.Status">
-        <div class="input-group input-group-sm">
-            <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-            <input type="search" name="query" value="@Model.Query" class="form-control border-start-0" placeholder="Search venues" aria-label="Search venues">
+@* Search and tabs *@
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <div class="row g-2 align-items-center">
+            <form asp-area="Admin" asp-controller="Venues" asp-action="Index" method="get" class="col-12 col-md" role="search">
+                <input type="hidden" name="status" value="@Model.Status" data-ajax-part />
+                <div class="d-flex align-items-center gap-2">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+                        <input type="search" name="query" class="form-control" placeholder="Venue or city" aria-label="Search venues" />
+                    </div>
+                    <button type="submit" class="visually-hidden">Search</button>
+                </div>
+            </form>
+            <div class="col-12 col-md-auto ajax-part" data-ajax-part>
+                <nav class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3" aria-label="Venue status">
+                    @foreach (var tab in tabs)
+                    {
+                        var isActive = Model.Status == tab.Status;
+                        <a asp-area="Admin" asp-controller="Venues" asp-action="Index" asp-route-status="@tab.Status" asp-route-query="@Model.Query" data-ajax-tab
+                           class="nav-link flex-fill text-nowrap d-flex align-items-center justify-content-center gap-2 @(isActive ? "active" : null)">
+                            <i class="bi @tab.Icon d-none d-sm-inline" aria-hidden="true"></i>@tab.Text
+                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@tab.Count</span>
+                        </a>
+                    }
+                </nav>
+            </div>
         </div>
-    </form>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <div class="d-flex flex-wrap gap-2 mt-2" data-ajax-part>
+                <partial name="_FilterChip" model="@(("Search", Model.Query!, Url.Action("Index", new { status = Model.Status })))" />
+            </div>
+        }
+    </div>
 </div>
 
-<div class="card border-0 rounded-4 shadow-sm">
+@* Tabs load the list without reloading the page (script.js) *@
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden ajax-part" data-ajax-part>
     @if (Model.Items.Count == 0)
     {
         <div class="card-body p-5 text-center">
@@ -45,14 +61,14 @@
     else
     {
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
                 <thead>
-                    <tr class="small text-secondary">
-                        <th class="ps-4 fw-semibold">Venue</th>
-                        <th class="fw-semibold">Managers</th>
-                        <th class="fw-semibold">Spaces</th>
-                        <th class="fw-semibold d-none d-md-table-cell">Created</th>
-                        <th class="fw-semibold">Status</th>
+                    <tr>
+                        <th class="ps-4">Venue</th>
+                        <th>Managers</th>
+                        <th>Spaces</th>
+                        <th class="d-none d-md-table-cell">Created</th>
+                        <th>Status</th>
                         <th class="pe-4"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
@@ -60,27 +76,20 @@
                     @foreach (var item in Model.Items)
                     {
                         var initials = string.Concat(item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
-                        var (statusText, statusClass) = item.Status switch
-                        {
-                            VenueStatus.Active => ("Live", "bg-success-subtle text-success-emphasis"),
-                            VenueStatus.Suspended => ("Suspended", "bg-danger-subtle text-danger-emphasis"),
-                            _ when !item.IsPublished => ("Setting up", "bg-warning-subtle text-warning-emphasis"),
-                            _ => ("Offline", "bg-secondary-subtle text-secondary-emphasis")
-                        };
                         <tr>
                             <td class="ps-4">
                                 <div class="d-flex align-items-center gap-3">
-                                    <span class="icon-box flex-shrink-0 mb-0 fw-bold small">@initials</span>
+                                    <span class="avatar avatar-soft">@initials</span>
                                     <div>
-                                        <strong class="d-block text-nowrap">@item.Name</strong>
-                                        <span class="small text-secondary text-nowrap">@item.District, @item.City</span>
+                                        <strong class="d-block small">@item.Name</strong>
+                                        <span class="small text-secondary">@item.District, @item.City</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="text-nowrap">@string.Join(", ", item.ManagerNames)</td>
-                            <td>@item.SpaceCount</td>
-                            <td class="text-nowrap d-none d-md-table-cell">@item.CreatedAt.ToString("dd.MM.yyyy")</td>
-                            <td><span class="badge rounded-pill @statusClass">@statusText</span></td>
+                            <td class="small">@string.Join(", ", item.ManagerNames)</td>
+                            <td class="small">@item.SpaceCount</td>
+                            <td class="small d-none d-md-table-cell">@item.CreatedAt.ToString("d MMM yyyy")</td>
+                            <td><partial name="_VenueStatusBadge" model="(item.Status, item.IsPublished)" /></td>
                             <td class="pe-4 text-end">
                                 <a asp-area="Admin" asp-controller="Venues" asp-action="Details" asp-route-id="@item.Id" class="btn btn-light btn-sm">View</a>
                             </td>

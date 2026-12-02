@@ -1,37 +1,142 @@
 ﻿@model VenueDetailsViewModel
-@inject CoWorkingHub.Services.Locations.ILocationService Locations
+@inject ILocationService Locations
+@inject IAmenityService AmenityService
 @{
-    ViewData["Title"] = "Venue Details";
+    ViewData["Title"] = "Venue details";
 
-    const int maxPhotos = CoWorkingHub.Services.VenueApplications.VenueApplicationService.MaxPhotos;
-    const int maxFileSizeMb = CoWorkingHub.Services.Files.PhotoStorage.MaxFileSizeMb;
+    const int maxPhotos = VenueApplicationService.MaxPhotos;
+    const int maxFileSizeMb = PhotoStorage.MaxFileSizeMb;
     var photosLeft = maxPhotos - Model.PhotoUrls.Count;
     var districts = Locations.GetDistricts(Model.City);
+    var amenityOptions = await AmenityService.GetActiveAsync();
     var current = (CurrentVenueViewModel)ViewData["CurrentVenue"]!;
-    var coverUrl = Model.CoverPhotoUrl ?? Model.PhotoUrls.FirstOrDefault();
 }
 
-@section Actions {
-    <partial name="_VenueStatusBadge" model="current.Status" />
-}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <partial name="_VenueStatusBadge" model="(current.Status, current.IsPublished)" />
+    <button type="submit" form="venueDetailsForm" class="btn btn-primary ms-auto">
+        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save changes
+    </button>
+</div>
 
-<form asp-area="Venue" asp-controller="Details" asp-action="Index" method="post" enctype="multipart/form-data">
+<form id="venueDetailsForm" asp-area="Venue" asp-controller="Details" asp-action="Index" method="post" enctype="multipart/form-data" class="d-grid gap-4">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
+
+    <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0">Photos</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.PhotoUrls.Count / @maxPhotos</span>
+        </div>
+        <div class="card-body p-4">
+            @if (Model.PhotoUrls.Count > 0)
+            {
+                <partial name="_PhotoTiles" model="Model.PhotoUrls" view-data='new ViewDataDictionary(ViewData) { ["PhotoColumn"] = "col-6 col-md-3 col-xl-2" }' />
+            }
+
+            @if (photosLeft > 0)
+            {
+                <div class="photo-drop-lg">
+                    <input type="file" id="NewPhotos" name="NewPhotos" class="form-control" data-photo-input multiple accept="image/jpeg,image/png,image/webp" data-max-files="@photosLeft" data-max-file-size="@(maxFileSizeMb)MB"
+                           data-label-idle='<i class="bi bi-cloud-arrow-up d-block fs-2 mb-1" aria-hidden="true"></i>Drag & drop photos here or <span class="filepond--label-action">browse</span>'>
+                </div>
+                <div class="form-text">JPG/PNG/WebP, max @maxFileSizeMb MB each.</div>
+            }
+            else
+            {
+                <p class="small text-secondary mb-0">You have @maxPhotos photos, the maximum. Remove one and save to add a new photo.</p>
+            }
+        </div>
+    </div>
+
     <div class="row g-4">
-        <div class="col-xl-8 d-grid gap-4 align-content-start">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
-
+        <div class="col-xl-7">
             <div class="card border-0 rounded-4 shadow-sm">
                 <div class="card-header bg-transparent px-4 py-3">
-                    <h2 class="h5 mb-0">Basic information</h2>
+                    <h2 class="h5 mb-0">General</h2>
+                </div>
+                <div class="card-body p-4 d-grid gap-3">
+                    <div>
+                        <label asp-for="Name" class="form-label">Venue name</label>
+                        <input asp-for="Name" class="form-control">
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div>
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="6"></textarea>
+                        <div class="form-text">At least 30 characters.</div>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                    <div>
+                        <span class="form-label d-block">Amenities</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            @for (var i = 0; i < amenityOptions.Count; i++)
+                            {
+                                var amenity = amenityOptions[i];
+                                <input type="checkbox" class="btn-check" id="amenity-@i" name="AmenityIds" value="@amenity.Id" autocomplete="off" checked="@Model.AmenityIds.Contains(amenity.Id)">
+                                <label class="btn btn-outline-primary btn-sm rounded-pill" for="amenity-@i"><i class="bi @amenity.Icon me-1" aria-hidden="true"></i>@amenity.Name</label>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5 d-grid gap-4 align-content-start">
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-wifi text-primary" aria-hidden="true"></i>
+                    <h2 class="h5 mb-0">Wi-Fi</h2>
                 </div>
                 <div class="card-body p-4">
                     <div class="row g-3">
-                        <div class="col-12">
-                            <label asp-for="Name" class="form-label">Venue name</label>
-                            <input asp-for="Name" class="form-control">
-                            <span asp-validation-for="Name" class="text-danger small"></span>
+                        <div class="col-sm-7">
+                            <label asp-for="WifiName" class="form-label">Network name</label>
+                            <input asp-for="WifiName" class="form-control" maxlength="100">
+                            <span asp-validation-for="WifiName" class="text-danger small"></span>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-sm-5">
+                            <label asp-for="WifiSpeedMbps" class="form-label">Speed</label>
+                            <select asp-for="WifiSpeedMbps" class="form-select">
+                                <option value="">Not set</option>
+                                @foreach (var speed in VenueWifiSpeeds.All)
+                                {
+                                    <option value="@speed">@(speed >= 1000 ? $"{speed / 1000} Gbps" : $"{speed} Mbps")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="WifiPassword" class="form-label">Password</label>
+                            <input asp-for="WifiPassword" class="form-control" maxlength="100" autocomplete="off">
+                            <span asp-validation-for="WifiPassword" class="text-danger small"></span>
+                            <div class="form-text"><i class="bi bi-lock me-1" aria-hidden="true"></i>Shown only to booked customers.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm">
+                <div class="card-header bg-transparent px-4 py-3">
+                    <h2 class="h5 mb-0">Contact &amp; location</h2>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3">
+                        <div class="col-sm-6 col-xl-12">
+                            <label asp-for="Phone" class="form-label">Phone</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                                <input asp-for="Phone" type="tel" class="form-control">
+                            </div>
+                            <span asp-validation-for="Phone" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6 col-xl-12">
+                            <label asp-for="Email" class="form-label">Email</label>
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                                <input asp-for="Email" type="email" class="form-control">
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-sm-6">
                             <label asp-for="City" class="form-label">City</label>
                             <select asp-for="City" class="form-select">
                                 <option value="">Choose a city</option>
@@ -42,7 +147,7 @@
                             </select>
                             <span asp-validation-for="City" class="text-danger small"></span>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-sm-6">
                             <label asp-for="District" class="form-label">District</label>
                             <select asp-for="District" class="form-select" disabled="@(districts.Count == 0)"
                                     data-district-for="City" data-source="@Url.Content("~/lib/turkey-neighbourhoods/districtsByCityCode.json")">
@@ -60,106 +165,28 @@
                             <span asp-validation-for="Address" class="text-danger small"></span>
                         </div>
                         <div class="col-12">
-                            <label asp-for="Description" class="form-label">Description</label>
-                            <textarea asp-for="Description" class="form-control" rows="6"></textarea>
-                            <div class="form-text">At least 30 characters.</div>
-                            <span asp-validation-for="Description" class="text-danger small"></span>
+                            <div class="d-flex align-items-center mb-2">
+                                <span class="form-label mb-0 me-auto">Pin on map</span>
+                                <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" data-map-clear>Remove pin</button>
+                            </div>
+                            <div class="map-box rounded-3 overflow-hidden" data-map-picker data-lat-input="Latitude" data-lng-input="Longitude"></div>
+                            <div class="form-text">Click the map to place the pin.</div>
+                            <span class="small text-danger d-block" data-map-warning hidden></span>
+                            <span asp-validation-for="Latitude" class="text-danger small d-block"></span>
+                            <span asp-validation-for="Longitude" class="text-danger small d-block"></span>
+                            <input type="hidden" id="Latitude" name="Latitude" value="@Model.Latitude?.ToString(CultureInfo.InvariantCulture)">
+                            <input type="hidden" id="Longitude" name="Longitude" value="@Model.Longitude?.ToString(CultureInfo.InvariantCulture)">
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-                <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
-                    <h2 class="h5 mb-0 me-auto">Location</h2>
-                    <button type="button" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" data-map-clear>Remove pin</button>
-                </div>
-                <div class="map-box map-box-lg" data-map-picker data-lat-input="Latitude" data-lng-input="Longitude"></div>
-                <div class="card-body px-4 py-3">
-                    <span class="small text-secondary">Click the map to place the pin.</span>
-                    <span class="small text-danger d-block" data-map-warning hidden></span>
-                    <span asp-validation-for="Latitude" class="text-danger small d-block"></span>
-                    <span asp-validation-for="Longitude" class="text-danger small d-block"></span>
-                </div>
-                <input type="hidden" id="Latitude" name="Latitude" value="@Model.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-                <input type="hidden" id="Longitude" name="Longitude" value="@Model.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)">
-            </div>
-
-            <div class="card border-0 rounded-4 shadow-sm">
-                <div class="card-header bg-transparent px-4 py-3">
-                    <h2 class="h5 mb-0">Contact and amenities</h2>
-                </div>
-                <div class="card-body p-4">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label asp-for="Phone" class="form-label">Phone</label>
-                            <input asp-for="Phone" type="tel" class="form-control">
-                            <span asp-validation-for="Phone" class="text-danger small"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="Email" class="form-label">Email</label>
-                            <input asp-for="Email" type="email" class="form-control">
-                            <span asp-validation-for="Email" class="text-danger small"></span>
-                        </div>
-                    </div>
-
-                    <h3 class="h6 mt-4 mb-3">Amenities</h3>
-                    <div class="d-flex flex-wrap gap-2">
-                        @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
-                        {
-                            var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
-                            <input type="checkbox" class="btn-check" id="amenity-@i" name="Amenities" value="@amenity" autocomplete="off" checked="@Model.Amenities.Contains(amenity)">
-                            <label class="btn btn-outline-primary btn-sm rounded-pill" for="amenity-@i">@amenity</label>
-                        }
-                    </div>
-                </div>
-            </div>
-
-            <div class="card border-0 rounded-4 shadow-sm">
-                <div class="card-header bg-transparent px-4 py-3">
-                    <h2 class="h5 mb-0">Photos</h2>
-                </div>
-                <div class="card-body p-4">
-
-                    @if (Model.PhotoUrls.Count > 0)
-                    {
-                        <partial name="_PhotoTiles" model="(Model.PhotoUrls, coverUrl)" />
-                    }
-
-                    @if (photosLeft > 0)
-                    {
-                        <label for="NewPhotos" class="form-label">Add photos</label>
-                        <div class="photo-drop-lg">
-                            <input type="file" id="NewPhotos" name="NewPhotos" class="form-control" multiple accept="image/jpeg,image/png,image/webp" data-max-files="@photosLeft" data-max-file-size="@(maxFileSizeMb)MB"
-                                   data-label-idle='<i class="bi bi-cloud-arrow-up d-block fs-2 mb-1"></i>Drag & drop photos here or <span class="filepond--label-action">browse</span>'>
-                        </div>
-                        <div class="form-text">Up to @maxPhotos photos in total, JPG/PNG/WebP, max @maxFileSizeMb MB each.</div>
-                    }
-                    else
-                    {
-                        <p class="small text-secondary mb-0">You have @maxPhotos photos, the maximum. Remove one and save to add a new photo.</p>
-                    }
                 </div>
             </div>
         </div>
-
-        <aside class="col-xl-4">
-            <div class="side-sticky card border-0 rounded-4 shadow-sm">
-                <div class="card-header bg-transparent px-4 py-3">
-                    <h2 class="h5 mb-0">Save your changes</h2>
-                </div>
-                <div class="card-body p-4">
-                    <button type="submit" class="btn btn-primary w-100">Save Changes</button>
-                </div>
-            </div>
-        </aside>
     </div>
 </form>
 
 @section Styles {
     <link rel="stylesheet" href="~/lib/filepond/filepond.min.css" />
     <link rel="stylesheet" href="~/lib/filepond/filepond-plugin-image-preview.min.css" />
-    <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
 }
 
 @section Scripts {
@@ -169,7 +196,8 @@
     <script src="~/lib/filepond/filepond-plugin-file-validate-size.min.js"></script>
     <script src="~/lib/filepond/filepond.min.js"></script>
     <script src="~/js/photo-upload.js" asp-append-version="true"></script>
+    <script src="~/lib/sortablejs/Sortable.min.js"></script>
     <script src="~/js/venue-panel.js" asp-append-version="true"></script>
-    <script src="~/lib/leaflet/leaflet.js"></script>
     <script src="~/js/venue-map.js" asp-append-version="true"></script>
+    <partial name="_GoogleMapsScript" />
 }

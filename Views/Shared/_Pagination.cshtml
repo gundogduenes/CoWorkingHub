@@ -1,0 +1,42 @@
+﻿@model (int Page, int TotalPages)
+@{
+    // The same address with another page number
+    string PageUrl(int page)
+    {
+        var query = Context.Request.Query
+            .Where(item => !string.Equals(item.Key, "page", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(item => item.Value.Select(value => new KeyValuePair<string, string?>(item.Key, value)))
+            .ToList();
+        query.Add(new("page", page.ToString()));
+
+        return Context.Request.Path + QueryString.Create(query);
+    }
+
+    // First page, last page and the pages next to the current one
+    var pages = Enumerable.Range(1, Model.TotalPages)
+        .Where(p => p == 1 || p == Model.TotalPages || Math.Abs(p - Model.Page) <= 1)
+        .ToList();
+    var previous = 0;
+}
+
+<nav aria-label="Pages">
+    <ul class="pagination flex-wrap justify-content-center mb-0">
+        <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
+            <a class="page-link" data-ajax-tab href="@PageUrl(Model.Page - 1)" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        </li>
+        @foreach (var p in pages)
+        {
+            if (p - previous > 1)
+            {
+                <li class="page-item disabled d-none d-sm-block" aria-hidden="true"><span class="page-link">…</span></li>
+            }
+            previous = p;
+            <li class="page-item @(p == Model.Page ? "active" : null)">
+                <a class="page-link" data-ajax-tab href="@PageUrl(p)" aria-current="@(p == Model.Page ? "page" : null)">@p</a>
+            </li>
+        }
+        <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
+            <a class="page-link" data-ajax-tab href="@PageUrl(Model.Page + 1)" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        </li>
+    </ul>
+</nav>

@@ -2,7 +2,7 @@
 
 namespace CoWorkingHub.Models;
 
-// Single-use link sent by email (verify email, reset password)
+// Single-use link or code sent by email (verify email, reset password, delete account)
 public class UserToken
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
@@ -14,5 +14,8 @@ public class UserToken
     public string TokenHash { get; set; } = default!;
     public DateTime ExpiresAt { get; set; }
     public DateTime? UsedAt { get; set; }
+
+    // Wrong codes typed for this token
+    public int FailedAttempts { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 }

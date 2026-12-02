@@ -1,0 +1,23 @@
+﻿@model string
+@{
+    // The code step of the email code dialog (code-confirm.js); the model is the user's email
+    var at = Model.IndexOf('@');
+    var maskedEmail = at > 1 ? Model[0] + new string('•', at - 1) + Model[at..] : Model;
+}
+
+<p class="small text-secondary mb-3">We sent a 6-digit code to @maskedEmail.</p>
+<div class="code-boxes" role="group" aria-label="Code">
+    <input class="form-control code-box" data-code-box inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code" />
+    <input class="form-control code-box" data-code-box inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+    <input class="form-control code-box" data-code-box inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+    <input class="form-control code-box" data-code-box inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+    <input class="form-control code-box" data-code-box inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+    <input class="form-control code-box" data-code-box inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+</div>
+<div class="code-timer small mt-2" data-code-timer>
+    <i class="bi bi-clock" aria-hidden="true"></i><span data-code-timer-text>Expires in <strong>3:00</strong></span>
+</div>
+<div class="small text-secondary mt-1">
+    <span data-resend-note>Didn't get it?</span>
+    <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-resend-code>Resend code</button>
+</div>

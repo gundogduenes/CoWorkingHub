@@ -1,0 +1,92 @@
+﻿@model AmenitiesIndexViewModel
+@{
+    ViewData["Title"] = "Amenities";
+    var form = Model.Form;
+}
+
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+    <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+        <h2 class="h5 mb-0">Amenities</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
+        <a asp-action="Index" asp-route-add="true" class="btn btn-primary btn-sm ms-auto"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add amenity</a>
+    </div>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="card-body p-5 text-center">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-stars" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-0">No amenities yet</h3>
+        </div>
+    }
+    else
+    {
+        <div class="list-group list-group-flush">
+            @foreach (var amenity in Model.Items)
+            {
+                <div class="list-group-item px-4 py-3 d-flex align-items-center gap-3 @(amenity.IsActive ? null : "opacity-75")">
+                    <span class="icon-box mb-0"><i class="bi @amenity.Icon" aria-hidden="true"></i></span>
+                    <div class="min-w-0 me-auto">
+                        <strong class="d-block text-break">@amenity.Name</strong>
+                        <span class="small text-secondary">@amenity.VenueCount @(amenity.VenueCount == 1 ? "venue" : "venues")</span>
+                    </div>
+                    @if (amenity.IsActive)
+                    {
+                        <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Inactive</span>
+                    }
+                    <div class="dropdown flex-shrink-0">
+                        <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Amenity options">
+                            <i class="bi bi-three-dots" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a asp-action="Index" asp-route-edit="@amenity.Id" class="dropdown-item"><i class="bi bi-pencil me-2" aria-hidden="true"></i>Edit</a></li>
+                            <li>
+                                @if (amenity.IsActive)
+                                {
+                                    <form asp-action="Deactivate" asp-route-id="@amenity.Id" method="post" data-confirm-danger
+                                          data-confirm-title="Deactivate amenity" data-confirm="@amenity.Name will be hidden on the site and venues can no longer choose it.">
+                                        <button type="submit" class="dropdown-item text-danger"><i class="bi bi-pause-circle me-2" aria-hidden="true"></i>Deactivate</button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="Activate" asp-route-id="@amenity.Id" method="post">
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-play-circle me-2" aria-hidden="true"></i>Activate</button>
+                                    </form>
+                                }
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@* Add / edit panel: shown when the page opens with an amenity to add or edit *@
+@if (form is not null)
+{
+    var isNew = form.Id is null;
+
+    <div class="offcanvas offcanvas-end form-drawer" tabindex="-1" id="amenityDrawer" aria-labelledby="amenityDrawerTitle" data-form-drawer
+         data-close-url="@Url.Action("Index")">
+        <div class="offcanvas-header border-bottom px-4">
+            <h2 class="offcanvas-title h5" id="amenityDrawerTitle">@(isNew ? "Add amenity" : "Edit amenity")</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <partial name="_AmenityForm" model="form" />
+        <div class="border-top px-4 py-3 d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-light ms-auto" data-bs-dismiss="offcanvas">Cancel</button>
+            <button type="submit" form="amenityForm" class="btn btn-primary">@(isNew ? "Add amenity" : "Save")</button>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    @if (form is not null)
+    {
+        <partial name="_ValidationScriptsPartial" />
+    }
+}

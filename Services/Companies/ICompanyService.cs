@@ -15,7 +15,7 @@ public interface ICompanyService
     // The company the user manages, or null
     Task<(Guid Id, string Name)?> GetAdminCompanyAsync(Guid userId);
 
-    Task<CompanyDashboardViewModel?> GetDashboardAsync(Guid companyId);
+    Task<CompanyDashboardViewModel?> GetDashboardAsync(Guid companyId, Guid? venueId);
 
     Task<CompanyMembersViewModel> GetMembersAsync(Guid userId, Guid companyId);
 

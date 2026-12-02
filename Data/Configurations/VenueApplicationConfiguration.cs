@@ -17,7 +17,14 @@ public class VenueApplicationConfiguration : IEntityTypeConfiguration<VenueAppli
         builder.Property(x => x.Email).HasMaxLength(100);
         builder.Property(x => x.ReviewNote).HasMaxLength(2000);
         builder.Property(x => x.PhotoUrls).HasJsonListConversion();
-        builder.Property(x => x.Amenities).HasJsonListConversion();
+
+        // Many-to-many: the VenueApplicationAmenities join table has only VenueApplicationId and AmenityId
+        builder.HasMany(x => x.Amenities)
+            .WithMany()
+            .UsingEntity(
+                "VenueApplicationAmenities",
+                r => r.HasOne(typeof(Amenity)).WithMany().HasForeignKey("AmenityId"),
+                l => l.HasOne(typeof(VenueApplication)).WithMany().HasForeignKey("VenueApplicationId"));
 
         // Two separate relationships to User: the applicant and the admin who reviews the application
         builder.HasOne(x => x.Applicant).WithMany().HasForeignKey(x => x.ApplicantId);

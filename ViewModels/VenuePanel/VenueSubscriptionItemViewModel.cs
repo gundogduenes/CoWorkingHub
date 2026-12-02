@@ -13,7 +13,12 @@ public class VenueSubscriptionItemViewModel
     public SubscriptionStatus Status { get; set; }
     public bool AutoRenew { get; set; }
     public int MeetingRoomHoursPerMonth { get; set; }
-    public int PrivateOfficeHoursPerMonth { get; set; }
+    public int PrivateOfficeCount { get; set; }
+
+    // Meeting room hours of this subscription month; null when the package has none
+    public int? RoomHoursTotal { get; set; }
+    public int RoomHoursUsed { get; set; }
+
     public int DeskCount { get; set; }
     public List<AllocatedDeskViewModel> Desks { get; set; } = new();
 }

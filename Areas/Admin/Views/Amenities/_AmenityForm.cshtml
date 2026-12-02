@@ -1,0 +1,29 @@
+﻿@model AmenityFormViewModel
+
+@* Amenity form inside the drawer on Amenities *@
+<form asp-action="@(Model.Id is null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post"
+      id="amenityForm" class="offcanvas-body p-4 d-grid gap-3 align-content-start">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
+
+    <div>
+        <label asp-for="Name" class="form-label">Name</label>
+        <input asp-for="Name" class="form-control" maxlength="50" />
+        <span asp-validation-for="Name" class="text-danger small"></span>
+    </div>
+
+    <fieldset>
+        <legend class="form-label fs-6">Icon</legend>
+        <div class="d-flex flex-wrap gap-2">
+            @for (var i = 0; i < AmenityIcons.All.Count; i++)
+            {
+                var icon = AmenityIcons.All[i];
+                <input type="radio" class="btn-check" name="Icon" id="icon-@i" value="@icon" autocomplete="off" checked="@(Model.Icon == icon)" required>
+                <label class="icon-choice" for="icon-@i" title="@icon.Replace("bi-", "")">
+                    <i class="bi @icon" aria-hidden="true"></i><span class="visually-hidden">@icon.Replace("bi-", "")</span>
+                </label>
+            }
+        </div>
+        <span asp-validation-for="Icon" class="text-danger small"></span>
+    </fieldset>
+</form>

@@ -1,4 +1,5 @@
-﻿using CoWorkingHub.Services.CheckIns;
+﻿using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.CheckIns;
 using CoWorkingHub.ViewModels.VenuePanel;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,7 +23,7 @@ public class CheckInsController(ICheckInService checkInService) : VenuePanelCont
             return RedirectToAction(nameof(Index));
         }
 
-        var result = await checkInService.ManualCheckInAsync(CurrentVenue.Id, model);
+        var result = await checkInService.ManualCheckInAsync(CurrentVenue.Id, User.GetUserId(), model);
         if (result.Succeeded)
         {
             TempData["Success"] = "The customer is checked in.";
@@ -39,7 +40,7 @@ public class CheckInsController(ICheckInService checkInService) : VenuePanelCont
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CheckOut(Guid id)
     {
-        var result = await checkInService.StaffCheckOutAsync(CurrentVenue.Id, id);
+        var result = await checkInService.StaffCheckOutAsync(CurrentVenue.Id, User.GetUserId(), id);
         if (result.Succeeded)
         {
             TempData["Success"] = "The customer is checked out.";

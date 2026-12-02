@@ -13,6 +13,6 @@ public class CancelBookingViewModel
 
     public string? Tab { get; set; }
     public DateOnly? Date { get; set; }
-    public Guid? SpaceId { get; set; }
+    public string? Query { get; set; }
     public int Page { get; set; } = 1;
 }

@@ -1,5 +1,6 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.ViewModels.Admin;
 using CoWorkingHub.ViewModels.CompanyPanel;
 using Microsoft.EntityFrameworkCore;
@@ -83,7 +84,56 @@ public class CompanyAdminService(AppDbContext db) : ICompanyAdminService
             })
             .FirstOrDefaultAsync();
 
-        model?.Members.ForEach(m => m.JoinedAt = TurkeyTime.ToLocal(m.JoinedAt));
+        if (model is null)
+        {
+            return null;
+        }
+
+        model.Members.ForEach(m => m.JoinedAt = TurkeyTime.ToLocal(m.JoinedAt));
+        model.CreatedAt = TurkeyTime.ToLocal(model.CreatedAt);
+        model.ClosedAt = model.ClosedAt is null ? null : TurkeyTime.ToLocal(model.ClosedAt.Value);
+
+        var today = TurkeyTime.Today;
+        model.Packages = await db.Subscriptions
+            .Where(s => s.CompanyId == companyId)
+            .OrderByDescending(s => s.StartDate)
+            .ThenByDescending(s => s.CreatedAt)
+            .Select(s => new AdminCompanyPackageItemViewModel
+            {
+                VenueId = s.VenueId,
+                VenueName = s.Venue.Name,
+                PackageName = s.PackageName,
+                StartDate = s.StartDate,
+                EndDate = s.EndDate,
+                Status = s.Status
+            })
+            .ToListAsync();
+
+        model.ActivePackageCount = await db.Subscriptions
+            .CountAsync(s => s.CompanyId == companyId && s.StartDate <= today && s.EndDate >= today
+                && SubscriptionStatuses.Running.Contains(s.Status));
+
+        model.BookingCount = await db.Bookings
+            .CountAsync(b => b.CompanyId == companyId && b.PaidByCompany && b.Status != BookingStatus.Cancelled);
+
+        // Subscriptions and company bookings, refunds taken off (same rule as the Revenue page)
+        var payments = await db.Payments
+            .Where(p => p.CompanyId == companyId && p.Status == PaymentStatus.Succeeded)
+            .Select(p => new
+            {
+                p.CreatedAt,
+                Amount = p.Type == PaymentType.Refund ? -p.Amount : p.Amount,
+                Commission = p.Type == PaymentType.Refund ? -p.CommissionAmount : p.CommissionAmount
+            })
+            .ToListAsync();
+
+        var monthStart = TurkeyTime.ToUtc(TurkeyTime.StartOfMonth(today), 0);
+        var thisMonth = payments.Where(p => p.CreatedAt >= monthStart).ToList();
+        model.MonthSpending = thisMonth.Sum(p => p.Amount);
+        model.MonthCommission = thisMonth.Sum(p => p.Commission);
+        model.TotalSpending = payments.Sum(p => p.Amount);
+        model.TotalCommission = payments.Sum(p => p.Commission);
+
         return model;
     }
 }

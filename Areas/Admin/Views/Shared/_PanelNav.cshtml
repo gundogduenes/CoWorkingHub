@@ -1,4 +1,5 @@
-﻿@inject CoWorkingHub.Services.VenueApplications.IVenueApplicationReviewService Reviews
+﻿@inject IVenueApplicationReviewService Reviews
+@inject IContactService Contact
 @{
     var area = ViewContext.RouteData.Values["area"]?.ToString() ?? "";
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
@@ -6,13 +7,15 @@
 
     // Pending applications badge
     var pendingCount = await Reviews.CountPendingAsync();
+    // Unread contact messages badge
+    var unreadCount = await Contact.GetUnreadCountAsync();
 }
 
-@* Admin panel menu. *@
-<nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Admin menu">
-    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Admin", "Dashboard")"><i class="bi bi-speedometer2" aria-hidden="true"></i>Dashboard</a>
+<span class="panel-section">Menu</span>
+<nav class="nav nav-pills flex-column gap-1 panel-nav mb-2" aria-label="Admin menu">
+    <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Admin", "Dashboard")"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Dashboard</a>
     <a asp-area="Admin" asp-controller="Applications" asp-action="Index" class="nav-link @Active("Admin", "Applications")">
-        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>Venue Applications
+        <i class="bi bi-file-earmark-text" aria-hidden="true"></i>Applications
         @if (pendingCount > 0)
         {
             <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-auto">@pendingCount</span>
@@ -21,6 +24,19 @@
     <a asp-area="Admin" asp-controller="Venues" asp-action="Index" class="nav-link @Active("Admin", "Venues")"><i class="bi bi-buildings" aria-hidden="true"></i>Venues</a>
     <a asp-area="Admin" asp-controller="Companies" asp-action="Index" class="nav-link @Active("Admin", "Companies")"><i class="bi bi-briefcase" aria-hidden="true"></i>Companies</a>
     <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" class="nav-link @Active("Admin", "Revenue")"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Revenue</a>
-    <a asp-area="Admin" asp-controller="Settings" asp-action="Index" class="nav-link @Active("Admin", "Settings")"><i class="bi bi-percent" aria-hidden="true"></i>Commission Settings</a>
-    <a asp-area="" asp-controller="Account" asp-action="Profile" class="nav-link @Active("", "Account")"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a>
+    <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" class="nav-link @Active("Admin", "Reviews")"><i class="bi bi-star" aria-hidden="true"></i>Reviews</a>
+    <a asp-area="Admin" asp-controller="Messages" asp-action="Index" class="nav-link @Active("Admin", "Messages")">
+        <i class="bi bi-envelope" aria-hidden="true"></i>Messages
+        @if (unreadCount > 0)
+        {
+            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis ms-auto">@unreadCount</span>
+        }
+    </a>
+</nav>
+
+<span class="panel-section">Manage</span>
+<nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Admin settings">
+    <a asp-area="Admin" asp-controller="Settings" asp-action="Index" class="nav-link @Active("Admin", "Settings")"><i class="bi bi-percent" aria-hidden="true"></i>Commission</a>
+    <a asp-area="Admin" asp-controller="Amenities" asp-action="Index" class="nav-link @Active("Admin", "Amenities")"><i class="bi bi-stars" aria-hidden="true"></i>Amenities</a>
+    <a asp-area="" asp-controller="Account" asp-action="Profile" class="nav-link @Active("", "Account")"><i class="bi bi-gear" aria-hidden="true"></i>Account settings</a>
 </nav>

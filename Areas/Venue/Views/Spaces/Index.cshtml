@@ -1,213 +1,334 @@
 ﻿@model SpacesIndexViewModel
 @{
-    ViewData["Title"] = "Zones & Spaces";
+    ViewData["Title"] = "Zones & spaces";
 
-    (string Label, string Icon) TypeInfo(SpaceType type) => type switch
+    var groups = new (SpaceType Type, string Title, string Icon)[]
     {
-        SpaceType.MeetingRoom => ("Meeting room", "bi-easel"),
-        SpaceType.PrivateOffice => ("Private office", "bi-door-closed"),
-        _ => ("Desk", "bi-person-workspace")
+        (SpaceType.Desk, "Desks", "bi-person-workspace"),
+        (SpaceType.MeetingRoom, "Meeting rooms", "bi-easel"),
+        (SpaceType.PrivateOffice, "Private offices", "bi-door-closed")
     };
+
+    // The open tab: chosen zone, else the first one
+    var activeIndex = Model.Zones.FindIndex(z => Model.ActiveNoZone ? z.Id is null : z.Id == Model.ActiveZoneId && Model.ActiveZoneId is not null);
+    if (activeIndex == -1)
+    {
+        activeIndex = 0;
+    }
+
+    string ZoneKey(ZoneGroupViewModel zone) => zone.Id?.ToString() ?? "none";
+    string ReturnNoZone(ZoneGroupViewModel zone) => zone.Id is null ? "true" : "false";
+    string? ZoneUrl(ZoneGroupViewModel zone) => zone.Id is null ? Url.Action("Index", new { noZone = true }) : Url.Action("Index", new { zone = zone.Id });
+    string? AddUrl(ZoneGroupViewModel? zone) => zone?.Id is null ? Url.Action("Index", new { add = true, noZone = zone is not null }) : Url.Action("Index", new { add = true, zone = zone.Id });
+
+    var form = Model.Form;
 }
 
-@section Actions {
-    @if (Model.IsManager)
-    {
-        <button type="button" class="btn btn-light border btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#zoneModal" aria-label="Add zone">
-            <i class="bi bi-plus-lg" aria-hidden="true"></i><span class="d-none d-sm-inline">Add zone</span>
-        </button>
-    }
-}
 
 @if (Model.Zones.Count == 0)
 {
     <div class="card border-0 rounded-4 shadow-sm">
         <div class="card-body p-5 text-center">
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-layers" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-4">Start with a zone</h2>
+            <h2 class="h5 mb-3">Start with a zone</h2>
             @if (Model.IsManager)
             {
-                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#zoneModal">Add your first zone</button>
+                <form asp-controller="Zones" asp-action="Create" method="post" data-confirm-title="Add zone" data-confirm-button="Add zone">
+                    <template data-confirm-fields>
+                        <label for="zoneName" class="form-label">Zone name</label>
+                        <input type="text" id="zoneName" name="Name" class="form-control" maxlength="100" placeholder="e.g. Ground floor" required>
+                    </template>
+                    <button type="submit" class="btn btn-primary">Add your first zone</button>
+                </form>
             }
         </div>
     </div>
 }
-
-<div class="d-grid gap-4">
-    @for (var z = 0; z < Model.Zones.Count; z++)
-    {
-        var zone = Model.Zones[z];
-        <section class="card border-0 rounded-4 shadow-sm">
-            <div class="card-body p-4">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <h2 class="h5 mb-0 me-1">@(zone.Id is null ? "No zone" : zone.Name)</h2>
-                    <span class="badge rounded-pill bg-soft text-secondary-emphasis fw-medium">@zone.Spaces.Count @(zone.Spaces.Count == 1 ? "space" : "spaces")</span>
-
+else
+{
+    @* Managers drag the zone tabs to change their order *@
+    <ul class="nav nav-pills zone-tabs mb-3" role="tablist" data-zone-sort="@(Model.IsManager ? "true" : null)">
+        @for (var z = 0; z < Model.Zones.Count; z++)
+        {
+            var zone = Model.Zones[z];
+            <li class="nav-item" role="presentation" data-zone-id="@zone.Id">
+                <button type="button" class="nav-link d-flex align-items-center gap-2 @(z == activeIndex ? "active" : null)" id="tab-@ZoneKey(zone)"
+                        data-bs-toggle="pill" data-bs-target="#zone-@ZoneKey(zone)" role="tab" aria-controls="zone-@ZoneKey(zone)" aria-selected="@(z == activeIndex ? "true" : "false")"
+                        data-zone-tab data-zone-url="@ZoneUrl(zone)">
                     @if (Model.IsManager && zone.Id is not null)
                     {
-                        <div class="d-flex flex-wrap align-items-center gap-1 ms-auto">
-                            <form asp-controller="Zones" asp-action="MoveUp" method="post">
-                                <input type="hidden" name="id" value="@zone.Id">
-                                <button type="submit" class="btn btn-light btn-sm icon-btn" disabled="@(z == 0)" title="Move up" aria-label="Move @zone.Name up"><i class="bi bi-arrow-up" aria-hidden="true"></i></button>
-                            </form>
-                            <form asp-controller="Zones" asp-action="MoveDown" method="post">
-                                <input type="hidden" name="id" value="@zone.Id">
-                                <button type="submit" class="btn btn-light btn-sm icon-btn" disabled="@(z == Model.Zones.Count - 1 || Model.Zones[z + 1].Id is null)" title="Move down" aria-label="Move @zone.Name down"><i class="bi bi-arrow-down" aria-hidden="true"></i></button>
-                            </form>
-                            <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="modal" data-bs-target="#renameZoneModal"
-                                    data-zone-id="@zone.Id" data-zone-name="@zone.Name" title="Rename" aria-label="Rename @zone.Name"><i class="bi bi-pencil" aria-hidden="true"></i></button>
-                            @if (zone.Spaces.Count == 0)
-                            {
-                                <form asp-controller="Zones" asp-action="Delete" method="post" data-confirm-danger data-confirm-title="Delete zone" data-confirm="@zone.Name will be deleted.">
-                                    <input type="hidden" name="id" value="@zone.Id">
-                                    <button type="submit" class="btn btn-light btn-sm icon-btn text-danger" title="Delete" aria-label="Delete @zone.Name"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                                </form>
-                            }
-                            <a asp-action="Create" asp-route-zoneId="@zone.Id" class="btn btn-dark btn-sm ms-1"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Add space</a>
-                        </div>
+                        <i class="bi bi-grip-vertical zone-grip" aria-hidden="true"></i>
                     }
-                </div>
+                    @(zone.Id is null ? "No zone" : zone.Name)
+                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">@zone.Spaces.Count</span>
+                </button>
+            </li>
+        }
+        @if (Model.IsManager)
+        {
+            <li class="nav-item">
+                <form asp-controller="Zones" asp-action="Create" method="post" data-confirm-title="Add zone" data-confirm-button="Add zone">
+                    <template data-confirm-fields>
+                        <label for="zoneName" class="form-label">Zone name</label>
+                        <input type="text" id="zoneName" name="Name" class="form-control" maxlength="100" placeholder="e.g. Ground floor" required>
+                    </template>
+                    <button type="submit" class="nav-link zone-tab-add d-flex align-items-center gap-1">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>Add zone
+                    </button>
+                </form>
+            </li>
+        }
+    </ul>
 
-                @if (zone.Spaces.Count == 0)
-                {
-                    <p class="text-secondary small bg-alt rounded-3 text-center p-4 mb-0">No spaces in this zone yet.</p>
-                }
+    @if (Model.IsManager)
+    {
+        <form asp-controller="Zones" asp-action="Reorder" method="post" data-zone-order-form>
+            <input type="hidden" name="ReturnZoneId" data-return-zone>
+            <input type="hidden" name="ReturnNoZone" value="false" data-return-no-zone>
+        </form>
+    }
 
-                @foreach (var space in zone.Spaces)
-                {
-                    var type = TypeInfo(space.Type);
-                    var inMaintenance = space.Status == SpaceStatus.Maintenance;
-                    <div class="space-row d-flex flex-wrap align-items-center gap-3 py-3">
-                        <div class="space-thumb flex-shrink-0">
-                            @if (space.CoverPhotoUrl is not null)
-                            {
-                                <img src="@space.CoverPhotoUrl" alt="" class="object-fit-cover">
-                            }
-                            else
-                            {
-                                <i class="bi @type.Icon" aria-hidden="true"></i>
-                            }
-                        </div>
+    <div class="tab-content">
+        @for (var z = 0; z < Model.Zones.Count; z++)
+        {
+            var zone = Model.Zones[z];
+            <section class="tab-pane fade @(z == activeIndex ? "show active" : null)" id="zone-@ZoneKey(zone)" role="tabpanel" aria-labelledby="tab-@ZoneKey(zone)">
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                        <h2 class="h5 mb-0 me-auto">@(zone.Id is null ? "No zone" : zone.Name)</h2>
 
-                        <div class="flex-grow-1 space-row-main">
-                            <div class="d-flex flex-wrap align-items-center gap-2">
-                                <strong>@space.Name</strong>
-                                @if (inMaintenance)
+                        @if (Model.IsManager)
+                        {
+                            <a href="@AddUrl(zone)" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1 text-nowrap">
+                                <i class="bi bi-plus-lg" aria-hidden="true"></i>Add space
+                            </a>
+                        }
+
+                        @if (Model.IsManager && zone.Id is not null)
+                        {
+                            <div class="dropdown">
+                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="@zone.Name options">
+                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <form asp-controller="Zones" asp-action="Rename" method="post" data-confirm-title="Rename zone" data-confirm-button="Save">
+                                            <input type="hidden" name="Id" value="@zone.Id">
+                                            <template data-confirm-fields>
+                                                <label for="renameZoneName" class="form-label">Zone name</label>
+                                                <input type="text" id="renameZoneName" name="Name" class="form-control" maxlength="100" value="@zone.Name" required>
+                                            </template>
+                                            <button type="submit" class="dropdown-item">
+                                                <i class="bi bi-pencil me-2" aria-hidden="true"></i>Rename
+                                            </button>
+                                        </form>
+                                    </li>
+                                    @if (zone.Spaces.Count == 0)
+                                    {
+                                        <li>
+                                            <form asp-controller="Zones" asp-action="Delete" method="post" data-confirm-danger data-confirm-title="Delete zone" data-confirm="@zone.Name will be deleted.">
+                                                <input type="hidden" name="id" value="@zone.Id">
+                                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-trash3 me-2" aria-hidden="true"></i>Delete</button>
+                                            </form>
+                                        </li>
+                                    }
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                    <div class="card-body p-4 d-grid gap-4">
+                        @if (zone.Spaces.Count == 0)
+                        {
+                            <div class="bg-alt rounded-3 text-center p-4">
+                                <p class="text-secondary small mb-3">No spaces in this zone yet</p>
+                                @if (Model.IsManager)
                                 {
-                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Maintenance</span>
-                                }
-                                @if (space.Access == CustomerAccess.CorporateOnly)
-                                {
-                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Corporate only</span>
+                                    <a href="@AddUrl(zone)" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+                                        <i class="bi bi-plus-lg" aria-hidden="true"></i>Add space
+                                    </a>
                                 }
                             </div>
-                            <span class="small text-secondary">
-                                <i class="bi @type.Icon me-1" aria-hidden="true"></i>@type.Label · @space.Capacity @(space.Capacity == 1 ? "person" : "people")
-                                · Book @(space.MaxBookingHours is null ? $"{space.MinBookingHours}+" : $"{space.MinBookingHours}–{space.MaxBookingHours}") hours
-                            </span>
-                            @if (inMaintenance && !string.IsNullOrWhiteSpace(space.StatusNote))
-                            {
-                                <span class="d-block small text-warning-emphasis"><i class="bi bi-tools me-1" aria-hidden="true"></i>@space.StatusNote</span>
-                            }
-                        </div>
+                        }
 
-                        <div class="text-nowrap fw-semibold">₺@space.HourlyPrice.ToString(space.HourlyPrice % 1 == 0 ? "#,0" : "#,0.00") <span class="small text-secondary fw-normal">/ hour</span></div>
-
-                        <div class="d-flex align-items-center gap-1 ms-auto">
-                            @if (inMaintenance)
+                        @foreach (var group in groups)
+                        {
+                            var spaces = zone.Spaces.Where(s => s.Type == group.Type).ToList();
+                            if (spaces.Count == 0)
                             {
-                                <form asp-action="EndMaintenance" method="post">
-                                    <input type="hidden" name="id" value="@space.Id">
-                                    <button type="submit" class="btn btn-light border btn-sm">End maintenance</button>
-                                </form>
-                            }
-                            else
-                            {
-                                <button type="button" class="btn btn-light border btn-sm" data-bs-toggle="modal" data-bs-target="#maintenanceModal"
-                                        data-space-id="@space.Id" data-space-name="@space.Name" data-upcoming="@space.UpcomingBookingCount">Maintenance</button>
+                                continue;
                             }
 
-                            @if (Model.IsManager)
-                            {
-                                <a asp-action="Edit" asp-route-id="@space.Id" class="btn btn-light btn-sm icon-btn" title="Edit" aria-label="Edit @space.Name"><i class="bi bi-pencil" aria-hidden="true"></i></a>
-                                <form asp-action="Delete" method="post" data-confirm-danger data-confirm-title="Delete space" data-confirm="@space.Name will be deleted.">
-                                    <input type="hidden" name="id" value="@space.Id">
-                                    <button type="submit" class="btn btn-light btn-sm icon-btn text-danger" title="Delete" aria-label="Delete @space.Name"><i class="bi bi-trash" aria-hidden="true"></i></button>
-                                </form>
-                            }
-                        </div>
+                            <div data-page-group>
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi @group.Icon text-secondary" aria-hidden="true"></i>
+                                    <h3 class="h6 mb-0">@group.Title</h3>
+                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">@spaces.Count</span>
+                                    <div class="d-flex align-items-center gap-1 ms-auto" data-page-arrows hidden>
+                                        <span class="small text-secondary me-1" data-page-text></span>
+                                        <button type="button" class="btn btn-light border btn-sm icon-btn" data-page-prev aria-label="Previous spaces"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+                                        <button type="button" class="btn btn-light border btn-sm icon-btn" data-page-next aria-label="Next spaces"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+                                    </div>
+                                </div>
+
+                                <div class="space-grid" data-page-grid>
+                                    @foreach (var space in spaces)
+                                    {
+                                        var inMaintenance = space.Status == SpaceStatus.Maintenance;
+                                        // Only the first page is shown before the JS runs, so other photos don't load
+                                        var onFirstPage = spaces.IndexOf(space) < 8;
+                                        <div class="space-card position-relative @(inMaintenance ? "is-maintenance" : null) @(Model.IsManager ? "is-editable" : null) @(onFirstPage ? null : "d-none")">
+                                            <div class="space-card-img">
+                                                @if (space.CoverPhotoUrl is not null)
+                                                {
+                                                    <img src="@space.CoverPhotoUrl" alt="" loading="lazy" decoding="async">
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi @group.Icon" aria-hidden="true"></i>
+                                                }
+                                            </div>
+                                            <div class="p-3">
+                                                <div class="d-flex justify-content-between gap-2">
+                                                    @if (Model.IsManager)
+                                                    {
+                                                        @* The whole card opens the edit panel *@
+                                                        <a href="@Url.Action("Index", new { edit = space.Id })" class="stretched-link fw-bold text-body text-decoration-none text-truncate">@space.Name</a>
+                                                    }
+                                                    else
+                                                    {
+                                                        <strong class="text-truncate">@space.Name</strong>
+                                                    }
+                                                    @if (space.Type == SpaceType.PrivateOffice)
+                                                    {
+                                                        var monthly = space.MonthlyPrice ?? 0;
+                                                        <span class="fw-semibold text-primary text-nowrap">₺@monthly.ToString(monthly % 1 == 0 ? "#,0" : "#,0.00")<span class="small text-secondary fw-normal"> / month</span></span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="fw-semibold text-primary text-nowrap">₺@space.HourlyPrice.ToString(space.HourlyPrice % 1 == 0 ? "#,0" : "#,0.00")</span>
+                                                    }
+                                                </div>
+                                                <span class="small text-secondary">
+                                                    @space.Capacity @(space.Capacity == 1 ? "person" : "people")
+                                                    @if (space.Access == CustomerAccess.CorporateOnly)
+                                                    {
+                                                        <text>· Corporate</text>
+                                                    }
+                                                </span>
+                                                @if (inMaintenance && !string.IsNullOrWhiteSpace(space.StatusNote))
+                                                {
+                                                    <span class="d-block small text-warning-emphasis text-truncate" data-bs-toggle="tooltip" data-bs-title="@space.StatusNote"><i class="bi bi-tools me-1" aria-hidden="true"></i>@space.StatusNote</span>
+                                                }
+                                                <div class="d-flex align-items-center mt-2 position-relative z-2">
+                                                    @if (inMaintenance)
+                                                    {
+                                                        <form asp-action="EndMaintenance" method="post" class="form-check form-switch small mb-0">
+                                                            <input type="hidden" name="id" value="@space.Id">
+                                                            <input type="hidden" name="ReturnZoneId" value="@zone.Id">
+                                                            <input type="hidden" name="ReturnNoZone" value="@ReturnNoZone(zone)">
+                                                            <input class="form-check-input" type="checkbox" role="switch" id="bookable-@space.Id" data-bookable-switch>
+                                                            <label class="form-check-label text-warning-emphasis" for="bookable-@space.Id">Maintenance</label>
+                                                        </form>
+                                                    }
+                                                    else
+                                                    {
+                                                        // Upcoming bookings of the space stay valid
+                                                        var upcomingText = space.UpcomingBookingCount switch
+                                                        {
+                                                            0 => "",
+                                                            1 => " 1 upcoming booking stays valid.",
+                                                            _ => $" {space.UpcomingBookingCount} upcoming bookings stay valid."
+                                                        };
+                                                        <form asp-action="SetMaintenance" method="post" class="form-check form-switch small mb-0"
+                                                              data-confirm-title="Put @space.Name into maintenance" data-confirm-button="Start maintenance"
+                                                              data-confirm="Customers can't book it until maintenance ends.@upcomingText">
+                                                            <input type="hidden" name="Id" value="@space.Id">
+                                                            <input type="hidden" name="ReturnZoneId" value="@zone.Id">
+                                                            <input type="hidden" name="ReturnNoZone" value="@ReturnNoZone(zone)">
+                                                            <template data-confirm-fields>
+                                                                <label for="maintenanceNote" class="form-label">Note</label>
+                                                                <textarea id="maintenanceNote" name="Note" class="form-control" rows="3" maxlength="100" placeholder="e.g. Projector is being repaired" required></textarea>
+                                                            </template>
+                                                            <input class="form-check-input" type="checkbox" role="switch" id="bookable-@space.Id" checked data-bookable-switch>
+                                                            <label class="form-check-label" for="bookable-@space.Id">Bookable</label>
+                                                        </form>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
                     </div>
-                }
-            </div>
-        </section>
-    }
-</div>
-
-@* Maintenance note *@
-<div class="modal fade" id="maintenanceModal" tabindex="-1" aria-labelledby="maintenanceTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <form asp-action="SetMaintenance" method="post" class="modal-content border-0 rounded-4 p-2">
-            <div class="modal-header border-0">
-                <h3 class="modal-title fs-5" id="maintenanceTitle">Put <span data-space-name></span> into maintenance</h3>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body pt-0">
-                <input type="hidden" name="Id" data-space-id>
-                <p class="small text-secondary">Customers can't book it until maintenance ends.</p>
-                <label for="maintenanceNote" class="form-label">Note</label>
-                <textarea id="maintenanceNote" name="Note" class="form-control" rows="3" maxlength="100" required placeholder="e.g. Projector is being repaired"></textarea>
-                <p class="small bg-soft rounded-3 py-2 px-3 mt-3 mb-0" data-upcoming-note hidden></p>
-            </div>
-            <div class="modal-footer border-0">
-                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                <button type="submit" class="btn btn-dark">Start maintenance</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-@if (Model.IsManager)
-{
-    <div class="modal fade" id="zoneModal" tabindex="-1" aria-labelledby="zoneTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <form asp-controller="Zones" asp-action="Create" method="post" class="modal-content border-0 rounded-4 p-2">
-                <div class="modal-header border-0">
-                    <h3 class="modal-title fs-5" id="zoneTitle">Add zone</h3>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body pt-0">
-                    <label for="zoneName" class="form-label">Zone name</label>
-                    <input id="zoneName" name="Name" class="form-control" maxlength="100" required placeholder="e.g. Ground floor">
-                </div>
-                <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-dark">Add zone</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <div class="modal fade" id="renameZoneModal" tabindex="-1" aria-labelledby="renameZoneTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <form asp-controller="Zones" asp-action="Rename" method="post" class="modal-content border-0 rounded-4 p-2">
-                <div class="modal-header border-0">
-                    <h3 class="modal-title fs-5" id="renameZoneTitle">Rename zone</h3>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body pt-0">
-                    <input type="hidden" name="Id" data-zone-id>
-                    <label for="renameZoneName" class="form-label">Zone name</label>
-                    <input id="renameZoneName" name="Name" class="form-control" maxlength="100" required data-zone-name>
-                </div>
-                <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-dark">Save</button>
-                </div>
-            </form>
-        </div>
+            </section>
+        }
     </div>
 }
 
+@* Edit panel: shown when the page opens with a space to add or edit *@
+@if (form is not null)
+{
+    var isNew = form.Id is null;
+    var closeZone = Model.Zones.FirstOrDefault(z => z.Id == form.ZoneId);
+
+    <div class="offcanvas offcanvas-end form-drawer" tabindex="-1" id="spaceDrawer" aria-labelledby="spaceDrawerTitle" data-form-drawer
+         data-close-url="@(closeZone is null ? Url.Action("Index") : ZoneUrl(closeZone))">
+        <div class="offcanvas-header border-bottom px-4">
+            <h2 class="offcanvas-title h5" id="spaceDrawerTitle">@(isNew ? "Add space" : "Edit space")</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <partial name="_SpaceForm" model="form" />
+        <div class="border-top px-4 py-3 d-flex align-items-center gap-2">
+            @if (!isNew)
+            {
+                <button type="submit" form="deleteSpaceForm" class="btn btn-light text-danger"><i class="bi bi-trash3 me-1" aria-hidden="true"></i>Delete</button>
+            }
+            <button type="button" class="btn btn-light ms-auto" data-bs-dismiss="offcanvas">Cancel</button>
+            <button type="submit" form="spaceForm" class="btn btn-primary">@(isNew ? "Add space" : "Save")</button>
+        </div>
+    </div>
+
+    @if (!isNew)
+    {
+        // Upcoming bookings are moved when the space is deleted
+        var bookingCount = Model.Zones.SelectMany(z => z.Spaces).FirstOrDefault(s => s.Id == form.Id)?.UpcomingBookingCount ?? 0;
+        var movedText = bookingCount switch
+        {
+            0 => "",
+            1 => " 1 upcoming booking will be moved to another space of the same type.",
+            _ => $" {bookingCount} upcoming bookings will be moved to other spaces of the same type."
+        };
+        <form asp-action="Delete" method="post" id="deleteSpaceForm" data-confirm-danger data-confirm-title="Delete space" data-confirm="@form.Name will be deleted.@movedText">
+            <input type="hidden" name="id" value="@form.Id">
+            <input type="hidden" name="ReturnZoneId" value="@form.ZoneId">
+            <input type="hidden" name="ReturnNoZone" value="@(form.ZoneId is null ? "true" : "false")">
+        </form>
+    }
+}
+
+@section Styles {
+    @if (form is not null)
+    {
+        <link rel="stylesheet" href="~/lib/filepond/filepond.min.css" />
+        <link rel="stylesheet" href="~/lib/filepond/filepond-plugin-image-preview.min.css" />
+    }
+}
+
 @section Scripts {
+    @if (Model.IsManager && (Model.Zones.Count > 1 || form is not null))
+    {
+        <script src="~/lib/sortablejs/Sortable.min.js"></script>
+    }
+    @if (form is not null)
+    {
+        <partial name="_ValidationScriptsPartial" />
+        <script src="~/lib/filepond/filepond-plugin-image-preview.min.js"></script>
+        <script src="~/lib/filepond/filepond-plugin-file-validate-type.min.js"></script>
+        <script src="~/lib/filepond/filepond-plugin-file-validate-size.min.js"></script>
+        <script src="~/lib/filepond/filepond.min.js"></script>
+        <script src="~/js/photo-upload.js" asp-append-version="true"></script>
+    }
     <script src="~/js/venue-panel.js" asp-append-version="true"></script>
 }

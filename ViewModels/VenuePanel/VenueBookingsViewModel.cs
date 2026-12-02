@@ -9,8 +9,7 @@ public class VenueBookingsViewModel
 
     // Filters
     public DateOnly? Date { get; set; }
-    public Guid? SpaceId { get; set; }
-    public List<SpaceOptionViewModel> Spaces { get; set; } = new();
+    public string? Query { get; set; }
 
     public List<VenueBookingItemViewModel> Items { get; set; } = new();
     public int Page { get; set; }

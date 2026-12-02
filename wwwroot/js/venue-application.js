@@ -1,5 +1,5 @@
 ﻿// Venue application form: the steps and the review
-const applicationForm = document.getElementById("applicationForm");
+const applicationForm = document.querySelector("[data-application-form]");
 
 if (applicationForm) {
     // Photos are set up by photo-upload.js
@@ -7,7 +7,7 @@ if (applicationForm) {
     const pond = pondRoot ? FilePond.find(pondRoot) : null;
 
     // ----- Steps -----
-    const steps = Array.from(applicationForm.querySelectorAll(".wizard-step"));
+    const steps = Array.from(applicationForm.querySelectorAll("[data-wizard-step]"));
     const stepLinks = document.querySelectorAll("[data-step-link]");
     const backButton = applicationForm.querySelector("[data-wizard-back]");
     const nextButton = applicationForm.querySelector("[data-wizard-next]");
@@ -21,7 +21,7 @@ if (applicationForm) {
     let reached = applicationForm.dataset.editing === "true" || hasErrors ? lastStep : 0;
 
     // ----- Workspaces -----
-    const spaceCards = Array.from(applicationForm.querySelectorAll(".space-type"));
+    const spaceCards = Array.from(applicationForm.querySelectorAll("[data-space-label]"));
     const spaceError = applicationForm.querySelector("[data-space-error]");
 
     spaceCards.forEach(function (card) {
@@ -61,8 +61,30 @@ if (applicationForm) {
             });
     }
 
+    // ----- Photos -----
+    const photoStep = applicationForm.querySelector("[data-photo-step]");
+    const photoError = applicationForm.querySelector("[data-photo-error]");
+
+    // Saved photos that are not marked to remove, plus the new ones
+    function photoCount() {
+        const saved = applicationForm.querySelectorAll("input[name=RemovePhotoUrls]:not(:checked)").length;
+        return saved + (pond ? pond.getFiles().length : 0);
+    }
+
+    if (pond) {
+        pond.on("addfile", function () {
+            photoError.hidden = true;
+        });
+    }
+
     // Checks one step with the jQuery validation rules
     function stepIsValid(index) {
+        // Minimum photo count (checked on the server too)
+        if (steps[index] === photoStep && photoCount() < Number(photoStep.dataset.minPhotos)) {
+            photoError.hidden = false;
+            return false;
+        }
+
         // At least one space type (checked on the server too)
         if (steps[index].hasAttribute("data-space-step") && spaceCounts().length === 0) {
             spaceError.hidden = false;
@@ -162,41 +184,35 @@ if (applicationForm) {
     // ----- Review step -----
     let previewUrls = [];
 
+    // Chosen spaces and amenities show as chips
+    function showChips(list, texts, emptyText) {
+        list.replaceChildren();
+        texts.forEach(function (text) {
+            const chip = document.createElement("span");
+            chip.className = "badge rounded-pill bg-soft fw-medium px-3 py-2";
+            chip.textContent = text;
+            list.append(chip);
+        });
+        if (texts.length === 0) {
+            list.textContent = emptyText;
+        }
+    }
+
     function fillReview() {
         applicationForm.querySelectorAll("[data-review]").forEach(function (element) {
             const field = applicationForm.elements[element.dataset.review];
             element.textContent = field && field.value.trim() !== "" ? field.value.trim() : "-";
         });
 
-        // Workspaces as chips
-        const spaces = applicationForm.querySelector("[data-review-spaces]");
-        spaces.replaceChildren();
-
-        spaceCounts().forEach(function (space) {
-            const chip = document.createElement("span");
-            chip.className = "badge rounded-pill bg-soft fw-medium px-3 py-2";
-            chip.textContent = space.label + ": " + space.count;
-            spaces.append(chip);
+        const spaces = spaceCounts().map(function (space) {
+            return space.label + ": " + space.count;
         });
+        showChips(applicationForm.querySelector("[data-review-spaces]"), spaces, "No spaces chosen.");
 
-        if (spaces.children.length === 0) {
-            spaces.textContent = "No spaces chosen.";
-        }
-
-        // Amenities as chips
-        const amenities = applicationForm.querySelector("[data-review-amenities]");
-        amenities.replaceChildren();
-
-        applicationForm.querySelectorAll("input[name=Amenities]:checked").forEach(function (checkbox) {
-            const chip = document.createElement("span");
-            chip.className = "badge rounded-pill bg-soft fw-medium px-3 py-2";
-            chip.textContent = checkbox.value;
-            amenities.append(chip);
+        const amenities = Array.from(applicationForm.querySelectorAll("input[name=AmenityIds]:checked")).map(function (checkbox) {
+            return checkbox.labels[0].textContent;
         });
-
-        if (amenities.children.length === 0) {
-            amenities.textContent = "No amenities chosen.";
-        }
+        showChips(applicationForm.querySelector("[data-review-amenities]"), amenities, "No amenities chosen.");
 
         // Photos: kept saved ones, then new ones; cover + up to 4 small
         previewUrls.forEach(URL.revokeObjectURL);

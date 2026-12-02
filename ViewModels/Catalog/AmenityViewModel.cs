@@ -1,0 +1,8 @@
+﻿namespace CoWorkingHub.ViewModels.Catalog;
+
+public class AmenityViewModel
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Icon { get; set; } = string.Empty;
+}

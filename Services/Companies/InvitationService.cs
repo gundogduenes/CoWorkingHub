@@ -159,10 +159,7 @@ public class InvitationService(
         });
 
         var userName = await db.Users.Where(u => u.Id == userId).Select(u => u.FirstName + " " + u.LastName).FirstAsync();
-        var adminIds = await db.CompanyMemberships
-            .Where(m => m.CompanyId == invitation.CompanyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
-            .Select(m => m.UserId)
-            .ToListAsync();
+        var adminIds = await db.CompanyMemberships.AdminIds(invitation.CompanyId).ToListAsync();
         foreach (var adminId in adminIds)
         {
             notificationService.Add(adminId, "Invitation accepted", $"{userName} joined {invitation.Company.Name}.");
@@ -212,7 +209,7 @@ public class InvitationService(
             return "Venue staff can't be in a company.";
         }
 
-        if (await db.CompanyMemberships.AnyAsync(m => m.UserId == userId && m.EndedAt == null && m.Company.ClosedAt == null))
+        if (await db.CompanyMemberships.ActiveMembership().AnyAsync(m => m.UserId == userId))
         {
             return "This person is already in a company.";
         }

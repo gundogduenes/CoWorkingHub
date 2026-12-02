@@ -1,0 +1,98 @@
+﻿@model VenueBookingDetailsViewModel
+@{
+    var now = TurkeyTime.Now;
+    var initials = string.Concat(Model.CustomerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var typeIcon = Model.SpaceType switch
+    {
+        SpaceType.Desk => "bi-person-workspace",
+        SpaceType.MeetingRoom => "bi-easel",
+        _ => "bi-door-closed"
+    };
+    var status = Model.Status == BookingStatus.Confirmed && Model.EndAt <= now ? BookingStatus.Completed : Model.Status;
+    var spaceText = Model.ZoneName is null ? Model.SpaceName : $"{Model.SpaceName} · {Model.ZoneName}";
+    var endText = Model.EndAt.Hour == 0 && Model.EndAt.Date > Model.StartAt.Date ? "24:00" : Model.EndAt.ToString("HH:mm");
+    var noShow = !Model.HasCheckIn && Model.Status != BookingStatus.Cancelled && Model.EndAt <= now;
+
+    string Duration(int minutes) => minutes >= 60 ? $"{minutes / 60} h {minutes % 60} min" : $"{minutes} min";
+}
+
+<div class="d-flex align-items-center gap-3 mb-4">
+    <span class="avatar avatar-soft">@initials</span>
+    <span class="me-auto min-w-0">
+        <strong class="d-block text-truncate">@Model.CustomerName</strong>
+        <span class="small text-secondary text-truncate d-block">@Model.CustomerEmail</span>
+    </span>
+    <partial name="~/Views/Bookings/_BookingStatusBadge.cshtml" model="status" />
+</div>
+
+<div class="bg-alt rounded-4 p-3 d-grid gap-2 small mb-4">
+    <div class="d-flex justify-content-between gap-3">
+        <span class="text-secondary">Space</span>
+        <span class="text-end"><i class="bi @typeIcon text-secondary me-1" aria-hidden="true"></i>@spaceText</span>
+    </div>
+    <div class="d-flex justify-content-between gap-3">
+        <span class="text-secondary">Date</span>
+        <span class="text-end">@Model.StartAt.ToString("ddd, d MMM yyyy") · @Model.StartAt.ToString("HH:mm") - @endText</span>
+    </div>
+    <div class="d-flex justify-content-between gap-3">
+        <span class="text-secondary">Paid by</span>
+        <span class="text-end">@(Model.CompanyName ?? "Card")</span>
+    </div>
+    <div class="d-flex justify-content-between gap-3">
+        <span class="text-secondary">Amount</span>
+        <span class="text-end">
+            ₺@Model.ChargedAmount.ToString("#,0.##")
+            @if (Model.CoveredHours > 0)
+            {
+                <span class="text-success">· @Model.CoveredHours h from package</span>
+            }
+            @if (Model.RefundedAmount > 0)
+            {
+                <span class="text-success">· ₺@Model.RefundedAmount.ToString("#,0.##") refunded</span>
+            }
+        </span>
+    </div>
+</div>
+
+@if (Model.HasCheckIn)
+{
+    <div class="row g-2 mb-4">
+        <div class="col-6">
+            <div class="border rounded-4 p-3 h-100">
+                <span class="kpi-label d-block">Inside</span>
+                <strong class="fs-5">@Duration(Model.InsideMinutes)</strong>
+            </div>
+        </div>
+        <div class="col-6">
+            <div class="border rounded-4 p-3 h-100">
+                <span class="kpi-label d-block">Break</span>
+                <strong class="fs-5">@Duration(Model.BreakMinutes)</strong>
+            </div>
+        </div>
+    </div>
+}
+
+<h3 class="h6 mb-3">Activity</h3>
+<ul class="booking-timeline list-unstyled mb-0">
+    @foreach (var activity in Model.Activities)
+    {
+        <li class="booking-timeline-item">
+            <span class="booking-timeline-icon"><i class="bi @activity.Icon" aria-hidden="true"></i></span>
+            <div class="d-flex justify-content-between gap-3">
+                <strong class="small">@activity.Title</strong>
+                <span class="small text-secondary text-nowrap">@(activity.At.Date == Model.StartAt.Date ? activity.At.ToString("HH:mm") : activity.At.ToString("d MMM, HH:mm"))</span>
+            </div>
+            @if (activity.Detail is not null)
+            {
+                <span class="small text-secondary d-block text-break">@activity.Detail</span>
+            }
+        </li>
+    }
+    @if (noShow)
+    {
+        <li class="booking-timeline-item is-missing">
+            <span class="booking-timeline-icon"><i class="bi bi-dash-circle" aria-hidden="true"></i></span>
+            <strong class="small">No check-in</strong>
+        </li>
+    }
+</ul>

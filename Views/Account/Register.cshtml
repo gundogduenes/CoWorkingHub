@@ -1,6 +1,6 @@
 ﻿@model RegisterViewModel
 @{
-    ViewData["Title"] = "Sign Up";
+    ViewData["Title"] = "Sign up";
 }
 
 <section class="glow-top py-5">
@@ -44,25 +44,37 @@
 
                             <div class="col-12">
                                 <label asp-for="Email" class="form-label">Email</label>
-                                <input asp-for="Email" type="email" class="form-control" autocomplete="email" placeholder="example@@mail.com">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope" aria-hidden="true"></i></span>
+                                    <input asp-for="Email" type="email" class="form-control" autocomplete="email" placeholder="name@@example.com">
+                                </div>
                                 <span asp-validation-for="Email" class="text-danger small"></span>
                             </div>
 
                             <div class="col-12">
                                 <label asp-for="Phone" class="form-label">Phone <span class="text-secondary fw-normal">(optional)</span></label>
-                                <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" placeholder="05XX XXX XX XX">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-telephone" aria-hidden="true"></i></span>
+                                    <input asp-for="Phone" type="tel" class="form-control" autocomplete="tel" placeholder="05XX XXX XX XX">
+                                </div>
                                 <span asp-validation-for="Phone" class="text-danger small"></span>
                             </div>
 
                             <div class="col-sm-6">
                                 <label asp-for="Password" class="form-label">Password</label>
-                                <input asp-for="Password" class="form-control" autocomplete="new-password">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                                    <input asp-for="Password" class="form-control" autocomplete="new-password">
+                                </div>
                                 <div class="strength mt-2" data-strength-for="Password"><span></span><span></span><span></span><span></span></div>
                                 <span asp-validation-for="Password" class="text-danger small"></span>
                             </div>
                             <div class="col-sm-6">
                                 <label asp-for="ConfirmPassword" class="form-label">Confirm password</label>
-                                <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password">
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-lock" aria-hidden="true"></i></span>
+                                    <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password">
+                                </div>
                                 <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
                             </div>
                             <div class="col-12">
@@ -72,13 +84,13 @@
                             <div class="col-12">
                                 <div class="form-check">
                                     <input asp-for="AcceptTerms" class="form-check-input" data-val="true" data-val-mustaccept="You must accept the terms of use to continue.">
-                                    <label asp-for="AcceptTerms" class="form-check-label small">I have read and accept the terms of use and privacy policy.</label>
+                                    <label asp-for="AcceptTerms" class="form-check-label small">I have read and accept the <a asp-controller="Home" asp-action="Terms" target="_blank" class="link-accent">terms of use</a> and the <a asp-controller="Home" asp-action="Privacy" target="_blank" class="link-accent">privacy notice</a>.</label>
                                 </div>
                                 <span asp-validation-for="AcceptTerms" class="text-danger small"></span>
                             </div>
 
                             <div class="col-12">
-                                <button type="submit" class="btn btn-primary btn-lg w-100">Sign Up</button>
+                                <button type="submit" class="btn btn-primary btn-lg w-100">Sign up</button>
                             </div>
                         </div>
                     </form>
@@ -90,11 +102,4 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
-    <script>
-        // [Required] does not work for a checkbox, so it is also checked here
-        $.validator.addMethod("mustaccept", function (value, element) {
-            return element.checked;
-        });
-        $.validator.unobtrusive.adapters.addBool("mustaccept");
-    </script>
 }

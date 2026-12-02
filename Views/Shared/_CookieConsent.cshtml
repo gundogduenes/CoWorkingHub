@@ -1,0 +1,52 @@
+﻿@{
+    // The bar shows until a choice is saved in the cookie_consent cookie (cookie-consent.js)
+    var hasChoice = Context.Request.Cookies.ContainsKey("cookie_consent");
+}
+
+@if (!hasChoice)
+{
+    @* Card at the bottom: Accept / Reject save at once, Manage opens the settings *@
+    <div class="cookie-banner" role="region" aria-label="Cookie notice" data-cookie-banner>
+        <div class="container">
+            <div class="card border-0 rounded-4 shadow p-3 p-md-4">
+                <div class="d-flex flex-column flex-lg-row align-items-lg-center gap-3">
+                    <div class="d-flex align-items-start gap-3 flex-grow-1">
+                        <span class="icon-box mb-0 flex-shrink-0 d-none d-sm-grid"><i class="bi bi-cookie" aria-hidden="true"></i></span>
+                        <div>
+                            <strong class="d-block mb-1">We use cookies</strong>
+                            <p class="small text-secondary mb-0">Necessary cookies keep you signed in and the site secure. With your OK we also remember your view preferences. <a asp-area="" asp-controller="Home" asp-action="Cookies" class="link-accent">Cookie policy</a><span class="d-sm-none"> · <button type="button" class="btn btn-link link-accent p-0 align-baseline small" data-cookie-manage>Manage</button></span></p>
+                        </div>
+                    </div>
+                    <div class="cookie-actions d-flex gap-2 flex-shrink-0">
+                        <button type="button" class="btn btn-light border d-none d-sm-inline-block" data-cookie-manage>Manage cookies</button>
+                        <button type="button" class="btn btn-outline-primary" data-cookie-choice="necessary">Reject all</button>
+                        <button type="button" class="btn btn-primary" data-cookie-choice="all">Accept all</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@* Cookie settings dialog (cookie-consent.js): opened from the bar and from "Cookie settings" links *@
+<template data-cookie-settings>
+    <div class="d-grid gap-3">
+        <div class="cookie-option d-flex align-items-start justify-content-between gap-3 p-3 rounded-3">
+            <div>
+                <strong class="d-block small">Strictly necessary</strong>
+                <span class="small text-secondary">Sign-in, security and the steps of your booking.</span>
+            </div>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis flex-shrink-0">Always on</span>
+        </div>
+        <div class="cookie-option d-flex align-items-start justify-content-between gap-3 p-3 rounded-3">
+            <label for="cookiePreferences">
+                <strong class="d-block small">Preferences</strong>
+                <span class="small text-secondary">Remembers choices like map or list view.</span>
+            </label>
+            <div class="form-check form-switch m-0 flex-shrink-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="cookiePreferences" data-cookie-preferences>
+            </div>
+        </div>
+    </div>
+    <a asp-area="" asp-controller="Home" asp-action="Cookies" class="d-inline-block small link-accent mt-3">Read the cookie policy</a>
+</template>

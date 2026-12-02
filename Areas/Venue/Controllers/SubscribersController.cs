@@ -9,12 +9,12 @@ public class SubscribersController(ISubscriptionService subscriptionService, IDe
     : VenuePanelController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? tab)
+    public async Task<IActionResult> Index(string? tab, string? query)
     {
-        return View(await subscriptionService.GetVenueSubscribersAsync(CurrentVenue.Id, tab, CurrentVenue.IsManager));
+        return View(await subscriptionService.GetVenueSubscribersAsync(CurrentVenue.Id, tab, query, CurrentVenue.IsManager));
     }
 
-    // Desks for the change desk modal
+    // Desks for the change desk dialog
     [HttpGet]
     [VenueManagerOnly]
     public async Task<IActionResult> FreeDesks(Guid id)
@@ -43,6 +43,6 @@ public class SubscribersController(ISubscriptionService subscriptionService, IDe
             TempData["Error"] = result.Error;
         }
 
-        return RedirectToAction(nameof(Index));
+        return RedirectToAction(nameof(Index), new { tab = model.Tab, query = model.Query });
     }
 }

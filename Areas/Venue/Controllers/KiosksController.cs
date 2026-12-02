@@ -17,6 +17,7 @@ public class KiosksController(IKioskService kioskService) : VenuePanelController
         {
             model.PairingCode = code;
             model.PairingDeviceName = TempData["PairingDeviceName"] as string;
+            model.PairingKioskId = TempData["PairingKioskId"] as Guid?;
             model.PairingExpiresAt = TurkeyTime.Now.AddMinutes(10);
         }
 
@@ -33,10 +34,11 @@ public class KiosksController(IKioskService kioskService) : VenuePanelController
             return RedirectToAction(nameof(Index));
         }
 
-        var (result, code) = await kioskService.CreateAsync(CurrentVenue.Id, model);
+        var (result, code, kioskId) = await kioskService.CreateAsync(CurrentVenue.Id, model);
         if (result.Succeeded)
         {
             TempData["PairingCode"] = code;
+            TempData["PairingKioskId"] = kioskId;
             TempData["PairingDeviceName"] = model.Name.Trim();
         }
         else
@@ -55,6 +57,7 @@ public class KiosksController(IKioskService kioskService) : VenuePanelController
         if (result.Succeeded)
         {
             TempData["PairingCode"] = code;
+            TempData["PairingKioskId"] = id;
             TempData["PairingDeviceName"] = name;
         }
         else

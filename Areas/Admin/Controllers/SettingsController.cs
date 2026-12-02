@@ -1,15 +1,11 @@
-﻿using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Settings;
 using CoWorkingHub.ViewModels.Admin;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Areas.Admin.Controllers;
 
 // Commission settings of the platform.
-[Area("Admin")]
-[Authorize(Roles = AppRoles.Admin)]
-public class SettingsController(IPlatformSettingsService settingsService) : Controller
+public class SettingsController(IPlatformSettingsService settingsService) : AdminBaseController
 {
     [HttpGet]
     public async Task<IActionResult> Index()

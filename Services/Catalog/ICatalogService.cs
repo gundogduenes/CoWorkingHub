@@ -1,4 +1,5 @@
 ﻿using CoWorkingHub.ViewModels.Catalog;
+using CoWorkingHub.ViewModels.Home;
 
 namespace CoWorkingHub.Services.Catalog;
 
@@ -9,6 +10,9 @@ public interface ICatalogService
 
     Task<VenueIndexViewModel> SearchAsync(VenueSearchViewModel search);
 
-    // Null if the venue is not live and the user is not its staff or the admin
-    Task<VenuePageViewModel?> GetVenuePageAsync(Guid venueId, Guid? userId, bool isAdmin);
+    // Live venues with the most bookings, for the home page
+    Task<List<PopularVenueViewModel>> GetPopularVenuesAsync(int count);
+
+    // Null if the venue is not live and the user is not its staff or the admin; the spaces show if they are free on the date
+    Task<VenuePageViewModel?> GetVenuePageAsync(Guid venueId, Guid? userId, bool isAdmin, DateOnly? date);
 }

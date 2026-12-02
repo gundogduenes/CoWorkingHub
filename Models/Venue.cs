@@ -15,7 +15,9 @@ public class Venue
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }
     public List<string> PhotoUrls { get; set; } = new();
-    public List<string> Amenities { get; set; } = new();
+    public string? WifiName { get; set; }
+    public int? WifiSpeedMbps { get; set; }
+    public string? WifiPassword { get; set; }
     public string TimeZoneId { get; set; } = "Europe/Istanbul";
     public VenueStatus Status { get; set; } = VenueStatus.Inactive;
     public string? SuspensionReason { get; set; }
@@ -30,4 +32,5 @@ public class Venue
     public ICollection<VenueStaff> Staff { get; set; } = new List<VenueStaff>();
     public ICollection<Package> Packages { get; set; } = new List<Package>();
     public ICollection<KioskDevice> KioskDevices { get; set; } = new List<KioskDevice>();
+    public ICollection<Amenity> Amenities { get; set; } = new List<Amenity>();
 }

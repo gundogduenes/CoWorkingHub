@@ -3,15 +3,12 @@ using CoWorkingHub.Services;
 using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.VenueApplications;
 using CoWorkingHub.ViewModels.Admin;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Areas.Admin.Controllers;
 
 // Admin: review venue applications.
-[Area("Admin")]
-[Authorize(Roles = AppRoles.Admin)]
-public class ApplicationsController(IVenueApplicationReviewService reviewService) : Controller
+public class ApplicationsController(IVenueApplicationReviewService reviewService) : AdminBaseController
 {
     [HttpGet]
     public async Task<IActionResult> Index(ApplicationStatus? status)

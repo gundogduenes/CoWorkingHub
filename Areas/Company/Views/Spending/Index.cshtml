@@ -2,6 +2,8 @@
 @{
     ViewData["Title"] = "Spending";
 
+    var now = TurkeyTime.Now;
+
     string Money(decimal amount) => $"₺{amount:#,0.##}";
     string Hour(int hour) => $"{hour % 24:00}:00";
     string TypeIcon(SpaceType type) => type switch
@@ -11,156 +13,240 @@
         _ => "bi-door-closed"
     };
 
-    var stats = new (string Label, string Value, string Icon)[]
+    // Stat is the key the member filter uses to swap the value
+    var stats = new (string Label, string Value, string Note, string Icon, string Css, string Stat)[]
     {
-        ("Spent", Money(Model.TotalSpent), "bi-wallet2"),
-        ("Package hours used", $"{Model.TotalCoveredHours} h", "bi-box-seam"),
-        ("Bookings", Model.BookingCount.ToString(), "bi-calendar3")
+        ("Spent", Money(Model.TotalSpent), "Card bookings", "bi-wallet2", "text-primary", "spent"),
+        ("Package hours used", $"{Model.TotalCoveredHours} h", "From subscriptions", "bi-box-seam", "", "hours"),
+        ("Bookings", Model.BookingCount.ToString(), Model.Month.ToString("MMMM"), "bi-calendar3", "", "count")
     };
 }
 
-<div class="d-flex align-items-center gap-2 mb-3">
-    <a asp-action="Index" asp-route-month="@Model.PreviousMonth.ToString("yyyy-MM-dd")" class="btn btn-light border btn-sm icon-btn" aria-label="Previous month">
-        <i class="bi bi-chevron-left" aria-hidden="true"></i>
-    </a>
-    <strong class="px-2">@Model.Month.ToString("MMMM yyyy")</strong>
-    @if (Model.NextMonth is DateOnly next)
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <div class="date-nav input-group input-group-sm w-auto shadow-sm rounded-3">
+        <a asp-action="Index" asp-route-month="@Model.PreviousMonth.ToString("yyyy-MM-dd")" class="btn btn-light border" aria-label="Previous month"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+        <span class="input-group-text bg-white border fw-semibold"><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>@Model.Month.ToString("MMMM yyyy")</span>
+        @if (Model.NextMonth is DateOnly next)
+        {
+            <a asp-action="Index" asp-route-month="@next.ToString("yyyy-MM-dd")" class="btn btn-light border" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+        }
+        else
+        {
+            <span class="btn btn-light border disabled" aria-disabled="true" aria-label="Next month"><i class="bi bi-chevron-right" aria-hidden="true"></i></span>
+        }
+    </div>
+    @if (Model.NextMonth is null)
     {
-        <a asp-action="Index" asp-route-month="@next.ToString("yyyy-MM-dd")" class="btn btn-light border btn-sm icon-btn" aria-label="Next month">
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-        </a>
-    }
-    else
-    {
-        <span class="btn btn-light border btn-sm icon-btn disabled" aria-disabled="true" aria-label="Next month">
-            <i class="bi bi-chevron-right" aria-hidden="true"></i>
-        </span>
+        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">This month</span>
     }
 </div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 g-lg-4 mb-4">
     @foreach (var stat in stats)
     {
         <div class="col-sm-4">
             <div class="card border-0 rounded-4 shadow-sm h-100">
                 <div class="card-body p-4">
-                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
-                    <strong class="d-block h3 mb-0">@stat.Value</strong>
-                    <span class="small text-secondary">@stat.Label</span>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="kpi-label">@stat.Label</span>
+                        <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="kpi-value @stat.Css" data-stat="@stat.Stat">@stat.Value</div>
+                    <span class="small text-secondary">@stat.Note</span>
                 </div>
             </div>
         </div>
     }
 </div>
 
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+@* No overflow-hidden here, so the member dropdown is not cut off *@
+<div class="card border-0 rounded-4 shadow-sm spending-card">
     <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
-        <h2 class="h5 mb-0 me-1">Members</h2>
-        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Members.Count</span>
+        <h2 class="h5 mb-0 me-auto">Details</h2>
+        <nav class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3" role="tablist" aria-label="Spending details">
+            <button type="button" class="nav-link text-nowrap d-flex align-items-center gap-2 active" data-bs-toggle="pill" data-bs-target="#spending-members" role="tab" aria-controls="spending-members" aria-selected="true">
+                <i class="bi bi-people d-none d-sm-inline" aria-hidden="true"></i>By member
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Members.Count</span>
+            </button>
+            <button type="button" class="nav-link text-nowrap d-flex align-items-center gap-2" data-bs-toggle="pill" data-bs-target="#spending-bookings" role="tab" aria-controls="spending-bookings" aria-selected="false">
+                <i class="bi bi-calendar3 d-none d-sm-inline" aria-hidden="true"></i>Bookings
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Bookings.Count</span>
+            </button>
+        </nav>
     </div>
-    <div class="table-responsive">
-        <table class="table align-middle text-nowrap mb-0">
-            <thead>
-                <tr class="small text-secondary">
-                    <th class="ps-4 fw-medium">Member</th>
-                    <th class="fw-medium">Spent</th>
-                    <th class="fw-medium">Package hours</th>
-                    <th class="pe-4 fw-medium">Bookings</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var member in Model.Members)
-                {
-                    <tr>
-                        <td class="ps-4">
-                            <strong class="d-block">@member.FullName</strong>
-                            <span class="small text-secondary">@member.Email</span>
-                        </td>
-                        <td class="spend-cell">
-                            @if (member.MonthlySpendingLimit is decimal limit && limit > 0)
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="spending-members" role="tabpanel">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Member</th>
+                            <th>Spent</th>
+                            <th>Package hours</th>
+                            <th class="pe-4">Bookings</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in Model.Members)
+                        {
+                            var initials = string.Concat(member.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar avatar-soft">@initials</span>
+                                        <div>
+                                            <strong class="small">@member.FullName</strong>
+                                            <span class="d-block small text-secondary">@member.Email</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (member.MonthlySpendingLimit is decimal limit && limit > 0)
+                                    {
+                                        var percent = (int)Math.Min(100, member.Spent * 100 / limit);
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="progress meter-bar meter-bar-short" role="progressbar" aria-label="Spending of @member.FullName" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
+                                                <div class="progress-bar @(percent >= 85 ? "bg-danger" : null)" style="width: @percent%"></div>
+                                            </div>
+                                            <span class="small">@Money(member.Spent) / @Money(limit)</span>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="small">@Money(member.Spent)</span>
+                                        <span class="small text-secondary">· @(member.MonthlySpendingLimit is null ? "No limit" : "Limit ₺0")</span>
+                                    }
+                                </td>
+                                <td class="small">@member.CoveredHours h</td>
+                                <td class="pe-4 small">
+                                    @if (member.BookingCount > 0)
+                                    {
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-show-member="@member.UserId">
+                                            @member.BookingCount <i class="bi bi-chevron-right small" aria-hidden="true"></i>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span>0</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="tab-pane fade" id="spending-bookings" role="tabpanel">
+            @if (Model.Bookings.Count == 0)
+            {
+                <div class="card-body p-5 text-center">
+                    <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <h2 class="h5 mb-0">No bookings this month</h2>
+                </div>
+            }
+            else
+            {
+                @* Member filter, also changes the stat cards above *@
+                <div class="px-4 py-3 border-bottom">
+                    <div class="dropdown" data-member-filter>
+                        <button type="button" class="btn btn-sm btn-filter dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" data-member-button>
+                            <i class="bi bi-person me-1" aria-hidden="true"></i>Member: <span class="fw-semibold" data-member-label>All members</span>
+                        </button>
+                        <div class="dropdown-menu filter-menu member-filter-menu p-2 shadow-sm">
+                            <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                <input class="form-check-input mt-0" type="radio" name="spendingMember" value="" checked
+                                       data-name="All members" data-spent="@Money(Model.TotalSpent)" data-hours="@Model.TotalCoveredHours h" data-count="@Model.BookingCount">
+                                <span class="me-auto">All members</span>
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.BookingCount</span>
+                            </label>
+                            @foreach (var member in Model.Members)
                             {
-                                var percent = (int)Math.Min(100, member.Spent * 100 / limit);
-                                <div class="d-flex justify-content-between gap-3 small mb-1">
-                                    <strong>@Money(member.Spent)</strong>
-                                    <span class="text-secondary">of @Money(limit)</span>
-                                </div>
-                                <div class="progress hours-bar" role="progressbar" aria-label="Spending of @member.FullName" aria-valuenow="@percent" aria-valuemin="0" aria-valuemax="100">
-                                    <div class="progress-bar @(percent >= 90 ? "bg-warning" : null)" style="width: @percent%"></div>
-                                </div>
+                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                    <input class="form-check-input mt-0" type="radio" name="spendingMember" value="@member.UserId"
+                                           data-name="@member.FullName" data-spent="@Money(member.Spent)" data-hours="@member.CoveredHours h" data-count="@member.BookingCount">
+                                    <span class="me-auto text-truncate">@member.FullName</span>
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@member.BookingCount</span>
+                                </label>
                             }
-                            else
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-5 text-center" data-member-empty hidden>
+                    <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <h2 class="h5 mb-0"><span data-member-empty-name></span> has no bookings this month</h2>
+                </div>
+                <div class="table-responsive" data-member-table>
+                    <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Date</th>
+                                <th>Member</th>
+                                <th>Space</th>
+                                <th>Hours</th>
+                                <th>Charged</th>
+                                <th class="pe-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var booking in Model.Bookings)
                             {
-                                <strong>@Money(member.Spent)</strong>
-                                <span class="small text-secondary">· @(member.MonthlySpendingLimit is null ? "No limit" : "Limit ₺0")</span>
+                                var start = booking.Date.ToDateTime(new TimeOnly(booking.StartHour, 0));
+                                var end = booking.RentalEndDate is DateOnly rentalEnd ? rentalEnd.AddDays(1).ToDateTime(TimeOnly.MinValue) : start.AddHours(booking.TotalHours);
+                                var isActive = booking.Status != BookingStatus.Cancelled;
+                                var isUpcoming = isActive && start > now;
+                                var isNow = isActive && start <= now && end > now;
+                                <tr class="@(isUpcoming || isNow ? null : "booking-row-past")" data-member-row="@booking.UserId">
+                                    <td class="ps-4">
+                                        <span class="d-block small fw-semibold">@booking.Date.ToString("d MMM yyyy")</span>
+                                        <span class="small text-secondary">@(booking.RentalEndDate is DateOnly until ? $"until {until:d MMM yyyy}" : $"{Hour(booking.StartHour)} - {Hour(booking.EndHour)}")</span>
+                                    </td>
+                                    <td class="small">@booking.MemberName</td>
+                                    <td>
+                                        <span class="d-block small">@booking.VenueName</span>
+                                        <span class="small text-secondary"><i class="bi @TypeIcon(booking.SpaceType) me-1" aria-hidden="true"></i>@booking.SpaceName</span>
+                                    </td>
+                                    <td>
+                                        <span class="d-block small">@(booking.RentalMonths is int months ? $"{months} mo" : $"{booking.TotalHours} h")</span>
+                                        @if (booking.CoveredHours > 0)
+                                        {
+                                            <span class="small text-success">@booking.CoveredHours h from package</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="d-block small">@(booking.ChargedAmount == 0 ? "Free" : Money(booking.ChargedAmount))</span>
+                                        @if (booking.RefundedAmount > 0)
+                                        {
+                                            <span class="small text-secondary">@Money(booking.RefundedAmount) refunded</span>
+                                        }
+                                    </td>
+                                    <td class="pe-4">
+                                        @if (isNow)
+                                        {
+                                            <span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="bi bi-circle-fill small me-1" aria-hidden="true"></i>Now</span>
+                                        }
+                                        else if (isUpcoming)
+                                        {
+                                            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis"><i class="bi bi-clock me-1" aria-hidden="true"></i>Upcoming</span>
+                                        }
+                                        else if (booking.Status == BookingStatus.Confirmed)
+                                        {
+                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Completed</span>
+                                        }
+                                        else
+                                        {
+                                            <partial name="~/Views/Bookings/_BookingStatusBadge.cshtml" model="booking.Status" />
+                                        }
+                                    </td>
+                                </tr>
                             }
-                        </td>
-                        <td>@member.CoveredHours h</td>
-                        <td class="pe-4">@member.BookingCount</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
     </div>
 </div>
 
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
-        <h2 class="h5 mb-0 me-1">Bookings</h2>
-        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Bookings.Count</span>
-    </div>
-    @if (Model.Bookings.Count == 0)
-    {
-        <div class="card-body p-5 text-center">
-            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
-            <h3 class="h5 mb-0">No bookings this month.</h3>
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table align-middle text-nowrap mb-0">
-                <thead>
-                    <tr class="small text-secondary">
-                        <th class="ps-4 fw-medium">Date</th>
-                        <th class="fw-medium">Member</th>
-                        <th class="fw-medium">Space</th>
-                        <th class="fw-medium">Hours</th>
-                        <th class="fw-medium">Charged</th>
-                        <th class="pe-4 fw-medium">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var booking in Model.Bookings)
-                    {
-                        <tr>
-                            <td class="ps-4">
-                                <span class="d-block">@booking.Date.ToString("d MMM yyyy")</span>
-                                <span class="small text-secondary">@Hour(booking.StartHour) - @Hour(booking.EndHour)</span>
-                            </td>
-                            <td>@booking.MemberName</td>
-                            <td>
-                                <span class="d-block">@booking.VenueName</span>
-                                <span class="small text-secondary"><i class="bi @TypeIcon(booking.SpaceType) me-1" aria-hidden="true"></i>@booking.SpaceName</span>
-                            </td>
-                            <td>
-                                <span class="d-block">@booking.TotalHours h</span>
-                                @if (booking.CoveredHours > 0)
-                                {
-                                    <span class="small text-success">@booking.CoveredHours h from package</span>
-                                }
-                            </td>
-                            <td>
-                                <span class="d-block">@(booking.ChargedAmount == 0 ? "Free" : Money(booking.ChargedAmount))</span>
-                                @if (booking.RefundedAmount > 0)
-                                {
-                                    <span class="small text-secondary">@Money(booking.RefundedAmount) refunded</span>
-                                }
-                            </td>
-                            <td class="pe-4"><partial name="~/Views/Bookings/_BookingStatusBadge.cshtml" model="booking.Status" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
-</div>
+@section Scripts {
+    <script src="~/js/company-panel.js" asp-append-version="true"></script>
+}

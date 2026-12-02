@@ -9,7 +9,7 @@ public interface IKioskService
     Task<KiosksIndexViewModel> GetIndexAsync(Guid venueId);
 
     // Code is the 6-digit pairing code, shown once
-    Task<(ServiceResult Result, string? Code)> CreateAsync(Guid venueId, AddKioskViewModel model);
+    Task<(ServiceResult Result, string? Code, Guid? KioskId)> CreateAsync(Guid venueId, AddKioskViewModel model);
 
     Task<(ServiceResult Result, string? Code, string? Name)> NewCodeAsync(Guid venueId, Guid kioskId);
 

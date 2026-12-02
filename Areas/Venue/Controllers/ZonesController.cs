@@ -33,7 +33,7 @@ public class ZonesController(IZoneService zoneService, IVenueSettingsService set
         }
 
         var result = await zoneService.RenameAsync(User.GetUserId(), CurrentVenue.Id, model.Id.Value, model.Name);
-        return Back(result, "The zone has been renamed.");
+        return Back(result, "The zone has been renamed.", model.Id);
     }
 
     [HttpPost]
@@ -50,23 +50,17 @@ public class ZonesController(IZoneService zoneService, IVenueSettingsService set
         return Back(result, "The zone has been deleted.");
     }
 
+    // Zone tabs are dragged into a new order on the Spaces page
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MoveUp(Guid id)
+    public async Task<IActionResult> Reorder(List<Guid> ids, Guid? returnZoneId, bool returnNoZone)
     {
-        var result = await zoneService.MoveAsync(User.GetUserId(), CurrentVenue.Id, id, -1);
-        return Back(result, null);
+        var result = await zoneService.ReorderAsync(User.GetUserId(), CurrentVenue.Id, ids);
+        return Back(result, null, returnZoneId, returnNoZone);
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> MoveDown(Guid id)
-    {
-        var result = await zoneService.MoveAsync(User.GetUserId(), CurrentVenue.Id, id, 1);
-        return Back(result, null);
-    }
-
-    private IActionResult Back(ServiceResult result, string? success)
+    // zoneId / noZone = the tab to open again
+    private IActionResult Back(ServiceResult result, string? success, Guid? zoneId = null, bool noZone = false)
     {
         if (!result.Succeeded)
         {
@@ -77,7 +71,12 @@ public class ZonesController(IZoneService zoneService, IVenueSettingsService set
             TempData["Success"] = success;
         }
 
-        return RedirectToAction("Index", "Spaces");
+        if (noZone)
+        {
+            return RedirectToAction("Index", "Spaces", new { noZone = true });
+        }
+
+        return RedirectToAction("Index", "Spaces", new { zone = zoneId });
     }
 
     private IActionResult BackWithError()

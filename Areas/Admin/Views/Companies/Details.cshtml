@@ -2,64 +2,82 @@
 @{
     ViewData["Title"] = Model.Name;
 
+    string Money(decimal amount) => $"₺{amount:#,0.##}";
+
     var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
-    var info = new List<(string Label, string Value)>
+    var adminCount = Model.Members.Count(m => m.Role == CompanyRole.Admin);
+    var employeeCount = Model.Members.Count - adminCount;
+    var stats = new (string Icon, int Value, string Label)[]
     {
-        ("Tax number", Model.TaxNumber ?? "-"),
-        ("Created", Model.CreatedAt.ToString("d MMM yyyy")),
-        ("Members", Model.Members.Count.ToString()),
-        ("Pending invitations", Model.PendingInvitationCount.ToString())
+        ("bi-people", Model.Members.Count, "Members"),
+        ("bi-envelope", Model.PendingInvitationCount, "Invitations"),
+        ("bi-box-seam", Model.ActivePackageCount, "Packages"),
+        ("bi-calendar-check", Model.BookingCount, "Bookings")
     };
-    if (Model.ClosedAt is not null)
-    {
-        info.Add(("Closed", Model.ClosedAt.Value.ToString("d MMM yyyy")));
-    }
 }
 
-<a asp-action="Index" class="btn btn-link link-secondary text-decoration-none px-0 mb-3"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Companies</a>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a asp-area="Admin" asp-controller="Companies" asp-action="Index" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Back to list
+    </a>
+    <partial name="_CompanyStatusBadge" model="Model.ClosedAt" />
+</div>
 
 <div class="row g-4">
-    <div class="col-xl-4">
-        <div class="card border-0 rounded-4 shadow-sm">
-            <div class="card-body p-4">
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <span class="icon-box icon-box-lg mb-0 fw-bold">@initials</span>
-                    <div>
-                        <h2 class="h5 mb-1">@Model.Name</h2>
-                        <partial name="_CompanyStatusBadge" model="Model.ClosedAt" />
-                    </div>
+    <div class="col-xl-8 d-flex flex-column gap-4">
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-body p-4 d-flex align-items-center gap-3">
+                <span class="avatar avatar-lg avatar-soft fs-5 flex-shrink-0">@initials</span>
+                <div class="min-w-0">
+                    <h2 class="h4 mb-1">@Model.Name</h2>
+                    <span class="small text-secondary">
+                        @if (Model.TaxNumber is not null)
+                        {
+                            <text>Tax number @Model.TaxNumber · </text>
+                        }
+                        Created @Model.CreatedAt.ToString("d MMM yyyy")
+                        @if (Model.ClosedAt is not null)
+                        {
+                            <text> · Closed @Model.ClosedAt.Value.ToString("d MMM yyyy")</text>
+                        }
+                    </span>
                 </div>
-                @for (var i = 0; i < info.Count; i++)
+            </div>
+
+            <div class="row g-0 stat-strip border-top">
+                @foreach (var stat in stats)
                 {
-                    <div class="d-flex justify-content-between gap-3 py-2 @(i < info.Count - 1 ? "border-bottom" : null)">
-                        <span class="text-secondary">@info[i].Label</span>
-                        <strong>@info[i].Value</strong>
+                    <div class="col-6 col-md-3 d-flex align-items-center gap-3">
+                        <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                        <span>
+                            <strong class="d-block h4 mb-0">@stat.Value</strong>
+                            <span class="small text-secondary">@stat.Label</span>
+                        </span>
                     </div>
                 }
             </div>
         </div>
-    </div>
 
-    <div class="col-xl-8">
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
                 <h2 class="h5 mb-0 me-1">Members</h2>
-                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Members.Count</span>
+                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">@adminCount @(adminCount == 1 ? "admin" : "admins")</span>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@employeeCount @(employeeCount == 1 ? "employee" : "employees")</span>
             </div>
             @if (Model.Members.Count == 0)
             {
-                <div class="card-body p-5 text-center text-secondary">No members.</div>
+                <div class="card-body p-4 small text-secondary">No members</div>
             }
             else
             {
                 <div class="table-responsive">
-                    <table class="table align-middle text-nowrap mb-0">
+                    <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr class="small text-secondary">
                                 <th class="ps-4 fw-semibold">Member</th>
-                                <th class="fw-semibold">Role</th>
-                                <th class="fw-semibold">Monthly limit</th>
-                                <th class="pe-4 fw-semibold">Joined</th>
+                                <th class="fw-semibold d-none d-sm-table-cell">Role</th>
+                                <th class="fw-semibold d-none d-md-table-cell">Monthly limit</th>
+                                <th class="pe-4 fw-semibold d-none d-md-table-cell">Joined</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -69,16 +87,20 @@
                                 <tr>
                                     <td class="ps-4">
                                         <div class="d-flex align-items-center gap-3">
-                                            <span class="avatar">@memberInitials</span>
-                                            <div>
-                                                <strong>@member.FullName</strong>
-                                                <span class="d-block small text-secondary">@member.Email</span>
+                                            <span class="avatar avatar-soft">@memberInitials</span>
+                                            <div class="min-w-0">
+                                                <strong class="d-block small text-nowrap">
+                                                    @member.FullName
+                                                    @* Role next to the name on phones *@
+                                                    <span class="ms-2 d-sm-none"><partial name="_CompanyRoleBadge" model="member.Role" /></span>
+                                                </strong>
+                                                <span class="d-block small text-secondary text-break">@member.Email</span>
                                             </div>
                                         </div>
                                     </td>
-                                    <td><partial name="_CompanyRoleBadge" model="member.Role" /></td>
-                                    <td>@(member.MonthlySpendingLimit is null ? "No limit" : $"₺{member.MonthlySpendingLimit.Value.ToString("#,0.##")}")</td>
-                                    <td class="pe-4">@member.JoinedAt.ToString("d MMM yyyy")</td>
+                                    <td class="d-none d-sm-table-cell"><partial name="_CompanyRoleBadge" model="member.Role" /></td>
+                                    <td class="small text-nowrap d-none d-md-table-cell">@(member.MonthlySpendingLimit is null ? "No limit" : Money(member.MonthlySpendingLimit.Value))</td>
+                                    <td class="pe-4 small text-nowrap d-none d-md-table-cell">@member.JoinedAt.ToString("d MMM yyyy")</td>
                                 </tr>
                             }
                         </tbody>
@@ -86,5 +108,56 @@
                 </div>
             }
         </div>
+
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-1">Packages</h2>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Packages.Count</span>
+            </div>
+            @if (Model.Packages.Count == 0)
+            {
+                <div class="card-body p-4 small text-secondary">No packages</div>
+            }
+            else
+            {
+                @for (var i = 0; i < Model.Packages.Count; i++)
+                {
+                    var package = Model.Packages[i];
+                    <div class="d-flex align-items-center gap-3 px-4 py-3 @(i > 0 ? "border-top" : null)">
+                        <span class="icon-box mb-0 flex-shrink-0"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                        <div class="me-auto min-w-0">
+                            <a asp-area="Admin" asp-controller="Venues" asp-action="Details" asp-route-id="@package.VenueId"
+                               class="d-block small fw-semibold link-body-emphasis text-decoration-none text-truncate">@package.VenueName</a>
+                            <span class="small text-secondary">@package.PackageName · @package.StartDate.ToString("d MMM yyyy") - @package.EndDate.ToString("d MMM yyyy")</span>
+                        </div>
+                        <partial name="_SubscriptionStatusBadge" model="package.Status" />
+                    </div>
+                }
+            }
+        </div>
     </div>
+
+    <aside class="col-xl-4 d-flex flex-column gap-4">
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Spending</h2>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 border-bottom pb-3 mb-3">
+                    <span class="small text-secondary me-auto">This month</span>
+                    <span class="text-end">
+                        <strong class="d-block">@Money(Model.MonthSpending)</strong>
+                        <span class="small text-primary fw-semibold">@Money(Model.MonthCommission) commission</span>
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small text-secondary me-auto">All time</span>
+                    <span class="text-end">
+                        <strong class="d-block">@Money(Model.TotalSpending)</strong>
+                        <span class="small text-primary fw-semibold">@Money(Model.TotalCommission) commission</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </aside>
 </div>

@@ -11,9 +11,9 @@ public class CorporateBookingService(AppDbContext db, IDeskAllocationService des
 {
     public async Task<CompanyPaymentOption?> GetOptionAsync(Guid userId, Space space, DateOnly day)
     {
-        var membership = await db.CompanyMemberships
+        var membership = await db.CompanyMemberships.ActiveMembership()
             .Include(m => m.Company)
-            .FirstOrDefaultAsync(m => m.UserId == userId && m.EndedAt == null && m.Company.ClosedAt == null);
+            .FirstOrDefaultAsync(m => m.UserId == userId);
         if (membership is null)
         {
             return null;
@@ -38,13 +38,36 @@ public class CorporateBookingService(AppDbContext db, IDeskAllocationService des
         }
         else
         {
-            var hoursPerMonth = space.Type == SpaceType.MeetingRoom
-                ? subscription.MeetingRoomHoursPerMonth
-                : subscription.PrivateOfficeHoursPerMonth;
             var used = await GetUsedHoursAsync(subscription, space.Type, day);
-            option.PackageHoursLeft = Math.Max(0, hoursPerMonth - used);
+            option.PackageHoursLeft = Math.Max(0, subscription.MeetingRoomHoursPerMonth - used);
         }
 
+        await SetLimitAndCardAsync(option, membership, userId);
+        return option;
+    }
+
+    public async Task<CompanyPaymentOption?> GetRentOptionAsync(Guid userId)
+    {
+        var membership = await db.CompanyMemberships.ActiveMembership()
+            .Include(m => m.Company)
+            .FirstOrDefaultAsync(m => m.UserId == userId);
+        if (membership is null)
+        {
+            return null;
+        }
+
+        var option = new CompanyPaymentOption
+        {
+            CompanyId = membership.CompanyId,
+            CompanyName = membership.Company.Name
+        };
+        await SetLimitAndCardAsync(option, membership, userId);
+        return option;
+    }
+
+    // The member's limit left this month and the company's default valid card
+    private async Task SetLimitAndCardAsync(CompanyPaymentOption option, CompanyMembership membership, Guid userId)
+    {
         if (membership.MonthlySpendingLimit is not null)
         {
             var spent = await GetMonthSpendingAsync(userId, membership.CompanyId);
@@ -58,23 +81,23 @@ public class CorporateBookingService(AppDbContext db, IDeskAllocationService des
             .ToListAsync();
         option.Card = cards.FirstOrDefault(p => !CardExpiry.IsExpired(p.ExpMonth, p.ExpYear));
 
-        return option;
     }
 
     public async Task<bool> CanBookCorporateOnlyAsync(Guid userId, Guid venueId, DateOnly day)
     {
-        var companyId = await db.CompanyMemberships
-            .Where(m => m.UserId == userId && m.EndedAt == null && m.Company.ClosedAt == null)
+        var companyId = await db.CompanyMemberships.ActiveMembership()
+            .Where(m => m.UserId == userId)
             .Select(m => (Guid?)m.CompanyId)
             .FirstOrDefaultAsync();
 
         return companyId is not null && await FindSubscriptionAsync(companyId.Value, venueId, day) is not null;
     }
 
-    public async Task<decimal> GetMonthSpendingAsync(Guid userId, Guid companyId)
+    // Company-paid amount of the member this month, minus refunds
+    private async Task<decimal> GetMonthSpendingAsync(Guid userId, Guid companyId)
     {
         var today = TurkeyTime.Today;
-        var monthStart = TurkeyTime.ToUtc(new DateOnly(today.Year, today.Month, 1), 0);
+        var monthStart = TurkeyTime.ToUtc(TurkeyTime.StartOfMonth(today), 0);
 
         return await db.Bookings
             .Where(b => b.UserId == userId && b.CompanyId == companyId && b.PaidByCompany && b.CreatedAt >= monthStart)
@@ -86,8 +109,7 @@ public class CorporateBookingService(AppDbContext db, IDeskAllocationService des
     {
         return db.Subscriptions.FirstOrDefaultAsync(s => s.CompanyId == companyId && s.VenueId == venueId
             && s.StartDate <= day && s.EndDate >= day
-            && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod
-                || s.Status == SubscriptionStatus.Scheduled));
+            && SubscriptionStatuses.Holding.Contains(s.Status));
     }
 
     // Package hours already used in the subscription month of the day

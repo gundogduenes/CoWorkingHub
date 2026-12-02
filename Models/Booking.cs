@@ -23,6 +23,10 @@ public class Booking
     // Pricing details are copied at booking time (snapshot)
     public decimal HourlyPrice { get; set; }
     public int TotalHours { get; set; }
+
+    // Private office rental: the number of months and the monthly price; null for hourly bookings
+    public int? RentalMonths { get; set; }
+    public decimal? MonthlyPrice { get; set; }
     public int CoveredHours { get; set; }
     public decimal ChargedAmount { get; set; }
     public Guid? PaymentMethodId { get; set; }

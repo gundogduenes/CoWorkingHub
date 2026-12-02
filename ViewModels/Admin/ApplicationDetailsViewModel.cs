@@ -14,6 +14,8 @@ public class ApplicationDetailsViewModel
     public string Email { get; set; } = string.Empty;
     public List<string> PhotoUrls { get; set; } = new();
     public List<string> Amenities { get; set; } = new();
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public int SharedDeskCount { get; set; }
     public int PrivateOfficeCount { get; set; }
     public int MeetingRoomCount { get; set; }

@@ -20,9 +20,9 @@ public interface ICheckInService
     Task<VenueCheckInsViewModel> GetVenueListAsync(Guid venueId, DateOnly? date);
 
     // Staff checks a customer in with the code on the kiosk screen
-    Task<ServiceResult> ManualCheckInAsync(Guid venueId, ManualCheckInViewModel model);
+    Task<ServiceResult> ManualCheckInAsync(Guid venueId, Guid staffUserId, ManualCheckInViewModel model);
 
-    Task<ServiceResult> StaffCheckOutAsync(Guid venueId, Guid checkInId);
+    Task<ServiceResult> StaffCheckOutAsync(Guid venueId, Guid staffUserId, Guid checkInId);
 
     Task<int> GetInsideCountAsync(Guid venueId);
 

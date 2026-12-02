@@ -1,33 +1,66 @@
-﻿@model CompanyFormViewModel
+﻿@using System.Security.Claims
+@model CompanyFormViewModel
 @{
     ViewData["Title"] = "Settings";
+    var initials = string.Concat((Model.Name ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
 }
 
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <button type="submit" form="companySettingsForm" class="btn btn-primary ms-auto"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save changes</button>
+</div>
+
 <div class="row g-4">
-    <div class="col-xl-8">
-        <div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="col-xl-7">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
             <div class="card-header bg-transparent px-4 py-3">
                 <h2 class="h5 mb-0">Company details</h2>
             </div>
             <div class="card-body p-4">
-                <form asp-action="Index" method="post">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span class="avatar avatar-lg">@initials</span>
+                    <strong>@Model.Name</strong>
+                </div>
+                <form asp-action="Index" method="post" id="companySettingsForm">
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
                     <partial name="_CompanyFields" />
-                    <button type="submit" class="btn btn-primary mt-4">Save changes</button>
                 </form>
             </div>
         </div>
-
-        <div class="card border-0 rounded-4 shadow-sm">
+    </div>
+    <div class="col-xl-5">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
             <div class="card-header bg-transparent px-4 py-3">
-                <h2 class="h5 mb-0">Close company</h2>
+                <h2 class="h5 mb-0 text-danger">Close company</h2>
             </div>
-            <div class="card-body p-4 d-flex flex-wrap align-items-center gap-3">
-                <span class="small text-secondary me-auto">All memberships and pending invitations end. This cannot be undone.</span>
-                <form asp-action="Close" method="post" data-confirm-danger
-                      data-confirm-title="Close company" data-confirm="All memberships and pending invitations of @Model.Name will end. This cannot be undone.">
-                    <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-octagon me-1" aria-hidden="true"></i>Close company</button>
-                </form>
+            <div class="card-body p-4 d-flex flex-column align-items-start gap-3">
+                <span class="small text-secondary">Ends all memberships and pending invitations.</span>
+                @* Two steps in one dialog (code-confirm.js): the summary sends a code by email, then the code closes the company *@
+                <div class="mt-auto" data-code-confirm data-code-confirm-title="Close company?" data-code-confirm-button="Close company">
+                    <form asp-action="SendCloseCode" method="post" data-send-code-form></form>
+                    <form asp-action="Close" method="post" data-confirm-code-form></form>
+                    <form asp-action="CancelCloseCode" method="post" data-cancel-code-form></form>
+                    <template data-summary-step>
+                        <p class="small text-secondary mb-3">@Model.Name will be closed. This cannot be undone. We will email you a code to confirm.</p>
+                        <dl class="small mb-0 d-grid gap-2 confirm-summary">
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary"><i class="bi bi-people" aria-hidden="true"></i>Memberships</dt>
+                                <dd class="mb-0 text-end">All end</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary"><i class="bi bi-envelope" aria-hidden="true"></i>Pending invitations</dt>
+                                <dd class="mb-0 text-end">Cancelled</dd>
+                            </div>
+                            <div class="d-flex justify-content-between gap-3">
+                                <dt class="fw-normal text-secondary"><i class="bi bi-box-seam" aria-hidden="true"></i>Subscriptions</dt>
+                                <dd class="mb-0 text-end">Run until their end date, not renewed</dd>
+                            </div>
+                        </dl>
+                    </template>
+                    <template data-code-step>
+                        <partial name="_CodeStep" model="@(User.FindFirstValue(ClaimTypes.Email) ?? "")" />
+                    </template>
+                    <button type="button" class="btn btn-outline-danger" data-code-confirm-open><i class="bi bi-x-octagon me-1" aria-hidden="true"></i>Close company</button>
+                </div>
             </div>
         </div>
     </div>
@@ -35,4 +68,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/code-confirm.js" asp-append-version="true"></script>
 }

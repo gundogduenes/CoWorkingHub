@@ -1,12 +1,12 @@
 ﻿@{
-    ViewData["Title"] = "About Us";
+    ViewData["Title"] = "About us";
 }
 
 @* Page header *@
 <section class="glow-top pt-5 pb-3 text-center">
     <div class="container page-intro">
         <span class="label-pill label-pill-accent"><span class="dot"></span>About CoWorkingHub</span>
-        <h1 class="display-title">Our Story</h1>
+        <h1 class="display-title">Our story</h1>
         <p class="text-secondary fs-6">Searching for, comparing and booking coworking spaces used to be scattered and tedious. We built CoWorkingHub so you can do it all in one place, in just a few steps.</p>
         <div class="d-flex flex-wrap justify-content-center gap-2">
             <span class="trust-pill">Hourly booking</span>
@@ -23,12 +23,12 @@
             <div class="row g-0">
                 <div class="col-md-6 p-4 p-lg-5">
                     <span class="eyebrow">Why are we here?</span>
-                    <h2 class="h3 my-2">Our Mission</h2>
+                    <h2 class="h3 my-2">Our mission</h2>
                     <p class="text-secondary mb-0">To help individuals, teams and companies easily find the workspace they need, and to give venue owners a platform to manage their spaces, opening hours and bookings from a single dashboard.</p>
                 </div>
                 <div class="col-md-6 p-4 p-lg-5 split-divider">
                     <span class="eyebrow">Where are we headed?</span>
-                    <h2 class="h3 my-2">Our Vision</h2>
+                    <h2 class="h3 my-2">Our vision</h2>
                     <p class="text-secondary mb-0">To be a trusted, easy-to-use platform that brings together coworking spaces in every city in Türkiye. Wherever people are, we want them to find a workspace that suits them in minutes.</p>
                 </div>
             </div>
@@ -96,7 +96,7 @@
     <div class="container py-lg-4">
         <div class="section-head text-center mx-auto mb-4 mb-lg-5">
             <span class="eyebrow">Our Values</span>
-            <h2>The Principles That Guide Us</h2>
+            <h2>The principles that guide us</h2>
             <p class="text-secondary mb-0">We keep these three principles in mind at every step of designing the platform.</p>
         </div>
 
@@ -137,27 +137,39 @@
     <div class="container py-lg-4">
         <div class="section-head text-center mx-auto mb-4 mb-lg-5">
             <span class="eyebrow">Who is it for?</span>
-            <h2>A Space for Everyone</h2>
+            <h2>A space for everyone</h2>
             <p class="text-secondary mb-0">CoWorkingHub serves three different groups of users.</p>
         </div>
 
         <div class="row row-cols-1 row-cols-lg-3 g-4">
             <div class="col">
-                <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                <div class="card card-hover h-100 border-0 rounded-4 p-4 shadow-sm">
+                    <div class="icon-box icon-box-lg">
+                        <i class="bi bi-person-workspace" aria-hidden="true"></i>
+                    </div>
                     <h3 class="h6">Individuals</h3>
-                    <p class="text-secondary small mb-0">Freelancers, students and remote workers can book a desk or meeting room by the hour.</p>
+                    <p class="text-secondary small mb-4">Freelancers, students and remote workers can book a desk or meeting room by the hour.</p>
+                    <a asp-controller="Venues" asp-action="Index" class="link-accent small fw-semibold text-decoration-none mt-auto">Find a space<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
                 </div>
             </div>
             <div class="col">
-                <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                <div class="card card-hover h-100 border-0 rounded-4 p-4 shadow-sm">
+                    <div class="icon-box icon-box-lg">
+                        <i class="bi bi-buildings" aria-hidden="true"></i>
+                    </div>
                     <h3 class="h6">Companies</h3>
-                    <p class="text-secondary small mb-0">Rent workspaces at great prices with corporate packages and easily share desk and meeting hours with your team.</p>
+                    <p class="text-secondary small mb-4">Rent workspaces at great prices with corporate packages and easily share desk and meeting hours with your team.</p>
+                    <a asp-controller="MyCompany" asp-action="Create" class="link-accent small fw-semibold text-decoration-none mt-auto">Create a company account<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
                 </div>
             </div>
             <div class="col">
-                <div class="card card-accent h-100 border-0 rounded-4 p-4">
+                <div class="card card-hover h-100 border-0 rounded-4 p-4 shadow-sm">
+                    <div class="icon-box icon-box-lg">
+                        <i class="bi bi-shop" aria-hidden="true"></i>
+                    </div>
                     <h3 class="h6">Venue owners</h3>
-                    <p class="text-secondary small mb-0">Reach more users with CoWorkingHub and fill your empty desks and rooms.</p>
+                    <p class="text-secondary small mb-4">Reach more users with CoWorkingHub and fill your empty desks and rooms.</p>
+                    <a asp-controller="VenueApplications" asp-action="Create" class="link-accent small fw-semibold text-decoration-none mt-auto">Apply as a venue<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
                 </div>
             </div>
         </div>
@@ -169,10 +181,10 @@
     <div class="container py-lg-4">
         <div class="bg-navy text-white text-center rounded-5 px-3 py-5">
             <h2 class="mb-2">Ready to join us?</h2>
-            <p class="text-white-50 mx-auto mb-4" style="max-width:520px">Find the office that suits you best or ask us any questions you have.</p>
+            <p class="text-white-50 text-narrow mx-auto mb-4">Find the office that suits you best or ask us any questions you have.</p>
             <div class="d-flex flex-wrap justify-content-center gap-2">
-                <a asp-controller="Venues" asp-action="Index" class="btn btn-primary">Explore Offices</a>
-                <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light">Contact Us</a>
+                <a asp-controller="Venues" asp-action="Index" class="btn btn-primary">Explore offices</a>
+                <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light">Contact us</a>
             </div>
         </div>
     </div>

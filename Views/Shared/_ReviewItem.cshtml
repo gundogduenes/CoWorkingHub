@@ -1,0 +1,23 @@
+﻿@model VenueReviewItemViewModel
+@{
+    var initials = string.Concat(Model.CustomerName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+}
+
+@* One review: venue page and venue panel *@
+<div class="list-group-item px-4 py-3">
+    <div class="d-flex align-items-center gap-3 mb-2">
+        <span class="avatar avatar-soft">@initials</span>
+        <div class="me-auto min-w-0">
+            <strong class="d-block small text-truncate">@Model.CustomerName</strong>
+            <span class="small text-secondary">@Model.CreatedAt.ToString("d MMM yyyy")</span>
+        </div>
+        <partial name="_RatingStars" model="(double)Model.Rating" />
+    </div>
+    <div class="d-flex flex-wrap gap-1 mb-2">
+        <partial name="_SpaceTypeBadge" model="Model.SpaceType" />
+    </div>
+    @if (Model.Comment is not null)
+    {
+        <p class="small mb-0 text-break">@Model.Comment</p>
+    }
+</div>

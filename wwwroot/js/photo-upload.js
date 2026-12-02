@@ -1,6 +1,6 @@
 ﻿// FilePond photo upload (venue application and venue details)
 // storeAsFile: photos go with the normal form submit as NewPhotos
-const photoInput = document.getElementById("NewPhotos");
+const photoInput = document.querySelector("[data-photo-input]");
 
 if (photoInput) {
     FilePond.registerPlugin(FilePondPluginImagePreview, FilePondPluginFileValidateType, FilePondPluginFileValidateSize);

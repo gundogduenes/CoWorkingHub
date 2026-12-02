@@ -1,10 +1,16 @@
-﻿namespace CoWorkingHub.Services.Files;
+﻿using SkiaSharp;
+
+namespace CoWorkingHub.Services.Files;
 
 public class PhotoStorage(IWebHostEnvironment environment) : IPhotoStorage
 {
     public const int MaxFileSizeMb = 5;
     private const long MaxFileSize = MaxFileSizeMb * 1024 * 1024;
     private const string UrlRoot = "/uploads/";
+
+    // Saved photos fit in 1600 x 1600 and are stored as JPEG
+    private const int MaxImageSize = 1600;
+    private const int JpegQuality = 80;
 
     private static readonly string[] AllowedExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
@@ -23,7 +29,7 @@ public class PhotoStorage(IWebHostEnvironment environment) : IPhotoStorage
         }
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedExtensions.Contains(extension) || !HasImageSignature(file))
+        if (!AllowedExtensions.Contains(extension) || !HasImageSignature(file) || !CanDecode(file))
         {
             return $"\"{file.FileName}\" is not a JPG, PNG or WebP image.";
         }
@@ -34,12 +40,15 @@ public class PhotoStorage(IWebHostEnvironment environment) : IPhotoStorage
     public async Task<string> SaveAsync(IFormFile file, string folder)
     {
         // Random file name; the user's file name is never used
-        var fileName = Guid.NewGuid().ToString("N") + Path.GetExtension(file.FileName).ToLowerInvariant();
+        var fileName = Guid.NewGuid().ToString("N") + ".jpg";
         var directory = Path.Combine(UploadsRoot, folder);
         Directory.CreateDirectory(directory);
 
+        using var input = file.OpenReadStream();
+        using var photo = ResizeToJpeg(input);
+
         await using var stream = File.Create(Path.Combine(directory, fileName));
-        await file.CopyToAsync(stream);
+        photo.SaveTo(stream);
 
         return $"{UrlRoot}{folder}/{fileName}";
     }
@@ -75,6 +84,49 @@ public class PhotoStorage(IWebHostEnvironment environment) : IPhotoStorage
         var root = Path.GetFullPath(UploadsRoot) + Path.DirectorySeparatorChar;
         var path = Path.GetFullPath(Path.Combine(UploadsRoot, url[UrlRoot.Length..]));
         return path.StartsWith(root, StringComparison.Ordinal) ? path : null;
+    }
+
+    // Makes the photo smaller, turns phone photos upright and drops the EXIF data
+    private static SKData ResizeToJpeg(Stream input)
+    {
+        using var codec = SKCodec.Create(input);
+        using var bitmap = SKBitmap.Decode(codec);
+
+        var scale = Math.Min(1f, (float)MaxImageSize / Math.Max(bitmap.Width, bitmap.Height));
+        var width = (int)Math.Round(bitmap.Width * scale);
+        var height = (int)Math.Round(bitmap.Height * scale);
+
+        var degrees = codec.EncodedOrigin switch
+        {
+            SKEncodedOrigin.RightTop => 90,
+            SKEncodedOrigin.BottomRight => 180,
+            SKEncodedOrigin.LeftBottom => 270,
+            _ => 0
+        };
+        var isTurned = degrees == 90 || degrees == 270;
+        var info = new SKImageInfo(isTurned ? height : width, isTurned ? width : height);
+
+        using var surface = SKSurface.Create(info);
+        var canvas = surface.Canvas;
+
+        // JPEG has no transparency, so transparent PNG parts become white
+        canvas.Clear(SKColors.White);
+        canvas.Translate(info.Width / 2f, info.Height / 2f);
+        canvas.RotateDegrees(degrees);
+        canvas.Translate(-width / 2f, -height / 2f);
+
+        using var image = SKImage.FromBitmap(bitmap);
+        canvas.DrawImage(image, new SKRect(0, 0, width, height), new SKSamplingOptions(SKCubicResampler.Mitchell));
+
+        using var result = surface.Snapshot();
+        return result.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
+    }
+
+    private static bool CanDecode(IFormFile file)
+    {
+        using var stream = file.OpenReadStream();
+        using var codec = SKCodec.Create(stream);
+        return codec is not null && codec.Info.Width > 0 && codec.Info.Height > 0;
     }
 
     // Checks the file signature, not only the extension

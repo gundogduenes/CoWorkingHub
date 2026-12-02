@@ -1,33 +1,37 @@
 ﻿@model ApplicationIndexViewModel
 @{
-    ViewData["Title"] = "Venue Applications";
+    ViewData["Title"] = "Applications";
 
-    // Filter tabs: null = all.
+    // Filter tabs: null = all
     var tabs = new (ApplicationStatus? Status, string Text)[]
     {
-        (null, "All"),
         (ApplicationStatus.Pending, "Under review"),
         (ApplicationStatus.RevisionRequested, "Changes requested"),
         (ApplicationStatus.Approved, "Approved"),
-        (ApplicationStatus.Rejected, "Rejected")
+        (ApplicationStatus.Rejected, "Rejected"),
+        (null, "All")
     };
 }
 
-<nav class="nav nav-pills filter-tabs gap-1 mb-3 flex-nowrap overflow-x-auto" aria-label="Application status">
-    @foreach (var tab in tabs)
-    {
-        <a asp-area="Admin" asp-controller="Applications" asp-action="Index" asp-route-status="@tab.Status"
-           class="nav-link text-nowrap @(Model.Status == tab.Status ? "active" : "")">
-            @tab.Text
-            @if (tab.Status == ApplicationStatus.Pending && Model.PendingCount > 0)
+@* Tabs load the list without reloading the page (script.js) *@
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden ajax-part" data-ajax-part>
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-auto">Venue applications</h2>
+        <nav class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3" aria-label="Application status">
+            @foreach (var tab in tabs)
             {
-                <span class="badge rounded-pill text-bg-primary ms-1">@Model.PendingCount</span>
+                <a asp-area="Admin" asp-controller="Applications" asp-action="Index" asp-route-status="@tab.Status" data-ajax-tab
+                   class="nav-link text-nowrap d-flex align-items-center gap-2 @(Model.Status == tab.Status ? "active" : null)">
+                    @tab.Text
+                    @if (tab.Status == ApplicationStatus.Pending && Model.PendingCount > 0)
+                    {
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.PendingCount</span>
+                    }
+                </a>
             }
-        </a>
-    }
-</nav>
+        </nav>
+    </div>
 
-<div class="card border-0 rounded-4 shadow-sm">
     @if (Model.Items.Count == 0)
     {
         <div class="card-body p-5 text-center">
@@ -38,13 +42,13 @@
     else
     {
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
                 <thead>
-                    <tr class="small text-secondary">
-                        <th class="ps-4 fw-semibold">Venue</th>
-                        <th class="fw-semibold">Applicant</th>
-                        <th class="fw-semibold">Submitted</th>
-                        <th class="fw-semibold">Status</th>
+                    <tr>
+                        <th class="ps-4">Venue</th>
+                        <th>Applicant</th>
+                        <th>Sent</th>
+                        <th>Status</th>
                         <th class="pe-4"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
@@ -52,27 +56,26 @@
                     @foreach (var item in Model.Items)
                     {
                         var initials = string.Concat(item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                        var pending = item.Status == ApplicationStatus.Pending;
                         <tr>
                             <td class="ps-4">
                                 <div class="d-flex align-items-center gap-3">
-                                    <span class="icon-box flex-shrink-0 mb-0 fw-bold small">@initials</span>
+                                    <span class="avatar avatar-soft">@initials</span>
                                     <div>
-                                        <strong class="d-block text-nowrap">@item.Name</strong>
-                                        <span class="small text-secondary text-nowrap">@item.District, @item.City</span>
+                                        <strong class="d-block small">@item.Name</strong>
+                                        <span class="small text-secondary">@item.District, @item.City</span>
                                     </div>
                                 </div>
                             </td>
                             <td>
-                                <span class="d-block text-nowrap">@item.ApplicantName</span>
+                                <span class="d-block small">@item.ApplicantName</span>
                                 <span class="small text-secondary">@item.ApplicantEmail</span>
                             </td>
-                            <td class="text-nowrap">@item.SubmittedAt?.ToString("dd.MM.yyyy")</td>
+                            <td class="small">@item.SubmittedAt?.ToString("d MMM yyyy")</td>
                             <td><partial name="_ApplicationStatusBadge" model="item.Status" /></td>
                             <td class="pe-4 text-end">
                                 <a asp-area="Admin" asp-controller="Applications" asp-action="Details" asp-route-id="@item.Id"
-                                   class="btn btn-sm @(item.Status == ApplicationStatus.Pending ? "btn-dark" : "btn-light")">
-                                    @(item.Status == ApplicationStatus.Pending ? "Review" : "View")
-                                </a>
+                                   class="btn btn-sm @(pending ? "btn-primary" : "btn-light")">@(pending ? "Review" : "View")</a>
                             </td>
                         </tr>
                     }

@@ -1,0 +1,105 @@
+﻿@model ContactMessageDetailsViewModel
+@{
+    ViewData["Title"] = Model.Subject;
+    ViewData["Subtitle"] = "Contact message";
+
+    var initials = string.Concat(Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+    var userType = Model.UserType switch
+    {
+        ContactUserType.Company => "Company",
+        ContactUserType.VenueOwner => "Venue owner",
+        _ => "Individual"
+    };
+    var replyUrl = "mailto:" + Model.Email + "?subject=" + Uri.EscapeDataString("Re: " + Model.Subject);
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a asp-area="Admin" asp-controller="Messages" asp-action="Index" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Back to list
+    </a>
+    <div class="d-flex flex-wrap gap-2 ms-auto">
+        <form asp-area="Admin" asp-controller="Messages" asp-action="MarkUnread" method="post">
+            <input type="hidden" name="id" value="@Model.Id">
+            <button type="submit" class="btn btn-light border">
+                <i class="bi bi-envelope me-1" aria-hidden="true"></i>Mark as unread
+            </button>
+        </form>
+        <a href="@replyUrl" class="btn btn-primary">
+            <i class="bi bi-reply me-1" aria-hidden="true"></i>Reply by email
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-8">
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto">Message</h2>
+                <span class="small text-secondary">@Model.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm")</span>
+            </div>
+            <div class="card-body p-4">
+                <p class="review-full-text mb-0">@Model.Message</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Sender</h2>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <span class="avatar avatar-soft">@initials</span>
+                    <div class="min-w-0">
+                        <strong class="d-block">@Model.FullName</strong>
+                        <a href="mailto:@Model.Email" class="small text-body text-break">@Model.Email</a>
+                    </div>
+                </div>
+                <dl class="d-grid gap-3 small mb-0">
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">Phone</dt>
+                        <dd class="mb-0 text-end">
+                            @if (string.IsNullOrEmpty(Model.Phone))
+                            {
+                                <span class="text-secondary">-</span>
+                            }
+                            else
+                            {
+                                <a href="tel:@Model.Phone.Replace(" ", "")" class="text-body">@Model.Phone</a>
+                            }
+                        </dd>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">User type</dt>
+                        <dd class="mb-0 text-end">@userType</dd>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">Account</dt>
+                        <dd class="mb-0 text-end">
+                            @if (Model.HasAccount)
+                            {
+                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">Signed in</span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Guest</span>
+                            }
+                        </dd>
+                    </div>
+                    <div class="d-flex justify-content-between gap-3">
+                        <dt class="fw-normal text-secondary">Received</dt>
+                        <dd class="mb-0 text-end">@Model.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm")</dd>
+                    </div>
+                    @if (Model.ReadAt is not null)
+                    {
+                        <div class="d-flex justify-content-between gap-3">
+                            <dt class="fw-normal text-secondary">First read</dt>
+                            <dd class="mb-0 text-end">@Model.ReadAt.Value.ToLocalTime().ToString("d MMM yyyy, HH:mm")</dd>
+                        </div>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>

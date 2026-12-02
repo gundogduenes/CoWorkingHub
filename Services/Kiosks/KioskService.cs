@@ -10,17 +10,25 @@ namespace CoWorkingHub.Services.Kiosks;
 public class KioskService(AppDbContext db) : IKioskService
 {
     private static readonly TimeSpan PairingTime = TimeSpan.FromMinutes(10);
-    private static readonly TimeSpan OnlineTime = TimeSpan.FromMinutes(2);
+    // A kiosk is online if it was seen in this time
+    public static readonly TimeSpan OnlineTime = TimeSpan.FromMinutes(2);
 
     public async Task<KiosksIndexViewModel> GetIndexAsync(Guid venueId)
     {
         var now = DateTime.UtcNow;
         var kiosks = await db.KioskDevices
             .AsNoTracking()
-            .Where(k => k.VenueId == venueId)
-            .OrderBy(k => k.Status == KioskStatus.Revoked)
-            .ThenBy(k => k.CreatedAt)
+            .Where(k => k.VenueId == venueId && k.Status != KioskStatus.Revoked)
+            .OrderBy(k => k.CreatedAt)
             .ToListAsync();
+
+        // Check-ins of each kiosk today
+        var todayStart = TurkeyTime.ToUtc(TurkeyTime.Today, 0);
+        var checkInCounts = await db.CheckIns
+            .Where(c => c.VenueId == venueId && c.CheckedInAt >= todayStart)
+            .GroupBy(c => c.KioskDeviceId)
+            .Select(g => new { KioskId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.KioskId, x => x.Count);
 
         return new KiosksIndexViewModel
         {
@@ -30,18 +38,19 @@ public class KioskService(AppDbContext db) : IKioskService
                 Name = k.Name,
                 Status = k.Status,
                 PairedAt = k.PairedAt is null ? null : TurkeyTime.ToLocal(k.PairedAt.Value),
-                LastSeenAt = k.LastSeenAt is null ? null : TurkeyTime.ToLocal(k.LastSeenAt.Value),
-                IsOnline = k.Status == KioskStatus.Active && k.LastSeenAt > now - OnlineTime
+                LastSeenAt = k.LastSeenAt,
+                IsOnline = k.Status == KioskStatus.Active && k.LastSeenAt > now - OnlineTime,
+                CheckInsToday = checkInCounts.GetValueOrDefault(k.Id)
             }).ToList()
         };
     }
 
-    public async Task<(ServiceResult Result, string? Code)> CreateAsync(Guid venueId, AddKioskViewModel model)
+    public async Task<(ServiceResult Result, string? Code, Guid? KioskId)> CreateAsync(Guid venueId, AddKioskViewModel model)
     {
         var name = model.Name.Trim();
         if (name.Length == 0)
         {
-            return (ServiceResult.Fail("Please enter a name."), null);
+            return (ServiceResult.Fail("Please enter a name."), null, null);
         }
 
         var kiosk = new KioskDevice { VenueId = venueId, Name = name };
@@ -49,7 +58,7 @@ public class KioskService(AppDbContext db) : IKioskService
         db.KioskDevices.Add(kiosk);
         await db.SaveChangesAsync();
 
-        return (ServiceResult.Success(), code);
+        return (ServiceResult.Success(), code, kiosk.Id);
     }
 
     public async Task<(ServiceResult Result, string? Code, string? Name)> NewCodeAsync(Guid venueId, Guid kioskId)

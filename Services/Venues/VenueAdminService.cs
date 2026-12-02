@@ -80,7 +80,9 @@ public class VenueAdminService(AppDbContext db) : IVenueAdminService
                 v.PublishedAt,
                 v.CreatedAt,
                 ZoneCount = v.Zones.Count,
-                SpaceCount = v.Spaces.Count(s => !s.IsDeleted)
+                DeskCount = v.Spaces.Count(s => !s.IsDeleted && s.Type == SpaceType.Desk),
+                MeetingRoomCount = v.Spaces.Count(s => !s.IsDeleted && s.Type == SpaceType.MeetingRoom),
+                PrivateOfficeCount = v.Spaces.Count(s => !s.IsDeleted && s.Type == SpaceType.PrivateOffice)
             })
             .FirstOrDefaultAsync();
 
@@ -104,6 +106,21 @@ public class VenueAdminService(AppDbContext db) : IVenueAdminService
             })
             .ToListAsync();
 
+        // Same rule as the Revenue page: refunds are taken off
+        var payments = await db.Payments
+            .Where(p => p.VenueId == venueId && p.Status == PaymentStatus.Succeeded)
+            .Select(p => new
+            {
+                p.CreatedAt,
+                Amount = p.Type == PaymentType.Refund ? -p.Amount : p.Amount,
+                Commission = p.Type == PaymentType.Refund ? -p.CommissionAmount : p.CommissionAmount
+            })
+            .ToListAsync();
+
+        var today = TurkeyTime.Today;
+        var monthStart = TurkeyTime.ToUtc(TurkeyTime.StartOfMonth(today), 0);
+        var thisMonth = payments.Where(p => p.CreatedAt >= monthStart).ToList();
+
         return new AdminVenueDetailsViewModel
         {
             Id = venue.Id,
@@ -118,10 +135,16 @@ public class VenueAdminService(AppDbContext db) : IVenueAdminService
             Longitude = venue.Longitude,
             Status = venue.Status,
             SuspensionReason = venue.SuspensionReason,
-            PublishedAt = venue.PublishedAt,
-            CreatedAt = venue.CreatedAt,
+            PublishedAt = venue.PublishedAt is null ? null : TurkeyTime.ToLocal(venue.PublishedAt.Value),
+            CreatedAt = TurkeyTime.ToLocal(venue.CreatedAt),
             ZoneCount = venue.ZoneCount,
-            SpaceCount = venue.SpaceCount,
+            DeskCount = venue.DeskCount,
+            MeetingRoomCount = venue.MeetingRoomCount,
+            PrivateOfficeCount = venue.PrivateOfficeCount,
+            MonthRevenue = thisMonth.Sum(p => p.Amount),
+            MonthCommission = thisMonth.Sum(p => p.Commission),
+            TotalRevenue = payments.Sum(p => p.Amount),
+            TotalCommission = payments.Sum(p => p.Commission),
             Staff = staff
         };
     }

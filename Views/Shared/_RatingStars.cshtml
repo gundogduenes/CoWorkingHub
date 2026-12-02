@@ -1,0 +1,10 @@
+﻿@model double
+
+@* Five stars for a rating; halves for averages like 4.5 *@
+<span class="rating-stars" aria-label="@Model.ToString("0.0") out of 5">
+    @for (var i = 1; i <= 5; i++)
+    {
+        var star = Model >= i ? "bi-star-fill" : Model >= i - 0.5 ? "bi-star-half" : "bi-star";
+        <i class="bi @star" aria-hidden="true"></i>
+    }
+</span>

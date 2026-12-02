@@ -1,10 +1,7 @@
 ﻿// Kiosk screen: clock, QR code refresh and a full-screen message after each scan
-(function () {
-    const qr = document.querySelector("[data-kiosk-qr]");
-    if (!qr) {
-        return;
-    }
+const qr = document.querySelector("[data-kiosk-qr]");
 
+if (qr) {
     const code = document.querySelector("[data-kiosk-code]");
     const count = document.querySelector("[data-kiosk-count]");
     const timer = document.querySelector("[data-kiosk-timer]");
@@ -15,7 +12,7 @@
     const messageTitle = document.querySelector("[data-kiosk-message-title]");
     const messageText = document.querySelector("[data-kiosk-message-text]");
     const period = 15;
-    let secondsLeft = parseInt(qr.dataset.seconds, 10);
+    let secondsLeft = Number(qr.dataset.seconds);
     let tickTimer = null;
     let messageTimer = null;
 
@@ -50,7 +47,7 @@
             code.textContent = data.manualCode;
             count.textContent = data.insideCount;
             secondsLeft = Math.max(data.secondsLeft, 1);
-        } catch {
+        } catch (error) {
             // No connection, try again soon
             secondsLeft = 3;
         }
@@ -113,4 +110,4 @@
     showClock();
     setInterval(showClock, 1000);
     tick();
-})();
+}

@@ -1,5 +1,4 @@
-﻿@using CoWorkingHub.Services.Auth
-@inject CoWorkingHub.Services.Notifications.INotificationService Notifications
+﻿@inject INotificationService Notifications
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
@@ -24,12 +23,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@(ViewData["Title"] is string title ? $"{title} | CoWorkingHub" : "CoWorkingHub")</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@@400;500;600&family=Plus+Jakarta+Sans:wght@@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/figtree/400.css" />
+    <link rel="stylesheet" href="~/lib/figtree/500.css" />
+    <link rel="stylesheet" href="~/lib/figtree/600.css" />
+    <link rel="stylesheet" href="~/lib/figtree/700.css" />
+    <link rel="stylesheet" href="~/lib/sora/600.css" />
+    <link rel="stylesheet" href="~/lib/sora/700.css" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="~/lib/sweetalert2/sweetalert2.min.css" />
+    <link rel="stylesheet" href="~/lib/tom-select/tom-select.bootstrap5.min.css" />
     @* Page-specific library styles, before style.css *@
     @await RenderSectionAsync("Styles", required: false)
     <link rel="stylesheet" href="~/css/style.css" asp-append-version="true" />
@@ -44,7 +47,11 @@
 
                 @if (showBell)
                 {
-                    <div class="dropdown d-md-none ms-auto me-1" data-notif-dropdown>
+                    @* Phone shortcut to the kiosk QR scanner *@
+                    <a asp-area="" asp-controller="CheckIn" asp-action="Index" class="btn btn-light icon-btn d-md-none ms-auto me-1" aria-label="Check in">
+                        <i class="bi bi-qr-code-scan" aria-hidden="true"></i>
+                    </a>
+                    <div class="dropdown d-md-none me-1" data-notif-dropdown>
                         <button type="button" class="btn btn-light icon-btn" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="Notifications">
                             <i class="bi bi-bell" aria-hidden="true"></i>
                             @if (unread > 0)
@@ -116,27 +123,37 @@
                         <li><a asp-area="" asp-controller="Venues" asp-action="Index">Venues</a></li>
                         <li><a asp-area="" asp-controller="Home" asp-action="About">About</a></li>
                         <li><a asp-area="" asp-controller="Home" asp-action="Contact">Contact</a></li>
-                        <li><a asp-area="" asp-controller="VenueApplications" asp-action="Create">List Your Venue</a></li>
+                        <li><a asp-area="" asp-controller="VenueApplications" asp-action="Create">List your venue</a></li>
                     </ul>
                 </div>
                 <div class="col-6 col-md-3">
                     <h4 class="footer-title">Contact</h4>
                     <ul class="list-unstyled footer-links">
-                        <li>info@@coworkinghub.com</li>
+                        <li class="text-break">info@@coworkinghub.com</li>
                         <li>İstanbul, Türkiye</li>
                     </ul>
                 </div>
             </div>
-            <p class="border-top py-3 mb-0 small text-secondary">© @DateTime.Now.Year CoWorkingHub. All rights reserved.</p>
+            <div class="border-top py-3 d-flex flex-column flex-md-row justify-content-between gap-2 small">
+                <span class="text-secondary">© @TurkeyTime.Now.Year CoWorkingHub. All rights reserved.</span>
+                <ul class="list-inline footer-links footer-legal mb-0">
+                    <li class="list-inline-item"><a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy notice</a></li>
+                    <li class="list-inline-item"><a asp-area="" asp-controller="Home" asp-action="Cookies">Cookie policy</a></li>
+                    <li class="list-inline-item"><a asp-area="" asp-controller="Home" asp-action="Terms">Terms of use</a></li>
+                    <li class="list-inline-item"><button type="button" class="btn btn-link p-0 align-baseline footer-link-btn" data-cookie-manage>Cookie settings</button></li>
+                </ul>
+            </div>
         </div>
     </footer>
 
     <partial name="_ToastMessages" />
+    <partial name="_CookieConsent" />
 
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/lib/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/lib/tom-select/tom-select.complete.min.js"></script>
     <script src="~/js/script.js" asp-append-version="true"></script>
+    <script src="~/js/cookie-consent.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,0 +1,72 @@
+﻿@model (ReviewSummaryViewModel Summary, int[] StarCounts, int? Rating, List<VenueReviewItemViewModel> Items, int ShownCount, ReviewableBookingViewModel? Reviewable)
+
+@* Rating summary and the review list in one card: venue page and venue panel *@
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden ajax-part" id="reviews" data-ajax-part>
+    @* Venue page: the user's latest booking here that can still be rated *@
+    @if (Model.Reviewable is not null)
+    {
+        <div class="card-body p-4 border-bottom bg-alt">
+            <form asp-area="" asp-controller="Bookings" asp-action="Review" method="post">
+                <input type="hidden" name="id" value="@Model.Reviewable.BookingId" />
+                <input type="hidden" name="returnUrl" value="@($"{Context.Request.Path}#reviews")" />
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <span class="icon-box mb-0"><i class="bi bi-chat-square-heart" aria-hidden="true"></i></span>
+                    <div class="min-w-0">
+                        <strong class="d-block">How was your visit?</strong>
+                        <span class="small text-secondary">@Model.Reviewable.SpaceName · @Model.Reviewable.StartAt.ToString("ddd, d MMM") · @Model.Reviewable.StartAt.ToString("HH:mm") - @Model.Reviewable.EndAt.ToString("HH:mm")</span>
+                    </div>
+                </div>
+                <fieldset class="mb-3">
+                    <legend class="visually-hidden">Rating</legend>
+                    @* Stars from 5 to 1; the CSS shows them from 1 to 5 *@
+                    <div class="star-picker">
+                        @for (var i = 5; i >= 1; i--)
+                        {
+                            <input type="radio" class="visually-hidden" name="rating" id="venue-rating-@i" value="@i" required />
+                            <label for="venue-rating-@i" title="@i @(i == 1 ? "star" : "stars")"><i class="bi bi-star-fill" aria-hidden="true"></i><span class="visually-hidden">@i @(i == 1 ? "star" : "stars")</span></label>
+                        }
+                    </div>
+                </fieldset>
+                <label for="venue-review-comment" class="visually-hidden">Comment</label>
+                <textarea id="venue-review-comment" name="comment" class="form-control mb-3" rows="3" maxlength="1000" placeholder="Share your experience (optional)"></textarea>
+                <div class="text-end">
+                    <button type="submit" class="btn btn-primary">Submit review</button>
+                </div>
+            </form>
+        </div>
+    }
+    @if (Model.Summary.ReviewCount > 0)
+    {
+        <div class="card-body p-4 border-bottom">
+            <partial name="_RatingBreakdown" model="(Model.Summary, Model.StarCounts, Model.Rating, (string?)null)" />
+        </div>
+        <div class="card-header bg-transparent border-bottom-0 px-4 py-3 d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0">Reviews</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.ShownCount</span>
+            @if (Model.Rating is not null)
+            {
+                <a href="@Context.Request.Path" data-ajax-tab class="filter-chip ms-auto" aria-label="Show all reviews">
+                    <span>@Model.Rating @(Model.Rating == 1 ? "star" : "stars")</span><i class="bi bi-x" aria-hidden="true"></i>
+                </a>
+            }
+        </div>
+    }
+    @if (Model.Items.Count == 0 && Model.Reviewable is null)
+    {
+        <div class="card-body p-5 text-center border-top">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-star" aria-hidden="true"></i></span>
+            <h3 class="h5 mb-0">No reviews</h3>
+        </div>
+    }
+    else if (Model.Items.Count > 0)
+    {
+        @* Venue page: more than 5 reviews scroll inside the card. The panel has pages instead. *@
+        var scrollList = ViewContext.RouteData.Values["area"] is null && Model.Items.Count > 5;
+        <div class="list-group list-group-flush border-top @(scrollList ? "review-list-scroll" : "")">
+            @foreach (var review in Model.Items)
+            {
+                <partial name="_ReviewItem" model="review" />
+            }
+        </div>
+    }
+</div>

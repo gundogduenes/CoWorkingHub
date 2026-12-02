@@ -15,9 +15,18 @@ public class BookingListItemViewModel
     public DateTime StartAt { get; set; }
     public DateTime EndAt { get; set; }
     public int TotalHours { get; set; }
+
+    // Private office rental; null for hourly bookings
+    public int? RentalMonths { get; set; }
+    public decimal? MonthlyPrice { get; set; }
     public decimal ChargedAmount { get; set; }
     public decimal RefundedAmount { get; set; }
     public BookingStatus Status { get; set; }
     public bool PaidByCompany { get; set; }
     public string? CompanyName { get; set; }
+
+    // The review of this booking; CanReview while it can still be rated
+    public int? ReviewRating { get; set; }
+    public string? ReviewComment { get; set; }
+    public bool CanReview { get; set; }
 }

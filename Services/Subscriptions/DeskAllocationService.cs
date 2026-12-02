@@ -16,7 +16,7 @@ public class DeskAllocationService(
 {
     public async Task<List<DeskZoneOptionViewModel>> GetZoneOptionsAsync(Guid venueId, DateOnly startDate, DateOnly endDate, int deskCount)
     {
-        var desks = await GetFreeDesksAsync(venueId, startDate, endDate, null);
+        var desks = await GetFreeSpacesAsync(venueId, SpaceType.Desk, startDate, endDate, null);
 
         return desks
             .Where(s => s.Zone is not null)
@@ -30,7 +30,7 @@ public class DeskAllocationService(
 
     public async Task<List<Space>> PickDesksAsync(Guid venueId, Guid zoneId, DateOnly startDate, DateOnly endDate, int deskCount)
     {
-        var desks = (await GetFreeDesksAsync(venueId, startDate, endDate, null))
+        var desks = (await GetFreeSpacesAsync(venueId, SpaceType.Desk, startDate, endDate, null))
             .Where(s => s.ZoneId == zoneId)
             .Take(deskCount)
             .ToList();
@@ -42,7 +42,7 @@ public class DeskAllocationService(
     {
         var current = await db.DeskAllocations
             .Include(a => a.Space)
-            .Where(a => a.SubscriptionId == subscriptionId)
+            .Where(a => a.SubscriptionId == subscriptionId && a.Space.Type == SpaceType.Desk)
             .OrderByDescending(a => a.EndDate)
             .ThenBy(a => a.Space.PositionIndex)
             .ToListAsync();
@@ -53,7 +53,7 @@ public class DeskAllocationService(
 
         var zoneId = current[0].Space.ZoneId;
         var currentIds = current.Select(a => a.SpaceId).ToList();
-        var free = (await GetFreeDesksAsync(venueId, startDate, endDate, null, subscriptionId))
+        var free = (await GetFreeSpacesAsync(venueId, SpaceType.Desk, startDate, endDate, null, subscriptionId))
             .Where(s => s.ZoneId == zoneId)
             .ToList();
 
@@ -66,10 +66,76 @@ public class DeskAllocationService(
         return desks.Count == deskCount ? desks : new List<Space>();
     }
 
-    public async Task LockDesksAsync(Guid venueId)
+    public async Task<List<SpaceOptionViewModel>> GetFreeOfficesAsync(Guid venueId, Guid? keepSubscriptionId, DateOnly startDate, DateOnly endDate)
+    {
+        var offices = await GetFreeSpacesAsync(venueId, SpaceType.PrivateOffice, startDate, endDate, null, keepSubscriptionId);
+
+        return offices
+            .Select(s => new SpaceOptionViewModel { Id = s.Id, Name = s.Name, ZoneName = s.Zone?.Name })
+            .ToList();
+    }
+
+    public async Task<List<Space>> PickChosenOfficesAsync(Guid venueId, Guid? keepSubscriptionId, DateOnly startDate, DateOnly endDate,
+        List<Guid> officeIds, int officeCount)
+    {
+        var chosenIds = officeIds.Distinct().ToList();
+        if (chosenIds.Count != officeCount)
+        {
+            return new List<Space>();
+        }
+
+        var offices = (await GetFreeSpacesAsync(venueId, SpaceType.PrivateOffice, startDate, endDate, null, keepSubscriptionId))
+            .Where(s => chosenIds.Contains(s.Id))
+            .ToList();
+
+        return offices.Count == officeCount ? offices : new List<Space>();
+    }
+
+    public Task<List<Guid>> GetCurrentOfficeIdsAsync(Guid subscriptionId)
+    {
+        return db.DeskAllocations
+            .Where(a => a.SubscriptionId == subscriptionId && a.Space.Type == SpaceType.PrivateOffice)
+            .OrderByDescending(a => a.EndDate)
+            .Select(a => a.SpaceId)
+            .Distinct()
+            .ToListAsync();
+    }
+
+    public async Task<List<Space>> PickOfficesAsync(Guid venueId, Guid? keepSubscriptionId, DateOnly startDate, DateOnly endDate, int officeCount)
+    {
+        var currentIds = new List<Guid>();
+        if (keepSubscriptionId is not null)
+        {
+            currentIds = await GetCurrentOfficeIdsAsync(keepSubscriptionId.Value);
+        }
+
+        var free = await GetFreeSpacesAsync(venueId, SpaceType.PrivateOffice, startDate, endDate, null, keepSubscriptionId);
+
+        // Current offices first, then the next free ones
+        var offices = free.Where(s => currentIds.Contains(s.Id))
+            .Concat(free.Where(s => !currentIds.Contains(s.Id)))
+            .Take(officeCount)
+            .ToList();
+
+        return offices.Count == officeCount ? offices : new List<Space>();
+    }
+
+    public async Task<bool> IsOfficeFreeAsync(Guid spaceId, DateOnly startDate, DateOnly endDate)
+    {
+        var from = TurkeyTime.ToUtc(startDate, 0);
+        var to = TurkeyTime.ToUtc(endDate.AddDays(1), 0);
+
+        var reserved = await HeldAllocations().AnyAsync(a => a.SpaceId == spaceId && a.StartDate <= endDate && a.EndDate >= startDate);
+        var booked = await db.Bookings.AnyAsync(b => b.SpaceId == spaceId && b.Status != BookingStatus.Cancelled
+            && b.StartAt < to && b.EndAt > from);
+
+        return !reserved && !booked;
+    }
+
+    public async Task LockSpacesAsync(Guid venueId)
     {
         await db.Database.ExecuteSqlAsync(
-            $"SELECT 1 FROM \"Spaces\" WHERE \"VenueId\" = {venueId} AND \"Type\" = {(int)SpaceType.Desk} FOR UPDATE");
+            $"SELECT 1 FROM \"Spaces\" WHERE \"VenueId\" = {venueId} AND \"Type\" IN ({(int)SpaceType.Desk}, {(int)SpaceType.PrivateOffice}) FOR UPDATE");
     }
 
     public Task<Guid?> GetReservingCompanyIdAsync(Guid spaceId, DateOnly day)
@@ -78,6 +144,22 @@ public class DeskAllocationService(
             .Where(a => a.SpaceId == spaceId && a.StartDate <= day && a.EndDate >= day)
             .Select(a => (Guid?)a.Subscription.CompanyId)
             .FirstOrDefaultAsync();
+    }
+
+    public async Task<Dictionary<Guid, Guid>> GetReservingCompaniesAsync(List<Guid> spaceIds, DateOnly day)
+    {
+        var reservations = await HeldAllocations()
+            .Where(a => spaceIds.Contains(a.SpaceId) && a.StartDate <= day && a.EndDate >= day)
+            .Select(a => new { a.SpaceId, a.Subscription.CompanyId })
+            .ToListAsync();
+
+        var result = new Dictionary<Guid, Guid>();
+        foreach (var reservation in reservations)
+        {
+            result[reservation.SpaceId] = reservation.CompanyId;
+        }
+
+        return result;
     }
 
     public Task<bool> HasReservationAsync(Guid spaceId)
@@ -95,7 +177,7 @@ public class DeskAllocationService(
         }
 
         var startDate = Max(allocation.StartDate, TurkeyTime.Today);
-        var desks = await GetFreeDesksAsync(venueId, startDate, allocation.EndDate, allocation.Id);
+        var desks = await GetFreeSpacesAsync(venueId, allocation.Space.Type, startDate, allocation.EndDate, allocation.Id);
 
         return desks
             .Where(s => s.Id != allocation.SpaceId)
@@ -107,28 +189,29 @@ public class DeskAllocationService(
     {
         if (!await accessService.IsManagerAsync(userId, venueId))
         {
-            return ServiceResult.Fail("Only the venue manager can change desks.");
+            return ServiceResult.Fail("Only the venue manager can change reserved spaces.");
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync();
-        await LockDesksAsync(venueId);
+        await LockSpacesAsync(venueId);
 
         var allocation = await FindChangeableAsync(venueId, model.AllocationId);
         if (allocation is null)
         {
-            return ServiceResult.Fail("This desk can't be changed.");
+            return ServiceResult.Fail("This reservation can't be changed.");
         }
 
         var today = TurkeyTime.Today;
         var startDate = Max(allocation.StartDate, today);
-        var desks = await GetFreeDesksAsync(venueId, startDate, allocation.EndDate, allocation.Id);
+        var desks = await GetFreeSpacesAsync(venueId, allocation.Space.Type, startDate, allocation.EndDate, allocation.Id);
         var desk = desks.FirstOrDefault(s => s.Id == model.SpaceId && s.Id != allocation.SpaceId);
         if (desk is null)
         {
-            return ServiceResult.Fail("This desk is not free for these dates.");
+            return ServiceResult.Fail("This space is not free for these dates.");
         }
 
         var oldDeskName = allocation.Space.Name;
+        var isOffice = allocation.Space.Type == SpaceType.PrivateOffice;
         var subscription = allocation.Subscription;
 
         // The company's bookings on the old desk move with it
@@ -142,6 +225,12 @@ public class DeskAllocationService(
         {
             booking.TransferredFromSpaceId = booking.SpaceId;
             booking.SpaceId = desk.Id;
+            db.BookingActivities.Add(new BookingActivity
+            {
+                BookingId = booking.Id,
+                Type = BookingActivityType.Moved,
+                Note = $"{oldDeskName} → {desk.Name} · company desk changed"
+            });
             notificationService.Add(booking.UserId, "Your booking was moved",
                 $"{oldDeskName} → {desk.Name} at {subscription.Venue.Name} on {TurkeyTime.ToLocal(booking.StartAt):dd.MM.yyyy HH:mm}.");
         }
@@ -163,14 +252,11 @@ public class DeskAllocationService(
             allocation.SpaceId = desk.Id;
         }
 
-        var admins = await db.CompanyMemberships
-            .Where(m => m.CompanyId == subscription.CompanyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
-            .Select(m => m.UserId)
-            .ToListAsync();
+        var admins = await db.CompanyMemberships.AdminIds(subscription.CompanyId).ToListAsync();
         foreach (var adminId in admins)
         {
-            notificationService.Add(adminId, "Desk changed",
-                $"{subscription.Venue.Name} moved your desk {oldDeskName} to {desk.Name} from {startDate:dd.MM.yyyy}.");
+            notificationService.Add(adminId, isOffice ? "Office changed" : "Desk changed",
+                $"{subscription.Venue.Name} moved your {(isOffice ? "office" : "desk")} {oldDeskName} to {desk.Name} from {startDate:dd.MM.yyyy}.");
         }
 
         await db.SaveChangesAsync();
@@ -183,14 +269,12 @@ public class DeskAllocationService(
     private IQueryable<DeskAllocation> HeldAllocations()
     {
         return db.DeskAllocations.Where(a =>
-            a.Subscription.Status == SubscriptionStatus.Active
-            || a.Subscription.Status == SubscriptionStatus.GracePeriod
-            || a.Subscription.Status == SubscriptionStatus.Scheduled);
+            SubscriptionStatuses.Holding.Contains(a.Subscription.Status));
     }
 
-    // Active desks with no reservation and no booking between the dates
-    // The ignored subscription's own desks and bookings don't count
-    private async Task<List<Space>> GetFreeDesksAsync(Guid venueId, DateOnly startDate, DateOnly endDate,
+    // Active desks or offices with no reservation and no booking between the dates
+    // The ignored subscription's own spaces and bookings don't count
+    private async Task<List<Space>> GetFreeSpacesAsync(Guid venueId, SpaceType type, DateOnly startDate, DateOnly endDate,
         Guid? ignoredAllocationId, Guid? ignoredSubscriptionId = null)
     {
         var from = TurkeyTime.ToUtc(startDate, 0);
@@ -204,7 +288,7 @@ public class DeskAllocationService(
 
         return await db.Spaces
             .Include(s => s.Zone)
-            .Where(s => s.VenueId == venueId && s.Type == SpaceType.Desk && !s.IsDeleted && s.Status == SpaceStatus.Active)
+            .Where(s => s.VenueId == venueId && s.Type == type && !s.IsDeleted && s.Status == SpaceStatus.Active)
             .Where(s => !held.Any(a => a.SpaceId == s.Id && a.Id != ignoredAllocationId
                 && a.SubscriptionId != ignoredSubscriptionId
                 && a.StartDate <= endDate && a.EndDate >= startDate))

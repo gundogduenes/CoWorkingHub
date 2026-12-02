@@ -17,6 +17,9 @@ public interface IAuthService
     // Checked on every request.
     Task<bool> IsPrincipalValidAsync(ClaimsPrincipal principal);
 
+    // Returns a new principal when the user's roles or name changed in the database, otherwise null.
+    Task<ClaimsPrincipal?> GetChangedPrincipalAsync(ClaimsPrincipal principal);
+
     // Rewrites the cookie after a name or role change.
     Task RefreshClaimsAsync(Guid userId);
 

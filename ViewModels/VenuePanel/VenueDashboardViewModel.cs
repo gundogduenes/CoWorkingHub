@@ -32,17 +32,25 @@ public class VenueDashboardViewModel
     public int UpcomingBookingCount { get; set; }
     public int MonthBookingCount { get; set; }
     public decimal MonthRevenue { get; set; }
+    public decimal MonthRevenueAfterCommission { get; set; }
     public int ActiveSubscriberCount { get; set; }
     public int InsideNowCount { get; set; }
+    public int OnBreakCount { get; set; }
+
+    // e.g. "08:00 - 22:00"; null when closed today
+    public string? TodayHours { get; set; }
 
     // Occupancy from bookings
     public int BusyNowCount { get; set; }
     public int BookableSpaceCount { get; set; }
     public int TodayOccupancyPercent { get; set; }
     public List<TodayBookingViewModel> TodayBookings { get; set; } = new();
+    public List<DashboardZoneViewModel> SpaceZones { get; set; } = new();
+    public List<DashboardKioskViewModel> Kiosks { get; set; } = new();
 
     // Last 30 days
     public List<string> ChartLabels { get; set; } = new();
     public List<int> ChartBookings { get; set; } = new();
     public List<decimal> ChartRevenue { get; set; } = new();
+    public List<decimal> ChartRevenueAfterCommission { get; set; } = new();
 }

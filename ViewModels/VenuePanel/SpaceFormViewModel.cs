@@ -12,6 +12,15 @@ public class SpaceFormViewModel
     [Display(Name = "Space name")]
     public string Name { get; set; } = string.Empty;
 
+    // Add only: more than one adds numbered spaces, e.g. Desk 101, Desk 102
+    [Range(1, 50, ErrorMessage = "Quantity must be between {1} and {2}.")]
+    [Display(Name = "Quantity")]
+    public int Quantity { get; set; } = 1;
+
+    [Range(0, 99999, ErrorMessage = "Start number must be between {1} and {2}.")]
+    [Display(Name = "Start number")]
+    public int StartNumber { get; set; } = 1;
+
     [Display(Name = "Type")]
     public SpaceType Type { get; set; } = SpaceType.Desk;
 
@@ -22,9 +31,15 @@ public class SpaceFormViewModel
     [Display(Name = "Capacity")]
     public int Capacity { get; set; } = 1;
 
-    [Range(typeof(decimal), "0.01", "100000", ErrorMessage = "Hourly price must be between {1} and {2}.")]
+    // Not used for private offices: they are rented by the month
+    [Range(typeof(decimal), "0", "100000", ErrorMessage = "Hourly price must be between {1} and {2}.")]
     [Display(Name = "Hourly price")]
-    public decimal HourlyPrice { get; set; }
+    public decimal? HourlyPrice { get; set; }
+
+    // Private offices only
+    [Range(typeof(decimal), "0", "1000000", ErrorMessage = "Monthly price must be between {1} and {2}.")]
+    [Display(Name = "Monthly price")]
+    public decimal? MonthlyPrice { get; set; }
 
     [Display(Name = "Who can book")]
     public CustomerAccess Access { get; set; } = CustomerAccess.Everyone;
@@ -47,7 +62,8 @@ public class SpaceFormViewModel
 
     public List<string> RemovePhotoUrls { get; set; } = new();
 
-    public string? CoverPhotoUrl { get; set; }
+    // Saved photos in the order the manager dragged them
+    public List<string> PhotoOrder { get; set; } = new();
 
     // Display only
     public List<string> PhotoUrls { get; set; } = new();

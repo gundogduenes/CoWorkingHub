@@ -14,5 +14,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.PasswordHash).HasMaxLength(255);
         builder.Property(x => x.Phone).HasMaxLength(100);
         builder.Property(x => x.AuthVersion).HasDefaultValue(1);
+
+        // Emails are saved normalized, so one account per address
+        builder.HasIndex(x => x.Email).IsUnique();
     }
 }

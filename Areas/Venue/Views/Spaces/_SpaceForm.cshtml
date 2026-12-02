@@ -1,0 +1,147 @@
+﻿@model SpaceFormViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    const int maxPhotos = SpaceService.MaxPhotos;
+    const int maxFileSizeMb = PhotoStorage.MaxFileSizeMb;
+    var photosLeft = maxPhotos - Model.PhotoUrls.Count;
+
+    var types = new (SpaceType Value, string Label, string Icon)[]
+    {
+        (SpaceType.Desk, "Desk", "bi-person-workspace"),
+        (SpaceType.MeetingRoom, "Meeting room", "bi-easel"),
+        (SpaceType.PrivateOffice, "Private office", "bi-door-closed")
+    };
+
+    var hours = Enumerable.Range(1, 24).Select(h => new SelectListItem($"{h} {(h == 1 ? "hour" : "hours")}", h.ToString())).ToList();
+}
+
+@* Space form inside the edit panel on Zones & Spaces *@
+<form asp-action="@(Model.Id is null ? "Create" : "Edit")" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data"
+      id="spaceForm" class="offcanvas-body p-4 d-grid gap-3 align-content-start" data-space-form>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-0"></div>
+
+    <div>
+        @* The type can't change after the space is added *@
+        @if (Model.Id is not null)
+        {
+            <input type="hidden" asp-for="Type">
+        }
+        <span class="form-label d-block">Type</span>
+        <div class="row g-2">
+            @foreach (var type in types)
+            {
+                <div class="col-4">
+                    <input type="radio" class="btn-check" asp-for="Type" id="type-@type.Value" value="@type.Value" disabled="@(Model.Id is not null)" data-space-type>
+                    <label class="choice-card card h-100 text-center p-3" for="type-@type.Value">
+                        <i class="bi @type.Icon fs-4 d-block mb-1" aria-hidden="true"></i>
+                        <span class="small fw-semibold">@type.Label</span>
+                    </label>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-sm-7">
+            <label asp-for="Name" class="form-label">Name</label>
+            <input asp-for="Name" class="form-control" placeholder="e.g. Desk 12 or Sea View Room" data-space-name>
+            <span asp-validation-for="Name" class="text-danger small"></span>
+        </div>
+        <div class="col-sm-5">
+            <label asp-for="ZoneId" class="form-label">Zone</label>
+            <select asp-for="ZoneId" asp-items="@(new SelectList(Model.ZoneOptions, "Id", "Name"))" class="form-select">
+                <option value="">No zone</option>
+            </select>
+        </div>
+    </div>
+
+    @if (Model.Id is null)
+    {
+        @* Desks only: more than one adds numbered desks, e.g. Desk 101, Desk 102 *@
+        <div class="row g-3" data-quantity-row>
+            <div class="col-6">
+                <label asp-for="Quantity" class="form-label">Quantity</label>
+                <input asp-for="Quantity" type="number" min="1" max="50" class="form-control" data-space-quantity>
+                <span asp-validation-for="Quantity" class="text-danger small"></span>
+            </div>
+            <div class="col-6" data-start-number hidden>
+                <label asp-for="StartNumber" class="form-label">Start number</label>
+                <input asp-for="StartNumber" type="number" min="0" max="99999" class="form-control" data-start-input>
+                <span asp-validation-for="StartNumber" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="form-text mt-n2" data-name-preview hidden></div>
+    }
+
+    <div>
+        <label asp-for="Description" class="form-label">Description <span class="text-secondary fw-normal">(optional)</span></label>
+        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Screen, whiteboard, view..."></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+
+    <div class="row g-3">
+        @* Hourly price, booking hours and access are hidden for private offices; the monthly price only shows for them *@
+        <div class="col-6" data-hourly-field>
+            <label asp-for="HourlyPrice" class="form-label">Hourly price</label>
+            <div class="input-group">
+                <span class="input-group-text">₺</span>
+                <input asp-for="HourlyPrice" type="number" min="0.01" max="100000" step="0.01" class="form-control">
+            </div>
+            <span asp-validation-for="HourlyPrice" class="text-danger small"></span>
+        </div>
+        <div class="col-6" data-office-field>
+            <label asp-for="MonthlyPrice" class="form-label">Monthly price</label>
+            <div class="input-group">
+                <span class="input-group-text">₺</span>
+                <input asp-for="MonthlyPrice" type="number" min="1" max="1000000" step="0.01" class="form-control">
+            </div>
+            <span asp-validation-for="MonthlyPrice" class="text-danger small"></span>
+        </div>
+        <div class="col-6">
+            <label asp-for="Capacity" class="form-label">Capacity</label>
+            <input asp-for="Capacity" type="number" min="1" max="500" class="form-control" data-space-capacity>
+            <div class="form-text" data-desk-note hidden>A desk is for one person.</div>
+            <span asp-validation-for="Capacity" class="text-danger small"></span>
+        </div>
+        <div class="col-6" data-hourly-field>
+            <label asp-for="MinBookingHours" class="form-label">Shortest booking</label>
+            <select asp-for="MinBookingHours" asp-items="hours" class="form-select" data-no-search></select>
+            <span asp-validation-for="MinBookingHours" class="text-danger small"></span>
+        </div>
+        <div class="col-6" data-hourly-field>
+            <label asp-for="MaxBookingHours" class="form-label">Longest booking</label>
+            <select asp-for="MaxBookingHours" asp-items="hours" class="form-select" data-no-search>
+                <option value="">No limit</option>
+            </select>
+            <span asp-validation-for="MaxBookingHours" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div data-hourly-field>
+        <span class="form-label d-block">Who can book</span>
+        <div class="d-flex flex-wrap gap-3">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" asp-for="Access" id="access-everyone" value="@CustomerAccess.Everyone">
+                <label class="form-check-label" for="access-everyone">Everyone</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" asp-for="Access" id="access-corporate" value="@CustomerAccess.CorporateOnly">
+                <label class="form-check-label" for="access-corporate">Corporate members only</label>
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <span class="form-label d-block">Photos <span class="text-secondary fw-normal">@Model.PhotoUrls.Count/@maxPhotos</span></span>
+        @if (Model.PhotoUrls.Count > 0)
+        {
+            <partial name="_PhotoTiles" model="Model.PhotoUrls" />
+        }
+        @if (photosLeft > 0)
+        {
+            <input type="file" id="NewPhotos" name="NewPhotos" class="form-control" data-photo-input multiple accept="image/jpeg,image/png,image/webp" data-max-files="@photosLeft" data-max-file-size="@(maxFileSizeMb)MB"
+                   data-label-idle='<i class="bi bi-cloud-arrow-up d-block fs-2 mb-1" aria-hidden="true"></i>Drag & drop or <span class="filepond--label-action">browse</span>'>
+            <div class="form-text">JPG/PNG/WebP, max @maxFileSizeMb MB each.</div>
+        }
+    </div>
+</form>

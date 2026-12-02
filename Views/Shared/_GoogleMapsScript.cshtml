@@ -1,0 +1,17 @@
+﻿@using Microsoft.Extensions.Options
+@inject IOptions<GoogleMapsOptions> MapsOptions
+@{
+    // Add after venue-map.js. Without a key the maps show "Map unavailable".
+    var apiKey = MapsOptions.Value.ApiKey;
+    var mapId = MapsOptions.Value.MapId ?? "";
+}
+
+@if (string.IsNullOrWhiteSpace(apiKey))
+{
+    <script>showMapsUnavailable();</script>
+}
+else
+{
+    <script>const googleMapId = @Json.Serialize(mapId);</script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=@Uri.EscapeDataString(apiKey)&libraries=marker,places,geocoding&language=en&region=TR&loading=async&callback=initMaps" async></script>
+}

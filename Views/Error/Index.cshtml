@@ -1,0 +1,45 @@
+﻿@model ErrorPageViewModel
+@{
+    // Icon, title and one short line for each status code
+    var (icon, title, text) = Model.StatusCode switch
+    {
+        400 => ("bi-exclamation-circle", "Bad request", "Something in this request wasn't right. Please try again."),
+        403 => ("bi-shield-lock", "Access denied", "You don't have permission to view this page."),
+        404 => ("bi-signpost-split", "Page not found", "The page you're looking for doesn't exist or has moved."),
+        500 => ("bi-tools", "Something went wrong", "We couldn't finish your request. Please try again in a moment."),
+        _ => ("bi-exclamation-triangle", "Something went wrong", "Please try again in a moment.")
+    };
+    ViewData["Title"] = title;
+}
+
+<section class="glow-top py-5">
+    <div class="container py-lg-5">
+        <div class="error-page text-center mx-auto">
+            <span class="icon-box icon-box-lg mx-auto"><i class="bi @icon" aria-hidden="true"></i></span>
+            <p class="error-number mb-2">@Model.StatusCode</p>
+            <h1 class="h2 mb-2">@title</h1>
+            <p class="text-secondary mb-4">@text</p>
+
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-primary"><i class="bi bi-house me-1" aria-hidden="true"></i>Back to home</a>
+                @if (Model.StatusCode == 403 && User.Identity?.IsAuthenticated != true)
+                {
+                    <a asp-area="" asp-controller="Account" asp-action="Login" class="btn btn-light border"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Log in</a>
+                }
+                else if (Model.StatusCode >= 500)
+                {
+                    <button type="button" class="btn btn-light border" data-reload><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Try again</button>
+                }
+                else
+                {
+                    <a asp-area="" asp-controller="Venues" asp-action="Index" class="btn btn-light border"><i class="bi bi-buildings me-1" aria-hidden="true"></i>Browse venues</a>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.RequestId))
+            {
+                <p class="small text-secondary mt-4 mb-0">Reference: <code>@Model.RequestId</code></p>
+            }
+        </div>
+    </div>
+</section>

@@ -1,4 +1,4 @@
-﻿@model CoWorkingHub.ViewModels.Kiosk.KioskScreenViewModel
+﻿@model KioskScreenViewModel
 @{
     Layout = "_KioskLayout";
     var location = string.Join(" / ", new[] { Model.District, Model.City }.Where(p => !string.IsNullOrWhiteSpace(p)));

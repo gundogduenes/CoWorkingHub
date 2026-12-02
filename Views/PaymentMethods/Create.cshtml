@@ -7,9 +7,7 @@
     {
         ("4242 4242 4242 4242", "Visa"),
         ("5555 5555 5555 4444", "Mastercard"),
-        ("9792 0300 0000 0000", "Troy"),
-        ("4000 0000 0000 0002", "Declined"),
-        ("4000 0000 0000 9995", "Insufficient funds")
+        ("9792 0300 0000 0000", "Troy")
     };
 }
 
@@ -35,7 +33,7 @@
                         <label asp-for="CardNumber" class="form-label">Card number</label>
                         <div class="position-relative">
                             <input asp-for="CardNumber" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" />
-                            <span class="badge rounded-pill bg-soft position-absolute top-50 end-0 translate-middle-y me-2" data-card-brand hidden></span>
+                            <span class="badge rounded-pill bg-soft text-body fw-medium position-absolute top-50 end-0 translate-middle-y me-2" data-card-brand hidden></span>
                         </div>
                         <span asp-validation-for="CardNumber" class="text-danger small"></span>
                     </div>
@@ -97,5 +95,5 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/lib/imask/imask.min.js"></script>
-    <script src="~/js/payment-card.js"></script>
+    <script src="~/js/payment-card.js" asp-append-version="true"></script>
 }

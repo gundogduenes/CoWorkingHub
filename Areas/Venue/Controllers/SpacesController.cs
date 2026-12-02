@@ -12,16 +12,28 @@ public class SpacesController(ISpaceService spaceService, IVenueSettingsService 
     private const long MaxRequestSize = 60 * 1024 * 1024;
 
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(Guid? zone, bool noZone, Guid? edit, bool add)
     {
-        return View(await spaceService.GetIndexAsync(CurrentVenue.Id, CurrentVenue.IsManager));
-    }
+        var model = await spaceService.GetIndexAsync(CurrentVenue.Id, CurrentVenue.IsManager);
+        model.ActiveZoneId = zone;
+        model.ActiveNoZone = noZone;
 
-    [HttpGet]
-    [VenueManagerOnly]
-    public async Task<IActionResult> Create(Guid? zoneId)
-    {
-        return View("Form", await spaceService.GetNewFormAsync(CurrentVenue.Id, zoneId));
+        // The space form opens in a drawer, only for managers
+        if (CurrentVenue.IsManager && edit is not null)
+        {
+            model.Form = await spaceService.GetEditFormAsync(CurrentVenue.Id, edit.Value);
+            if (model.Form is not null)
+            {
+                model.ActiveZoneId = model.Form.ZoneId;
+                model.ActiveNoZone = model.Form.ZoneId is null;
+            }
+        }
+        else if (CurrentVenue.IsManager && add)
+        {
+            model.Form = await spaceService.GetNewFormAsync(CurrentVenue.Id, zone);
+        }
+
+        return View(model);
     }
 
     [HttpPost]
@@ -37,31 +49,18 @@ public class SpacesController(ISpaceService spaceService, IVenueSettingsService 
 
         if (!ModelState.IsValid)
         {
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         var result = await spaceService.CreateAsync(User.GetUserId(), CurrentVenue.Id, model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
-        TempData["Success"] = "The space has been added.";
-        return RedirectToAction(nameof(Index));
-    }
-
-    [HttpGet]
-    [VenueManagerOnly]
-    public async Task<IActionResult> Edit(Guid id)
-    {
-        var model = await spaceService.GetEditFormAsync(CurrentVenue.Id, id);
-        if (model is null)
-        {
-            return NotFound();
-        }
-
-        return View("Form", model);
+        TempData["Success"] = model.Quantity == 1 ? "The space has been added." : $"{model.Quantity} spaces have been added.";
+        return BackToIndex(model.ZoneId, model.ZoneId is null);
     }
 
     [HttpPost]
@@ -78,54 +77,74 @@ public class SpacesController(ISpaceService spaceService, IVenueSettingsService 
 
         if (!ModelState.IsValid)
         {
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         var result = await spaceService.UpdateAsync(User.GetUserId(), CurrentVenue.Id, id, model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         TempData["Success"] = "The space has been updated.";
-        return RedirectToAction(nameof(Index));
+        return BackToIndex(model.ZoneId, model.ZoneId is null);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     [VenueManagerOnly]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id, Guid? returnZoneId, bool returnNoZone)
     {
         var result = await spaceService.DeleteAsync(User.GetUserId(), CurrentVenue.Id, id);
         SetMessage(result, "The space has been deleted.");
         await CheckSetupAsync(result);
-        return RedirectToAction(nameof(Index));
+        return BackToIndex(returnZoneId, returnNoZone);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetMaintenance(MaintenanceViewModel model)
+    public async Task<IActionResult> SetMaintenance(MaintenanceViewModel model, Guid? returnZoneId, bool returnNoZone)
     {
         if (!ModelState.IsValid)
         {
             TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage;
-            return RedirectToAction(nameof(Index));
+            return BackToIndex(returnZoneId, returnNoZone);
         }
 
         var result = await spaceService.SetMaintenanceAsync(CurrentVenue.Id, model.Id, model.Note);
         SetMessage(result, "The space is now under maintenance.");
         await CheckSetupAsync(result);
-        return RedirectToAction(nameof(Index));
+        return BackToIndex(returnZoneId, returnNoZone);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> EndMaintenance(Guid id)
+    public async Task<IActionResult> EndMaintenance(Guid id, Guid? returnZoneId, bool returnNoZone)
     {
         var result = await spaceService.EndMaintenanceAsync(CurrentVenue.Id, id);
         SetMessage(result, "The space is open for bookings again.");
-        return RedirectToAction(nameof(Index));
+        return BackToIndex(returnZoneId, returnNoZone);
+    }
+
+    // Shows the Spaces page again with the posted form open in the drawer
+    private async Task<IActionResult> ShowFormAsync(SpaceFormViewModel form)
+    {
+        var model = await spaceService.GetIndexAsync(CurrentVenue.Id, CurrentVenue.IsManager);
+        model.Form = form;
+        model.ActiveZoneId = form.ZoneId;
+        model.ActiveNoZone = form.ZoneId is null;
+        return View(nameof(Index), model);
+    }
+
+    private IActionResult BackToIndex(Guid? zoneId, bool noZone)
+    {
+        if (noZone)
+        {
+            return RedirectToAction(nameof(Index), new { noZone = true });
+        }
+
+        return RedirectToAction(nameof(Index), new { zone = zoneId });
     }
 
     private async Task CheckSetupAsync(ServiceResult result)

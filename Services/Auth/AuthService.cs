@@ -156,6 +156,31 @@ public class AuthService(
             u.Id == userId && u.DeletedAt == null && u.AuthVersion == authVersion);
     }
 
+    public async Task<ClaimsPrincipal?> GetChangedPrincipalAsync(ClaimsPrincipal principal)
+    {
+        if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ||
+            !Guid.TryParse(principal.FindFirstValue(AppClaimTypes.SessionId), out var sessionId))
+        {
+            return null;
+        }
+
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
+        if (user is null)
+        {
+            return null;
+        }
+
+        var fresh = await CreatePrincipalAsync(user, sessionId);
+        var oldRoles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).Order().ToList();
+        var newRoles = fresh.FindAll(ClaimTypes.Role).Select(c => c.Value).Order().ToList();
+
+        if (oldRoles.SequenceEqual(newRoles) && principal.FindFirstValue(ClaimTypes.Name) == user.FullName)
+        {
+            return null;
+        }
+        return fresh;
+    }
+
     public async Task RefreshClaimsAsync(Guid userId)
     {
         if (!Guid.TryParse(Http.User.FindFirstValue(AppClaimTypes.SessionId), out var sessionId))
@@ -303,8 +328,8 @@ public class AuthService(
             claims.Add(new Claim(ClaimTypes.Role, AppRoles.VenueStaff));
         }
 
-        var companyRole = await db.CompanyMemberships
-            .Where(m => m.UserId == user.Id && m.EndedAt == null && m.Company.ClosedAt == null)
+        var companyRole = await db.CompanyMemberships.ActiveMembership()
+            .Where(m => m.UserId == user.Id)
             .Select(m => (CompanyRole?)m.Role)
             .FirstOrDefaultAsync();
         if (companyRole is not null)

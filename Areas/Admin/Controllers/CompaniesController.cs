@@ -1,14 +1,10 @@
-﻿using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Companies;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Areas.Admin.Controllers;
 
 // Admin: companies, view only
-[Area("Admin")]
-[Authorize(Roles = AppRoles.Admin)]
-public class CompaniesController(ICompanyAdminService companyAdminService) : Controller
+public class CompaniesController(ICompanyAdminService companyAdminService) : AdminBaseController
 {
     [HttpGet]
     public async Task<IActionResult> Index(string? status, string? query)

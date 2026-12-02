@@ -7,7 +7,8 @@ public class CompanyPaymentOption
 {
     public Guid CompanyId { get; set; }
     public string CompanyName { get; set; } = string.Empty;
-    public Subscription Subscription { get; set; } = default!;
+    // Null for a private office rental: it doesn't use a package
+    public Subscription? Subscription { get; set; }
 
     // Null for desks
     public int? PackageHoursLeft { get; set; }

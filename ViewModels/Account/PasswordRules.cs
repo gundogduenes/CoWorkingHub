@@ -6,7 +6,7 @@ public static class PasswordRules
     public const int MinLength = 8;
     public const int MaxLength = 100;
 
-    // At least one uppercase letter and one digit (Turkish letters too)
+    // At least one uppercase letter and one digit
     public const string Pattern = @"^(?=.*[A-ZÇĞİÖŞÜ])(?=.*\d).+$";
 
     public const string PatternMessage = "Your password must contain at least one uppercase letter and one digit.";

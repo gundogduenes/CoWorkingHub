@@ -1,0 +1,3 @@
+﻿@model (VenueStatus Status, bool IsPublished)
+@* Venue status pill; labels and colors come from VenueStatusDisplay *@
+<span class="badge rounded-pill @VenueStatusDisplay.BadgeClass(Model.Status, Model.IsPublished)">@VenueStatusDisplay.Text(Model.Status, Model.IsPublished)</span>

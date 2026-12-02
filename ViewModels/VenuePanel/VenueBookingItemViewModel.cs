@@ -18,6 +18,10 @@ public class VenueBookingItemViewModel
     public int StartHour { get; set; }
     public int EndHour { get; set; }
     public int TotalHours { get; set; }
+
+    // Private office rental: months and the last day; null for hourly bookings
+    public int? RentalMonths { get; set; }
+    public DateOnly? RentalEndDate { get; set; }
     public decimal ChargedAmount { get; set; }
     public decimal RefundedAmount { get; set; }
     public BookingStatus Status { get; set; }

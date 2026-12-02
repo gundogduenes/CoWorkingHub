@@ -1,4 +1,5 @@
 ﻿using CoWorkingHub.Models;
+using CoWorkingHub.Models.Enums;
 using CoWorkingHub.ViewModels.Account;
 
 namespace CoWorkingHub.Services.Auth;
@@ -21,4 +22,13 @@ public interface IAccountEmailService
 
     // Signs the user out on every device
     Task<ServiceResult> ResetPasswordAsync(ResetPasswordViewModel model);
+
+    // 6-digit code for deleting the account or closing the company, at most one per minute
+    Task<ServiceResult> SendCodeAsync(Guid userId, UserTokenPurpose purpose);
+
+    // Closing the dialog makes the code invalid
+    Task CancelCodeAsync(Guid userId, UserTokenPurpose purpose);
+
+    // Marks the code used; 5 wrong codes make it invalid
+    Task<ServiceResult> UseCodeAsync(Guid userId, UserTokenPurpose purpose, string? code);
 }

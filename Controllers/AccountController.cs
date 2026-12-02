@@ -1,4 +1,5 @@
-﻿using CoWorkingHub.Services.Auth;
+﻿using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Users;
 using CoWorkingHub.ViewModels.Account;
 using Microsoft.AspNetCore.Authorization;
@@ -207,6 +208,7 @@ public class AccountController(
             var current = await userService.GetProfileAsync(userId);
             model.Email = current?.Email ?? string.Empty;
             model.ActiveSessionCount = current?.ActiveSessionCount ?? 0;
+            model.DeleteSummary = current?.DeleteSummary ?? new();
             return View(model);
         }
 
@@ -257,26 +259,54 @@ public class AccountController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Delete()
+    public async Task<IActionResult> SendDeleteCode()
     {
-        var result = await userService.DeleteAccountAsync(User.GetUserId());
+        var userId = User.GetUserId();
+        var blockedReason = await userService.GetDeleteBlockedReasonAsync(userId);
+        if (blockedReason is not null)
+        {
+            return Json(new { ok = false, error = blockedReason });
+        }
+
+        var result = await accountEmailService.SendCodeAsync(userId, UserTokenPurpose.DeleteAccount);
         if (!result.Succeeded)
         {
-            TempData["Error"] = result.Error;
-            return RedirectToAction(nameof(Profile));
+            return Json(new { ok = false, error = result.Error });
+        }
+
+        // The dialog counts down from this
+        return Json(new { ok = true, expiresInSeconds = (int)AccountEmailService.CodeLifetime.TotalSeconds });
+    }
+
+    // Called when the code dialog is closed without deleting
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelDeleteCode()
+    {
+        await accountEmailService.CancelCodeAsync(User.GetUserId(), UserTokenPurpose.DeleteAccount);
+        return Json(new { ok = true });
+    }
+
+    // Called by fetch from the code dialog
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(string? code)
+    {
+        var userId = User.GetUserId();
+        var check = await accountEmailService.UseCodeAsync(userId, UserTokenPurpose.DeleteAccount, code);
+        if (!check.Succeeded)
+        {
+            return Json(new { ok = false, error = check.Error });
+        }
+
+        var result = await userService.DeleteAccountAsync(userId);
+        if (!result.Succeeded)
+        {
+            return Json(new { ok = false, error = result.Error });
         }
 
         TempData["Success"] = "Your account has been closed.";
-        return RedirectToAction("Index", "Home");
-    }
-
-    // Shown when the user opens a page they are not allowed to see.
-    [AllowAnonymous]
-    [HttpGet]
-    public IActionResult AccessDenied()
-    {
-        TempData["Error"] = "You do not have permission to view this page.";
-        return RedirectToAction("Index", "Home");
+        return Json(new { ok = true, redirectUrl = Url.Action("Index", "Home") });
     }
 
     // Only local URLs, against open redirects.

@@ -1,37 +1,344 @@
 ﻿@model CompanyDashboardViewModel
 @{
-    ViewData["Title"] = "Overview";
+    ViewData["Title"] = "Dashboard";
 
-    var initials = string.Concat(Model.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
-    var stats = new (string Label, int Value, string Icon, string Controller)[]
+    int Percent(int part, int total) => total > 0 ? Math.Min(100, part * 100 / total) : 0;
+    string Plural(int count, string word) => count == 1 ? $"1 {word}" : $"{count} {word}s";
+
+    var selected = Model.Selected;
+
+    // Banner texts: the company for all venues, the venue when one is chosen
+    var heroTitle = selected?.Name ?? Model.Name;
+    var heroFacts = new List<(string Icon, string Text)>();
+    if (selected is null)
     {
-        ("Members", Model.MemberCount, "bi-people", "Members"),
-        ("Admins", Model.AdminCount, "bi-person-gear", "Members"),
-        ("Pending invitations", Model.PendingInvitationCount, "bi-envelope", "Invitations"),
-        ("Subscriptions", Model.ActiveSubscriptionCount, "bi-box-seam", "Subscriptions")
-    };
+        heroFacts.Add(("bi-geo-alt", Plural(Model.Venues.Count, "venue")));
+        heroFacts.Add(("bi-box-seam", Plural(Model.PackageCount, "package")));
+        heroFacts.Add(("bi-people", Plural(Model.MemberCount, "member")));
+    }
+    else if (selected.PackageName is null)
+    {
+        heroFacts.Add(("bi-credit-card", "No package, card bookings"));
+    }
+    else
+    {
+        heroFacts.Add(("bi-box-seam", selected.PackageName));
+        if (selected.Desks.Count > 0)
+        {
+            heroFacts.Add(("bi-person-workspace", string.Join(", ", selected.Desks)));
+        }
+        if (selected.Offices.Count > 0)
+        {
+            heroFacts.Add(("bi-door-closed", string.Join(", ", selected.Offices)));
+        }
+        heroFacts.Add((selected.AutoRenew ? "bi-arrow-repeat" : "bi-calendar-x", $"{(selected.AutoRenew ? "Renews" : "Ends")} {selected.EndDate?.ToString("d MMM")}"));
+    }
 }
 
-<div class="bg-navy text-white rounded-4 p-4 mb-4 d-flex flex-wrap align-items-center gap-3">
-    <span class="icon-box icon-box-lg mb-0 fw-bold">@initials</span>
-    <div class="me-auto">
-        <h2 class="h4 mb-1 text-white">@Model.Name</h2>
-        <span class="small text-white-50">Since @Model.CreatedAt.ToString("d MMM yyyy")</span>
+@* Banner: photo of the chosen venue (or of the biggest package's venue), dark when there is none *@
+<div class="company-hero @(Model.Venues.Count > 1 ? "mb-3" : "mb-4")">
+    @if (Model.BannerPhotoUrl is not null)
+    {
+        <img src="@Model.BannerPhotoUrl" alt="">
+    }
+    <div class="company-hero-shade"></div>
+    <div class="company-hero-body">
+        <div class="d-flex justify-content-end gap-2">
+            @if (selected is null)
+            {
+                <a asp-controller="Invitations" asp-action="Index" class="company-hero-btn" aria-label="Invite member"><i class="bi bi-person-plus" aria-hidden="true"></i><span class="company-hero-btn-text">Invite member</span></a>
+            }
+            else
+            {
+                <a asp-area="" asp-controller="Venues" asp-action="Details" asp-route-id="@selected.VenueId" class="company-hero-btn" aria-label="View venue"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i><span class="company-hero-btn-text">View venue</span></a>
+                @if (selected.PackageName is not null)
+                {
+                    <a asp-controller="Subscriptions" asp-action="Index" class="company-hero-btn" aria-label="Manage subscription"><i class="bi bi-box-seam" aria-hidden="true"></i><span class="company-hero-btn-text">Manage</span></a>
+                }
+            }
+        </div>
+        <div>
+            <h2 class="company-hero-title text-white text-truncate mb-0">@heroTitle</h2>
+            @* Phones: one plain line; larger screens: chips *@
+            <span class="company-hero-line d-sm-none">@string.Join(" · ", heroFacts.Select(f => f.Text))</span>
+            <div class="d-none d-sm-flex flex-wrap gap-2 mt-3">
+                @foreach (var fact in heroFacts)
+                {
+                    <span class="company-hero-chip"><i class="bi @fact.Icon" aria-hidden="true"></i>@fact.Text</span>
+                }
+            </div>
+        </div>
     </div>
-    <a asp-controller="Invitations" asp-action="Index" class="btn btn-primary"><i class="bi bi-person-plus me-1" aria-hidden="true"></i>Invite member</a>
 </div>
 
-<div class="row g-3">
-    @foreach (var stat in stats)
-    {
-        <div class="col-sm-6 col-xl-3">
-            <a asp-controller="@stat.Controller" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none">
-                <div class="card-body p-4">
-                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
-                    <strong class="d-block h3 mb-0 text-body">@stat.Value</strong>
-                    <span class="small text-secondary">@stat.Label</span>
+@if (Model.Venues.Count > 1)
+{
+    <nav class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3 mb-4" aria-label="Venues" data-scroll-active>
+        <a asp-action="Index" class="nav-link text-nowrap @(selected is null ? "active" : null)"><i class="bi bi-grid me-1" aria-hidden="true"></i>All venues</a>
+        @foreach (var venue in Model.Venues)
+        {
+            <a asp-action="Index" asp-route-venueId="@venue.VenueId" class="nav-link text-nowrap @(selected?.VenueId == venue.VenueId ? "active" : null)">@venue.Name</a>
+        }
+    </nav>
+}
+
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Members" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none text-body">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Members</span>
+                    <span class="icon-box mb-0"><i class="bi bi-people" aria-hidden="true"></i></span>
                 </div>
-            </a>
-        </div>
-    }
+                <div class="kpi-value">@Model.MemberCount</div>
+                <span class="small text-secondary">@Model.PendingInvitationCount @(Model.PendingInvitationCount == 1 ? "invitation" : "invitations") waiting</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Spending" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none text-body">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Spent this month</span>
+                    <span class="icon-box mb-0"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+                </div>
+                <div class="kpi-value text-primary">₺@Model.SpentThisMonth.ToString("#,0.##")</div>
+                <span class="small text-secondary">Card bookings</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Subscriptions" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none text-body">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Room hours left</span>
+                    <span class="icon-box mb-0"><i class="bi bi-easel" aria-hidden="true"></i></span>
+                </div>
+                @if (Model.RoomHoursTotal > 0)
+                {
+                    <div class="kpi-value">@Model.RoomHoursLeft<small> / @Model.RoomHoursTotal</small></div>
+                    <div class="progress meter-bar mt-2" role="progressbar" aria-label="Room hours left" aria-valuenow="@Percent(Model.RoomHoursLeft, Model.RoomHoursTotal)" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @Percent(Model.RoomHoursLeft, Model.RoomHoursTotal)%"></div>
+                    </div>
+                }
+                else
+                {
+                    <div class="kpi-value">-</div>
+                    <span class="small text-secondary">No room hours</span>
+                }
+            </div>
+        </a>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Subscriptions" asp-action="Index" class="card border-0 rounded-4 shadow-sm h-100 text-decoration-none text-body">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Desks in use</span>
+                    <span class="icon-box mb-0"><i class="bi bi-person-workspace" aria-hidden="true"></i></span>
+                </div>
+                @if (Model.DeskTotal > 0)
+                {
+                    <div class="kpi-value">@Model.DesksInUse<small> / @Model.DeskTotal</small></div>
+                    <div class="progress meter-bar mt-2" role="progressbar" aria-label="Desks in use" aria-valuenow="@Percent(Model.DesksInUse, Model.DeskTotal)" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @Percent(Model.DesksInUse, Model.DeskTotal)%"></div>
+                    </div>
+                }
+                else
+                {
+                    <div class="kpi-value">-</div>
+                    <span class="small text-secondary">No desks</span>
+                }
+            </div>
+        </a>
+    </div>
 </div>
+
+@if (selected is null && Model.Venues.Count > 0)
+{
+    <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0 me-1">Venues</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Venues.Count</span>
+        </div>
+        <div class="card-body p-2 p-sm-3 d-flex flex-column gap-1">
+            @foreach (var venue in Model.Venues)
+            {
+                <a asp-action="Index" asp-route-venueId="@venue.VenueId" class="venue-row d-flex flex-wrap flex-md-nowrap align-items-center gap-3 p-3 rounded-3 text-decoration-none text-body">
+                    @if (venue.PhotoUrl is not null)
+                    {
+                        <img src="@venue.PhotoUrl" alt="" class="venue-row-thumb rounded-3 object-fit-cover">
+                    }
+                    else
+                    {
+                        <span class="venue-row-thumb rounded-3 bg-alt d-flex align-items-center justify-content-center text-secondary"><i class="bi bi-image" aria-hidden="true"></i></span>
+                    }
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block text-truncate">@venue.Name</strong>
+                        @if (venue.PackageName is not null)
+                        {
+                            <span class="small text-secondary d-inline-flex align-items-center gap-1"><span class="package-dot" style="--package-color: @venue.Color"></span>@venue.PackageName</span>
+                        }
+                        else
+                        {
+                            <span class="small text-secondary d-inline-flex align-items-center gap-1"><i class="bi bi-credit-card" aria-hidden="true"></i>No package</span>
+                        }
+                    </span>
+                    <span class="venue-row-stats d-flex gap-4">
+                        <span class="venue-row-stat">
+                            <span class="small text-secondary d-block">Desks</span>
+                            @if (venue.DeskTotal > 0)
+                            {
+                                <strong class="small">@venue.DesksInUse / @venue.DeskTotal</strong>
+                                <span class="progress meter-bar mt-1 d-flex" role="progressbar" aria-label="Desks in use" aria-valuenow="@Percent(venue.DesksInUse, venue.DeskTotal)" aria-valuemin="0" aria-valuemax="100">
+                                    <span class="progress-bar" style="width: @Percent(venue.DesksInUse, venue.DeskTotal)%"></span>
+                                </span>
+                            }
+                            else
+                            {
+                                <strong class="small">-</strong>
+                            }
+                        </span>
+                        <span class="venue-row-stat">
+                            <span class="small text-secondary d-block">Room hours</span>
+                            <strong class="small">@(venue.RoomHoursTotal > 0 ? $"{venue.RoomHoursLeft} / {venue.RoomHoursTotal} h" : "-")</strong>
+                        </span>
+                        <span class="venue-row-stat">
+                            <span class="small text-secondary d-block">This month</span>
+                            <strong class="small">₺@venue.SpentThisMonth.ToString("#,0.##")</strong>
+                        </span>
+                        <span class="venue-row-stat">
+                            <span class="small text-secondary d-block">Inside</span>
+                            <strong class="small"><i class="bi bi-circle-fill text-success venue-row-dot" aria-hidden="true"></i> @venue.InsideCount</strong>
+                        </span>
+                    </span>
+                    <i class="bi bi-chevron-right text-secondary d-none d-md-block" aria-hidden="true"></i>
+                </a>
+            }
+        </div>
+    </div>
+}
+
+<div class="row g-3 g-lg-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto">Spending</h2>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Last 6 months</span>
+            </div>
+            <div class="card-body p-4">
+                <div class="chart-box">
+                    <canvas data-chart data-label="Spending" data-money="true" data-labels="@Json.Serialize(Model.ChartLabels).ToString()" data-values="@Json.Serialize(Model.ChartSpending).ToString()" role="img" aria-label="Spending in the last 6 months"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-1">At a venue now</h2>
+                <span class="badge rounded-pill bg-success-subtle text-success-emphasis">@Model.CheckedInCount</span>
+            </div>
+            @if (Model.CheckedIn.Count == 0)
+            {
+                <div class="card-body p-4 text-center text-secondary">
+                    <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-door-open" aria-hidden="true"></i></span>
+                    <span class="small d-block">Nobody is checked in.</span>
+                </div>
+            }
+            else
+            {
+                <div class="card-body p-3 d-flex flex-column gap-2">
+                    @foreach (var checkIn in Model.CheckedIn)
+                    {
+                        var initials = string.Concat(checkIn.MemberName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                        <div class="live-row d-flex align-items-center gap-3 p-2 rounded-3">
+                            <span class="avatar avatar-soft position-relative">
+                                @initials
+                                <span class="presence-dot @(checkIn.OnBreak ? "is-break" : null)"></span>
+                            </span>
+                            <span class="flex-grow-1 min-w-0">
+                                <strong class="d-block small text-truncate">@checkIn.MemberName</strong>
+                                <span class="d-block small text-secondary text-truncate">@checkIn.VenueName</span>
+                            </span>
+                            <span class="small text-secondary text-nowrap">@(checkIn.OnBreak ? "Break" : checkIn.CheckedInAt.ToString("HH:mm"))</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 g-lg-4">
+    <div class="col-xl-6">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0">Upcoming bookings</h2>
+            </div>
+            @if (Model.UpcomingBookings.Count == 0)
+            {
+                <div class="card-body p-4 small text-secondary">No upcoming bookings</div>
+            }
+            else
+            {
+                <div class="card-body p-3 p-sm-4 d-flex flex-column gap-2">
+                    @foreach (var booking in Model.UpcomingBookings)
+                    {
+                        <div class="live-row d-flex align-items-center gap-3 p-3 rounded-3">
+                            <span class="day-chip flex-shrink-0">
+                                <span class="day-chip-day">@booking.StartTime.ToString("dd")</span>
+                                <span class="day-chip-month">@booking.StartTime.ToString("MMM")</span>
+                            </span>
+                            <span class="flex-grow-1 min-w-0">
+                                <strong class="d-block small text-truncate">@booking.MemberName</strong>
+                                <span class="d-block small text-secondary text-truncate">@(selected is null ? $"{booking.SpaceName} · {booking.VenueName}" : booking.SpaceName)</span>
+                            </span>
+                            <span class="badge rounded-pill bg-soft text-body fw-medium text-nowrap">@booking.StartTime.ToString("HH:mm") - @booking.EndTime.ToString("HH:mm")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto">Recent bookings</h2>
+                <a asp-controller="Spending" asp-action="Index" class="small fw-semibold text-decoration-none">Spending <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            @if (Model.RecentBookings.Count == 0)
+            {
+                <div class="card-body p-4 small text-secondary">No bookings yet</div>
+            }
+            else
+            {
+                <div class="card-body p-3 p-sm-4 d-flex flex-column gap-2">
+                    @foreach (var booking in Model.RecentBookings)
+                    {
+                        var initials = string.Concat(booking.MemberName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                        <div class="live-row d-flex align-items-center gap-3 p-3 rounded-3">
+                            <span class="avatar avatar-soft">@initials</span>
+                            <span class="flex-grow-1 min-w-0">
+                                <strong class="d-block small text-truncate">@booking.MemberName</strong>
+                                <span class="d-block small text-secondary text-truncate">@(selected is null ? $"{booking.SpaceName} · {booking.VenueName}" : booking.SpaceName) · @booking.StartTime.ToString("d MMM, HH:mm") - @booking.EndTime.ToString("HH:mm")</span>
+                            </span>
+                            @if (booking.Amount > 0)
+                            {
+                                <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">₺@booking.Amount.ToString("#,0.##")</span>
+                            }
+                            else
+                            {
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Package · @booking.CoveredHours h</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+}

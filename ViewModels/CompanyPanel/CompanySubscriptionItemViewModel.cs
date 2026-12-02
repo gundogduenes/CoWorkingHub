@@ -19,13 +19,15 @@ public class CompanySubscriptionItemViewModel
     public bool CanCancelScheduled { get; set; }
     public bool AutoRenew { get; set; }
     public int MeetingRoomHoursPerMonth { get; set; }
-    public int PrivateOfficeHoursPerMonth { get; set; }
+    public int PrivateOfficeCount { get; set; }
     public int DeskCount { get; set; }
 
     // This subscription month
     public int MeetingRoomHoursUsed { get; set; }
-    public int PrivateOfficeHoursUsed { get; set; }
 
     // "Zone - Desk"
     public List<string> Desks { get; set; } = new();
+
+    // Names of the reserved private offices
+    public List<string> Offices { get; set; } = new();
 }

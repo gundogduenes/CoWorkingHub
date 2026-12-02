@@ -4,46 +4,74 @@
     string? Active(string c) => controller == c ? "active" : null;
 }
 
-@* Current venue, with a picker when the user works at more than one *@
+@* Current venue; with more venues the name opens a list of the others inside the box *@
 <div class="panel-venue mb-3">
     @if (current.Venues.Count > 1)
     {
-        <form asp-area="Venue" asp-controller="Dashboard" asp-action="Select" method="post" data-bs-theme="dark">
-            <label for="venueId" class="visually-hidden">Venue</label>
-            <select id="venueId" name="venueId" class="form-select form-select-sm panel-venue-select" data-submit-on-change>
-                @foreach (var venue in current.Venues)
-                {
-                    <option value="@venue.Id" selected="@(venue.Id == current.Id)">@venue.Name</option>
-                }
-            </select>
-        </form>
+        <button type="button" class="panel-venue-toggle" data-bs-toggle="collapse" data-bs-target="#venueSwitch" aria-expanded="false" aria-controls="venueSwitch">
+            <strong class="text-truncate">@current.Name</strong>
+            <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
     }
     else
     {
         <strong class="d-block text-white text-truncate">@current.Name</strong>
     }
     <div class="d-flex align-items-center gap-2 mt-2">
-        <partial name="_VenueStatusBadge" model="current.Status" />
+        <partial name="_VenueStatusBadge" model="(current.Status, current.IsPublished)" />
         <span class="small text-white-50">@(current.IsManager ? "Manager" : "Staff")</span>
     </div>
+    @if (current.Venues.Count > 1)
+    {
+        <div class="collapse" id="venueSwitch">
+            <form asp-area="Venue" asp-controller="Dashboard" asp-action="Select" method="post" class="panel-venue-list nav flex-column panel-nav gap-1">
+                <span class="panel-section px-0">Switch venue</span>
+                @foreach (var venue in current.Venues.Where(v => v.Id != current.Id))
+                {
+                    <button type="submit" name="venueId" value="@venue.Id" class="nav-link">
+                        <i class="bi bi-buildings" aria-hidden="true"></i><span class="text-truncate">@venue.Name</span>
+                    </button>
+                }
+            </form>
+        </div>
+    }
 </div>
 
-<nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Venue menu">
-    <a asp-area="Venue" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Dashboard")"><i class="bi bi-speedometer2" aria-hidden="true"></i>Overview</a>
+<span class="panel-section">Menu</span>
+<nav class="nav nav-pills flex-column gap-1 panel-nav mb-2" aria-label="Venue menu">
+    <a asp-area="Venue" asp-controller="Dashboard" asp-action="Index" class="nav-link @Active("Dashboard")"><i class="bi bi-grid-1x2" aria-hidden="true"></i>Dashboard</a>
     @if (current.IsPublished)
     {
-        <a asp-area="Venue" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar3" aria-hidden="true"></i>Bookings</a>
-        <a asp-area="Venue" asp-controller="Subscribers" asp-action="Index" class="nav-link @Active("Subscribers")"><i class="bi bi-buildings" aria-hidden="true"></i>Subscribers</a>
+        <a asp-area="Venue" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar-check" aria-hidden="true"></i>Bookings</a>
+        @if (current.IsManager)
+        {
+            <a asp-area="Venue" asp-controller="Revenue" asp-action="Index" class="nav-link @Active("Revenue")"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i>Revenue</a>
+        }
         <a asp-area="Venue" asp-controller="CheckIns" asp-action="Index" class="nav-link @Active("CheckIns")"><i class="bi bi-door-open" aria-hidden="true"></i>Check-ins</a>
-        <a asp-area="Venue" asp-controller="Kiosks" asp-action="Index" class="nav-link @Active("Kiosks")"><i class="bi bi-tablet" aria-hidden="true"></i>Kiosks</a>
+        <a asp-area="Venue" asp-controller="Kiosks" asp-action="Index" class="nav-link @Active("Kiosks")"><i class="bi bi-display" aria-hidden="true"></i>Kiosks</a>
+        <a asp-area="Venue" asp-controller="Reviews" asp-action="Index" class="nav-link @Active("Reviews")"><i class="bi bi-star" aria-hidden="true"></i>Reviews</a>
+    }
+</nav>
+
+<span class="panel-section">Manage</span>
+<nav class="nav nav-pills flex-column gap-1 panel-nav" aria-label="Venue settings">
+    @if (current.IsManager)
+    {
+        <a asp-area="Venue" asp-controller="Details" asp-action="Index" class="nav-link @Active("Details")"><i class="bi bi-building" aria-hidden="true"></i>Venue details</a>
     }
     <a asp-area="Venue" asp-controller="Spaces" asp-action="Index" class="nav-link @Active("Spaces")"><i class="bi bi-grid-3x3-gap" aria-hidden="true"></i>Zones & spaces</a>
+    @if (current.IsManager)
+    {
+        <a asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" class="nav-link @Active("WorkingHours")"><i class="bi bi-clock" aria-hidden="true"></i>Working hours</a>
+        <a asp-area="Venue" asp-controller="CompanyPackages" asp-action="Index" class="nav-link @Active("CompanyPackages")"><i class="bi bi-box-seam" aria-hidden="true"></i>Packages</a>
+    }
+    @if (current.IsPublished)
+    {
+        <a asp-area="Venue" asp-controller="Subscribers" asp-action="Index" class="nav-link @Active("Subscribers")"><i class="bi bi-buildings" aria-hidden="true"></i>Subscribers</a>
+    }
     <a asp-area="Venue" asp-controller="Staff" asp-action="Index" class="nav-link @Active("Staff")"><i class="bi bi-people" aria-hidden="true"></i>Staff</a>
     @if (current.IsManager)
     {
-        <a asp-area="Venue" asp-controller="CompanyPackages" asp-action="Index" class="nav-link @Active("CompanyPackages")"><i class="bi bi-box-seam" aria-hidden="true"></i>Packages</a>
-        <a asp-area="Venue" asp-controller="Details" asp-action="Index" class="nav-link @Active("Details")"><i class="bi bi-building" aria-hidden="true"></i>Venue details</a>
-        <a asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" class="nav-link @Active("WorkingHours")"><i class="bi bi-clock" aria-hidden="true"></i>Working hours</a>
-        <a asp-area="Venue" asp-controller="CancellationPolicy" asp-action="Index" class="nav-link @Active("CancellationPolicy")"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>Cancellation policy</a>
+        <a asp-area="Venue" asp-controller="CancellationPolicy" asp-action="Index" class="nav-link @Active("CancellationPolicy")"><i class="bi bi-shield-check" aria-hidden="true"></i>Cancellation policy</a>
     }
 </nav>

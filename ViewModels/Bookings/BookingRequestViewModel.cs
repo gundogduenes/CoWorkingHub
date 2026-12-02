@@ -10,12 +10,16 @@ public class BookingRequestViewModel
 
     public DateOnly Date { get; set; }
 
-    [Required(ErrorMessage = "Please choose a start time.")]
+    // Not used for a private office rental
     [Range(0, 23, ErrorMessage = "Please choose a start time.")]
     public int? StartHour { get; set; }
 
     [Range(1, 24, ErrorMessage = "Please choose how many hours.")]
     public int Hours { get; set; } = 1;
+
+    // Private office rental only
+    [Range(1, 12, ErrorMessage = "Please choose how many months.")]
+    public int Months { get; set; } = 1;
 
     // Card fields are not used when the company pays
     public bool PayWithCompany { get; set; }

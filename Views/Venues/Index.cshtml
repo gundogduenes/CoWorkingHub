@@ -1,13 +1,15 @@
 ﻿@model VenueIndexViewModel
+@inject IAmenityService AmenityService
 @{
     ViewData["Title"] = "Venues";
 
     var search = Model.Search;
-    var spaceTypes = new (SpaceType Type, string Text)[]
+    var amenityOptions = await AmenityService.GetActiveAsync();
+    var spaceTypes = new (SpaceType Type, string Text, string Icon)[]
     {
-        (SpaceType.Desk, "Desk"),
-        (SpaceType.MeetingRoom, "Meeting room"),
-        (SpaceType.PrivateOffice, "Private office")
+        (SpaceType.Desk, "Desk", "bi-person-workspace"),
+        (SpaceType.MeetingRoom, "Meeting room", "bi-easel"),
+        (SpaceType.PrivateOffice, "Private office", "bi-door-closed")
     };
     var peopleOptions = new (int Value, string Text)[] { (1, "1+ person"), (2, "2+ people"), (5, "5+ people"), (10, "10+ people") };
     var sortOptions = new (VenueSort Value, string Text)[]
@@ -18,187 +20,333 @@
         (VenueSort.Name, "Name: A to Z")
     };
 
-    var typeText = spaceTypes.FirstOrDefault(t => t.Type == search.Type).Text;
-    var peopleText = peopleOptions.FirstOrDefault(p => p.Value == search.People).Text;
     var sortText = sortOptions.First(s => s.Value == search.Sort).Text;
 
-    // Number of filters in use (search text not counted)
-    var filterCount = 0;
+    // Number of selected filters, the same as the chips (search text not counted)
+    var filterCount = search.Types.Count + search.Amenities.Count;
     if (!string.IsNullOrEmpty(search.City)) filterCount++;
     if (!string.IsNullOrEmpty(search.District)) filterCount++;
     if (search.Date is not null) filterCount++;
-    if (search.Type is not null) filterCount++;
     if (search.People is not null) filterCount++;
-    if (search.Amenities.Count > 0) filterCount++;
 
-    // Page link that keeps every filter
-    string PageUrl(int page)
+    // Text on the space type button: "Any type", one type's name or "2 types"
+    var typeSummary = search.Types.Count switch
     {
-        var query = new List<KeyValuePair<string, string?>>
-        {
-            new("Query", search.Query),
-            new("City", search.City),
-            new("District", search.District),
-            new("Date", search.Date?.ToString("yyyy-MM-dd")),
-            new("Type", search.Type?.ToString()),
-            new("People", search.People?.ToString()),
-            new("Sort", search.Sort.ToString()),
-            new("Page", page.ToString())
-        };
-        query.AddRange(search.Amenities.Select(a => new KeyValuePair<string, string?>("Amenities", a)));
+        0 => "Any type",
+        1 => spaceTypes.First(t => t.Type == search.Types[0]).Text,
+        _ => $"{search.Types.Count} types"
+    };
 
-        return Url.Action("Index", "Venues") + QueryString.Create(query.Where(q => !string.IsNullOrEmpty(q.Value)));
+    var hasActiveFilters = !string.IsNullOrWhiteSpace(search.Query) || filterCount > 0;
+
+    string FilterUrl(string removedFilter, string? removedValue = null)
+    {
+        var query = new List<KeyValuePair<string, string?>>();
+        if (removedFilter != "Query") query.Add(new("Query", search.Query));
+        if (removedFilter is not "City" and not "All") query.Add(new("City", search.City));
+        if (removedFilter is not "City" and not "District" and not "All") query.Add(new("District", search.District));
+        if (removedFilter is not "Date" and not "All") query.Add(new("Date", search.Date?.ToString("yyyy-MM-dd")));
+        if (removedFilter is not "People" and not "All") query.Add(new("People", search.People?.ToString()));
+        query.Add(new("Sort", search.Sort.ToString()));
+        query.Add(new("View", search.View));
+
+        query.AddRange(search.Types
+            .Where(type => removedFilter != "All" && (removedFilter != "Types" || type.ToString() != removedValue))
+            .Select(type => new KeyValuePair<string, string?>("Types", type.ToString())));
+
+        query.AddRange(search.Amenities
+            .Where(amenity => removedFilter != "All" && (removedFilter != "Amenities" || amenity != removedValue))
+            .Select(amenity => new KeyValuePair<string, string?>("Amenities", amenity)));
+
+        return Url.Action("Index", "Venues") + QueryString.Create(query.Where(item => !string.IsNullOrEmpty(item.Value)));
     }
+
+    // The same search in the other view; the page number is dropped
+    string ViewUrl(string view)
+    {
+        var query = Context.Request.Query
+            .Where(item => !string.Equals(item.Key, "page", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(item.Key, "view", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(item => item.Value.Select(value => new KeyValuePair<string, string?>(item.Key, value)))
+            .ToList();
+        query.Add(new("View", view));
+
+        return Context.Request.Path + QueryString.Create(query);
+    }
+
+    var isMapView = search.View == "map";
 }
 
-<section class="glow-top py-5">
+<section class="venue-search-page glow-top py-4 py-lg-5">
     <div class="container">
-        <h1 class="section-title mb-4">Venues</h1>
-
-        <form id="venueSearch" asp-controller="Venues" asp-action="Index" method="get" class="card border-0 rounded-4 shadow-sm">
-            <div class="card-body p-3 p-md-4">
-                <div class="d-flex flex-column flex-md-row gap-2">
-                    <div class="input-group flex-grow-1">
-                        <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
-                        <input type="search" id="Query" name="Query" value="@search.Query" class="form-control border-start-0" placeholder="Venue or district" aria-label="Search">
-                    </div>
-                    <button type="submit" class="btn btn-primary px-4">Search</button>
-                </div>
-
-                <button type="button" class="btn btn-sm btn-filter dropdown-toggle w-100 mt-3 d-md-none" data-bs-toggle="collapse" data-bs-target="#venueFilters"
-                        aria-expanded="false" aria-controls="venueFilters">
-                    <i class="bi bi-sliders me-1" aria-hidden="true"></i>Filters
-                    @if (filterCount > 0)
+        <h1 class="visually-hidden">@ViewData["Title"]</h1>
+        <form id="venueSearch" asp-controller="Venues" asp-action="Index" method="get">
+            @* Filters and sort keep the chosen view *@
+            @if (search.View is not null)
+            {
+                <input type="hidden" name="View" value="@search.View" />
+            }
+            <div class="venue-filter-bar rounded-4 border bg-white p-3 p-lg-4 shadow-sm">
+                <div class="venue-search-fields">
+                    @* Keeps the current search when other filters change; a new text replaces it *@
+                    @if (!string.IsNullOrWhiteSpace(search.Query))
                     {
-                        <span class="badge rounded-pill text-bg-primary ms-1">@filterCount</span>
+                        <input type="hidden" name="Query" value="@search.Query" data-current-query />
                     }
-                </button>
+                    <label class="venue-search-segment">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <span class="venue-search-segment-content">
+                            <small>Search</small>
+                            <input type="search" id="Query" name="Query" placeholder="Venue or district" aria-label="Search venues">
+                        </span>
+                    </label>
 
-                <div class="collapse d-md-block" id="venueFilters" data-remember-open>
-                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.City is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span>City</span>@if (search.City is not null) {<text>: <span class="fw-semibold">@search.City</span></text>}
-                            </button>
-                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
-                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                    <input class="form-check-input mt-0" type="radio" name="City" value="" checked="@(search.City is null)" data-submit-on-change>All cities
-                                </label>
-                                @foreach (var city in Model.Cities)
-                                {
-                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                        <input class="form-check-input mt-0" type="radio" name="City" value="@city" checked="@(city == search.City)" data-submit-on-change>@city
-                                    </label>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.District is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false"
-                                    disabled="@(Model.Districts.Count == 0)">
-                                <span>District</span>@if (search.District is not null) {<text>: <span class="fw-semibold">@search.District</span></text>}
-                            </button>
-                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
-                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                    <input class="form-check-input mt-0" type="radio" name="District" value="" checked="@(search.District is null)" data-submit-on-change>All districts
-                                </label>
-                                @foreach (var district in Model.Districts)
-                                {
-                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                        <input class="form-check-input mt-0" type="radio" name="District" value="@district" checked="@(district == search.District)" data-submit-on-change>@district
-                                    </label>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.Date is null ? null : "is-set")" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                                <span>Date</span>@if (search.Date is not null) {<text>: <span class="fw-semibold">@search.Date.Value.ToString("d MMM yyyy")</span></text>}
-                            </button>
-                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
-                                <label for="Date" class="form-label small px-1">Date</label>
-                                <input type="date" id="Date" name="Date" value="@search.Date?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-sm">
-                                <div class="border-top mt-2 pt-2">
-                                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.Type is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span>Space type</span>@if (search.Type is not null) {<text>: <span class="fw-semibold">@typeText</span></text>}
-                            </button>
-                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
-                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                    <input class="form-check-input mt-0" type="radio" name="Type" value="" checked="@(search.Type is null)" data-submit-on-change>All
-                                </label>
-                                @foreach (var type in spaceTypes)
-                                {
-                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                        <input class="form-check-input mt-0" type="radio" name="Type" value="@type.Type" checked="@(type.Type == search.Type)" data-submit-on-change>@type.Text
-                                    </label>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.People is null ? null : "is-set")" data-bs-toggle="dropdown" aria-expanded="false">
-                                <span>People</span>@if (search.People is not null) {<text>: <span class="fw-semibold">@peopleText</span></text>}
-                            </button>
-                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
-                                <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                    <input class="form-check-input mt-0" type="radio" name="People" value="" checked="@(search.People is null)" data-submit-on-change>Any
-                                </label>
-                                @foreach (var people in peopleOptions)
-                                {
-                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                                        <input class="form-check-input mt-0" type="radio" name="People" value="@people.Value" checked="@(people.Value == search.People)" data-submit-on-change>@people.Text
-                                    </label>
-                                }
-                            </div>
-                        </div>
-
-                        <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-filter dropdown-toggle @(search.Amenities.Count == 0 ? null : "is-set")" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
-                                <span>Amenities</span>@if (search.Amenities.Count > 0) {<text>: <span class="fw-semibold">@search.Amenities.Count</span></text>}
-                            </button>
-                            <div class="dropdown-menu filter-menu p-2 shadow-sm">
-                                @for (var i = 0; i < CoWorkingHub.Services.Venues.VenueAmenities.All.Count; i++)
-                                {
-                                    var amenity = CoWorkingHub.Services.Venues.VenueAmenities.All[i];
-                                    <label class="dropdown-item d-flex align-items-center gap-2 rounded-2" for="amenity-@i">
-                                        <input class="form-check-input mt-0" type="checkbox" id="amenity-@i" name="Amenities" value="@amenity" checked="@search.Amenities.Contains(amenity)">@amenity
-                                    </label>
-                                }
-                                <div class="border-top mt-2 pt-2">
-                                    <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
-                                </div>
-                            </div>
-                        </div>
-
+                    @* Small screens: only the search text, the filter drawer button and a search button *@
+                    <button type="button" class="btn venue-more-toggle d-md-none" data-bs-toggle="offcanvas" data-bs-target="#venueFilterDrawer" aria-controls="venueFilterDrawer" aria-label="Show filters">
+                        <i class="bi bi-sliders" aria-hidden="true"></i>
                         @if (filterCount > 0)
                         {
-                            <a asp-controller="Venues" asp-action="Index" asp-route-Query="@search.Query" asp-route-Sort="@search.Sort"
-                               class="btn btn-sm btn-link link-accent text-decoration-none fw-semibold"><i class="bi bi-x-lg me-1" aria-hidden="true"></i>Clear all filters</a>
+                            <span class="badge rounded-pill text-bg-primary">@filterCount</span>
                         }
+                    </button>
+                    <button type="submit" class="btn venue-search-button venue-search-icon d-md-none" aria-label="Search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="venue-search-more">
+                        <div class="venue-search-more-fields">
+                            <div class="venue-search-segment venue-location-segment">
+                                <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                                <span class="venue-search-segment-content">
+                                    <small>City &amp; district</small>
+                                    <span class="venue-location-selects">
+                                        <select id="City" name="City" aria-label="City">
+                                            <option value="">All cities</option>
+                                            @foreach (var city in Model.Cities)
+                                            {
+                                                <option value="@city" selected="@(city == search.City)">@city</option>
+                                            }
+                                        </select>
+                                        <select id="District" name="District" aria-label="District" data-district-for="City" disabled="@(string.IsNullOrWhiteSpace(search.City))">
+                                            <option value="">All districts</option>
+                                            @foreach (var cityGroup in Model.DistrictsByCity)
+                                            {
+                                                @foreach (var district in cityGroup.Value)
+                                                {
+                                                    <option value="@district" data-city="@cityGroup.Key" selected="@(cityGroup.Key == search.City && district == search.District)">@district</option>
+                                                }
+                                            }
+                                        </select>
+                                    </span>
+                                </span>
+                            </div>
+
+                            <label class="venue-search-segment">
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <span class="venue-search-segment-content">
+                                    <small>Date</small>
+                                    <input type="text" id="Date" name="Date" value="@search.Date?.ToString("yyyy-MM-dd")" placeholder="Any date" data-date-filter data-min-date="@TurkeyTime.Today.ToString("yyyy-MM-dd")" aria-label="Date">
+                                </span>
+                            </label>
+
+                            @* More than one type can be chosen; "Any type" clears the others (venue-search.js) *@
+                            <div class="venue-search-segment dropdown" data-type-group>
+                                <i class="bi bi-grid-1x2" aria-hidden="true"></i>
+                                <div class="venue-search-segment-content">
+                                    <small>Space type</small>
+                                    <button type="button" class="venue-type-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><span data-type-summary>@typeSummary</span><i class="bi bi-chevron-down" aria-hidden="true"></i></button>
+                                    <div class="dropdown-menu filter-menu p-2 shadow-sm">
+                                        <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                            <input class="form-check-input mt-0" type="checkbox" id="Types-any" data-any-type checked="@(search.Types.Count == 0)">Any type
+                                        </label>
+                                        @foreach (var type in spaceTypes)
+                                        {
+                                            <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                                <input class="form-check-input mt-0" type="checkbox" id="Types-@type.Type" name="Types" value="@type.Type" data-type-text="@type.Text" checked="@search.Types.Contains(type.Type)">@type.Text
+                                            </label>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn venue-toolbar-button venue-filter-trigger" data-bs-toggle="offcanvas" data-bs-target="#venueFilterDrawer" aria-controls="venueFilterDrawer">
+                                <i class="bi bi-sliders" aria-hidden="true"></i>
+                                <span>Filters</span>
+                                @if (filterCount > 0)
+                                {
+                                    <span class="badge rounded-pill text-bg-primary">@filterCount</span>
+                                }
+                            </button>
+                            <button type="submit" class="btn venue-toolbar-button venue-search-button"><i class="bi bi-search" aria-hidden="true"></i><span>Search</span></button>
+                        </div>
                     </div>
+                </div>
+            </div>
+
+            @if (hasActiveFilters)
+            {
+                @* Selected filters under the bar; the x removes one filter *@
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                    @if (!string.IsNullOrWhiteSpace(search.Query))
+                    {
+                        <partial name="_FilterChip" model="@(("Search", search.Query!, FilterUrl("Query")))" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(search.City))
+                    {
+                        <partial name="_FilterChip" model="@(((string?)null, search.City!, FilterUrl("City")))" />
+                    }
+                    @if (!string.IsNullOrWhiteSpace(search.District))
+                    {
+                        <partial name="_FilterChip" model="@(((string?)null, search.District!, FilterUrl("District")))" />
+                    }
+                    @if (search.Date is not null)
+                    {
+                        <partial name="_FilterChip" model="@(((string?)null, search.Date.Value.ToString("d MMM yyyy"), FilterUrl("Date")))" />
+                    }
+                    @foreach (var type in spaceTypes.Where(t => search.Types.Contains(t.Type)))
+                    {
+                        <partial name="_FilterChip" model="@(((string?)null, type.Text, FilterUrl("Types", type.Type.ToString())))" />
+                    }
+                    @if (search.People is not null)
+                    {
+                        <partial name="_FilterChip" model="@(((string?)null, $"{search.People}+ people", FilterUrl("People")))" />
+                    }
+                    @foreach (var amenity in search.Amenities)
+                    {
+                        <partial name="_FilterChip" model="@(((string?)null, amenity, FilterUrl("Amenities", amenity)))" />
+                    }
+                    <a href="@FilterUrl("All")" class="small fw-semibold link-body-emphasis text-decoration-none ms-1">Clear all</a>
+                </div>
+            }
+
+            <div class="offcanvas offcanvas-end form-drawer" tabindex="-1" id="venueFilterDrawer" aria-labelledby="venueFilterTitle" data-filter-drawer>
+                <div class="offcanvas-header border-bottom px-4">
+                    <h2 class="offcanvas-title h5" id="venueFilterTitle">All filters</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+                </div>
+                <div class="offcanvas-body p-4 d-grid gap-4 align-content-start">
+                    <div>
+                        <span class="form-label d-block">Location</span>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <select id="DrawerCity" class="form-select" aria-label="City" data-copy-to="City">
+                                    <option value="">All cities</option>
+                                    @foreach (var city in Model.Cities)
+                                    {
+                                        <option value="@city" selected="@(city == search.City)">@city</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <select id="DrawerDistrict" class="form-select" aria-label="District" data-district-for="DrawerCity" data-copy-to="District" disabled="@(string.IsNullOrWhiteSpace(search.City))">
+                                    <option value="">All districts</option>
+                                    @foreach (var cityGroup in Model.DistrictsByCity)
+                                    {
+                                        @foreach (var district in cityGroup.Value)
+                                        {
+                                            <option value="@district" data-city="@cityGroup.Key" selected="@(cityGroup.Key == search.City && district == search.District)">@district</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="DrawerDate" class="form-label">Date</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                            <input type="text" id="DrawerDate" class="form-control" value="@search.Date?.ToString("yyyy-MM-dd")" placeholder="Any date" data-date-filter data-min-date="@TurkeyTime.Today.ToString("yyyy-MM-dd")" data-copy-to="Date">
+                        </div>
+                    </div>
+
+                    @* The cards have no name, so they are not sent; Show venues copies them to the search bar's checkboxes *@
+                    <div data-type-group>
+                        <span class="form-label d-block">Space type</span>
+                        <div class="row g-2">
+                            <div class="col-6 col-sm-3">
+                                <input type="checkbox" class="btn-check" id="drawer-type-any" data-copy-to="Types-any" data-any-type checked="@(search.Types.Count == 0)">
+                                <label class="choice-card card h-100 text-center p-3" for="drawer-type-any">
+                                    <i class="bi bi-grid fs-4 d-block mb-1" aria-hidden="true"></i>
+                                    <span class="small fw-semibold">Any type</span>
+                                </label>
+                            </div>
+                            @foreach (var type in spaceTypes)
+                            {
+                                <div class="col-6 col-sm-3">
+                                    <input type="checkbox" class="btn-check" id="drawer-type-@type.Type" data-copy-to="Types-@type.Type" checked="@search.Types.Contains(type.Type)">
+                                    <label class="choice-card card h-100 text-center p-3" for="drawer-type-@type.Type">
+                                        <i class="bi @type.Icon fs-4 d-block mb-1" aria-hidden="true"></i>
+                                        <span class="small fw-semibold">@type.Text</span>
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="form-label d-block">People</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            <input type="radio" class="btn-check" name="People" id="people-any" value="" autocomplete="off" checked="@(search.People is null)">
+                            <label class="btn btn-outline-primary btn-sm rounded-pill" for="people-any">Any number</label>
+                            @foreach (var people in peopleOptions)
+                            {
+                                <input type="radio" class="btn-check" name="People" id="people-@people.Value" value="@people.Value" autocomplete="off" checked="@(people.Value == search.People)">
+                                <label class="btn btn-outline-primary btn-sm rounded-pill" for="people-@people.Value">@people.Text</label>
+                            }
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="form-label d-block">Amenities</span>
+                        <div class="d-flex flex-wrap gap-2">
+                            @for (var i = 0; i < amenityOptions.Count; i++)
+                            {
+                                var amenity = amenityOptions[i];
+                                <input type="checkbox" class="btn-check" id="filter-amenity-@i" name="Amenities" value="@amenity.Name" autocomplete="off" checked="@search.Amenities.Contains(amenity.Name)">
+                                <label class="btn btn-outline-primary btn-sm rounded-pill" for="filter-amenity-@i"><i class="bi @amenity.Icon me-1" aria-hidden="true"></i>@amenity.Name</label>
+                            }
+                        </div>
+                        <div class="form-text">Venues must have every selected amenity.</div>
+                    </div>
+                </div>
+                <div class="border-top px-4 py-3 d-flex align-items-center gap-2">
+                    @if (filterCount > 0)
+                    {
+                        <a href="@FilterUrl("All")" class="small fw-semibold link-accent text-decoration-none">Clear all</a>
+                    }
+                    <button type="button" class="btn btn-light ms-auto" data-bs-dismiss="offcanvas">Cancel</button>
+                    <button type="submit" class="btn btn-primary" data-apply-filter-drawer>Show venues</button>
                 </div>
             </div>
         </form>
 
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-5 mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mt-4 mb-3">
             <h2 class="h5 mb-0">@Model.TotalCount @(Model.TotalCount == 1 ? "venue" : "venues")</h2>
-            <div class="dropdown">
-                <button type="button" class="btn btn-sm btn-filter dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-arrow-down-up me-1" aria-hidden="true"></i>Sort: <span class="fw-semibold">@sortText</span>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end filter-menu p-2 shadow-sm">
-                    @foreach (var sort in sortOptions)
-                    {
-                        <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
-                            <input class="form-check-input mt-0" type="radio" name="Sort" value="@sort.Value" form="venueSearch" checked="@(sort.Value == search.Sort)" data-submit-on-change>@sort.Text
-                        </label>
-                    }
+            <div class="d-flex align-items-center gap-2">
+                @if (Model.Venues.Count > 0)
+                {
+                    <div class="nav nav-pills segmented-tabs venue-view-toggle p-1 rounded-3" role="group" aria-label="Venue results view">
+                        <a href="@ViewUrl("grid")" class="nav-link @(isMapView ? null : "active")" data-venue-view="grid" aria-current="@(isMapView ? null : "page")">
+                            <i class="bi bi-grid me-1" aria-hidden="true"></i>Grid
+                        </a>
+                        <a href="@ViewUrl("map")" class="nav-link @(isMapView ? "active" : null)" data-venue-view="map" aria-current="@(isMapView ? "page" : null)">
+                            <i class="bi bi-map me-1" aria-hidden="true"></i>Map
+                        </a>
+                    </div>
+                }
+                <div class="dropdown">
+                    <button type="button" class="btn btn-filter venue-sort-toggle dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="bi bi-arrow-down-up me-1" aria-hidden="true"></i>Sort: <span class="fw-semibold">@sortText</span>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end filter-menu p-2 shadow-sm">
+                        @foreach (var sort in sortOptions)
+                        {
+                            <label class="dropdown-item d-flex align-items-center gap-2 rounded-2">
+                                <input class="form-check-input mt-0" type="radio" name="Sort" value="@sort.Value" form="venueSearch" checked="@(sort.Value == search.Sort)" data-submit-on-change>@sort.Text
+                            </label>
+                        }
+                    </div>
                 </div>
             </div>
         </div>
@@ -208,81 +356,69 @@
             <div class="card border-0 rounded-4 shadow-sm">
                 <div class="card-body p-5 text-center">
                     <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-search" aria-hidden="true"></i></span>
-                    <h3 class="h5 mb-2">No venues found.</h3>
-                    <a asp-controller="Venues" asp-action="Index" class="link-accent small fw-semibold">Clear filters</a>
+                    <h2 class="h5 mb-3">No venues found</h2>
+                    <a asp-controller="Venues" asp-action="Index" asp-route-view="@search.View" class="link-accent small fw-semibold">Clear filters</a>
                 </div>
             </div>
         }
         else
         {
-            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-                @foreach (var venue in Model.Venues)
-                {
-                    <div class="col">
-                        <article class="card venue-card h-100 border-0 rounded-4 overflow-hidden">
-                            <div class="position-relative">
-                                <div class="ratio ratio-16x10">
-                                    @if (venue.CoverPhotoUrl is not null)
-                                    {
-                                        <img src="@venue.CoverPhotoUrl" alt="@venue.Name" class="w-100 h-100 object-fit-cover">
-                                    }
-                                    else
-                                    {
-                                        <div class="bg-alt d-flex align-items-center justify-content-center text-secondary"><i class="bi bi-image fs-1" aria-hidden="true"></i></div>
-                                    }
-                                </div>
-                                <span class="badge rounded-pill text-bg-light city-tag">@venue.City</span>
+            <div class="row g-4" data-venue-results data-view="@(isMapView ? "map" : "grid")">
+                <div class="col-12" data-venue-results-column>
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" data-venue-results-grid>
+                        @* Map view has every venue: large screens show only this page, small screens swipe through all *@
+                        @for (var i = 0; i < Model.Venues.Count; i++)
+                        {
+                            var onThisPage = !isMapView || i / Model.PageSize == Model.Page - 1;
+                            <div class="col @(onThisPage ? null : "d-xl-none")">
+                                <partial name="_VenueCard" model="Model.Venues[i]" />
                             </div>
-                            <div class="card-body d-flex flex-column">
-                                <span class="small text-secondary">@venue.District, @venue.City</span>
-                                <h3 class="h5 mb-2">
-                                    <a asp-controller="Venues" asp-action="Details" asp-route-id="@venue.Id" class="stretched-link text-body text-decoration-none">@venue.Name</a>
-                                </h3>
-                                <div class="d-flex flex-wrap gap-1 mb-2">
-                                    @foreach (var type in venue.SpaceTypes)
-                                    {
-                                        <partial name="_SpaceTypeBadge" model="type" />
-                                    }
-                                </div>
-                                <div class="d-flex flex-wrap gap-1 mb-3">
-                                    @foreach (var amenity in venue.Amenities.Take(3))
-                                    {
-                                        <span class="badge rounded-pill text-bg-light border fw-normal">@amenity</span>
-                                    }
-                                    @if (venue.Amenities.Count > 3)
-                                    {
-                                        <span class="badge rounded-pill text-bg-light border fw-normal">+@(venue.Amenities.Count - 3)</span>
-                                    }
-                                </div>
-                                <div class="d-flex justify-content-between align-items-center border-top pt-3 mt-auto">
-                                    <span class="small text-secondary">from <strong class="text-body fs-5">₺@venue.MinHourlyPrice.ToString("0.##")</strong> / hour</span>
-                                    <span class="link-accent small fw-semibold">View <span class="arrow">→</span></span>
-                                </div>
-                            </div>
-                        </article>
+                        }
                     </div>
-                }
+                </div>
+                <div class="col-12 col-xl-5" data-venue-results-map hidden>
+                    <div class="venue-map-panel side-sticky rounded-4 shadow-sm overflow-hidden">
+                        <div class="venue-results-map" aria-label="Map of venues" data-venue-results-canvas></div>
+                        @* Large screens: the venue of the clicked pin shows here, at the bottom of the map *@
+                        <div class="venue-map-card venue-card-row" data-venue-map-card hidden></div>
+                        <div class="venue-map-empty" data-venue-map-empty hidden>No venues have map coordinates yet.</div>
+                    </div>
+                </div>
+                @* Every venue that matches the filters, on all pages; venue-map.js puts them on the map *@
+                <script type="application/json" data-venue-map-pins>
+                    @Json.Serialize(Model.MapPins.Select(p => new
+                    {
+                        id = p.Id,
+                        lat = p.Latitude,
+                        lng = p.Longitude,
+                        price = p.MinHourlyPrice.ToString("0.##", CultureInfo.InvariantCulture)
+                    }))
+                </script>
             </div>
 
             @if (Model.TotalPages > 1)
             {
-                <nav class="mt-5" aria-label="Pages">
-                    <ul class="pagination justify-content-center mb-0">
-                        <li class="page-item @(Model.Page == 1 ? "disabled" : null)">
-                            <a class="page-link" href="@PageUrl(Model.Page - 1)" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
-                        </li>
-                        @for (var p = 1; p <= Model.TotalPages; p++)
-                        {
-                            <li class="page-item @(p == Model.Page ? "active" : null)">
-                                <a class="page-link" href="@PageUrl(p)" aria-current="@(p == Model.Page ? "page" : null)">@p</a>
-                            </li>
-                        }
-                        <li class="page-item @(Model.Page == Model.TotalPages ? "disabled" : null)">
-                            <a class="page-link" href="@PageUrl(Model.Page + 1)" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
-                        </li>
-                    </ul>
-                </nav>
+                @* Map view: pages only on large screens, centered under the list (left column) *@
+                <div class="row mt-5 @(isMapView ? "d-none d-xl-flex" : null)">
+                    <div class="@(isMapView ? "col-xl-7" : "col-12")">
+                        <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
+                    </div>
+                </div>
             }
         }
     </div>
 </section>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+    <link rel="stylesheet" href="~/lib/swiper/swiper-bundle.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/flatpickr/flatpickr.min.js"></script>
+    <script src="~/js/date-filter.js" asp-append-version="true"></script>
+    <script src="~/lib/swiper/swiper-bundle.min.js"></script>
+    <script src="~/js/venue-map.js" asp-append-version="true"></script>
+    <partial name="_GoogleMapsScript" />
+    <script src="~/js/venue-search.js" asp-append-version="true"></script>
+}

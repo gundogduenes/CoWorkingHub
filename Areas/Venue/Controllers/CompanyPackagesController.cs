@@ -11,15 +11,21 @@ namespace CoWorkingHub.Areas.Venue.Controllers;
 public class CompanyPackagesController(IPackageService packageService) : VenuePanelController
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(Guid? edit, bool add)
     {
-        return View(await packageService.GetIndexAsync(CurrentVenue.Id));
-    }
+        var model = await packageService.GetIndexAsync(CurrentVenue.Id);
 
-    [HttpGet]
-    public async Task<IActionResult> Create()
-    {
-        return View("Form", await packageService.GetNewFormAsync(CurrentVenue.Id));
+        // The package form opens in a drawer
+        if (edit is not null)
+        {
+            model.Form = await packageService.GetEditFormAsync(CurrentVenue.Id, edit.Value);
+        }
+        else if (add)
+        {
+            model.Form = await packageService.GetNewFormAsync(CurrentVenue.Id);
+        }
+
+        return View(model);
     }
 
     [HttpPost]
@@ -28,33 +34,22 @@ public class CompanyPackagesController(IPackageService packageService) : VenuePa
     {
         model.Id = null;
         model.MaxDeskCount = await packageService.GetMaxDeskCountAsync(CurrentVenue.Id);
+        model.MaxOfficeCount = await packageService.GetOfficeCountAsync(CurrentVenue.Id);
 
         if (!ModelState.IsValid)
         {
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         var result = await packageService.CreateAsync(User.GetUserId(), CurrentVenue.Id, model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         TempData["Success"] = "The package has been added.";
         return RedirectToAction(nameof(Index));
-    }
-
-    [HttpGet]
-    public async Task<IActionResult> Edit(Guid id)
-    {
-        var model = await packageService.GetEditFormAsync(CurrentVenue.Id, id);
-        if (model is null)
-        {
-            return NotFound();
-        }
-
-        return View("Form", model);
     }
 
     [HttpPost]
@@ -63,17 +58,18 @@ public class CompanyPackagesController(IPackageService packageService) : VenuePa
     {
         model.Id = id;
         model.MaxDeskCount = await packageService.GetMaxDeskCountAsync(CurrentVenue.Id);
+        model.MaxOfficeCount = await packageService.GetOfficeCountAsync(CurrentVenue.Id);
 
         if (!ModelState.IsValid)
         {
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         var result = await packageService.UpdateAsync(User.GetUserId(), CurrentVenue.Id, id, model);
         if (!result.Succeeded)
         {
             ModelState.AddModelError(string.Empty, result.Error!);
-            return View("Form", model);
+            return await ShowFormAsync(model);
         }
 
         TempData["Success"] = "The package has been saved.";
@@ -94,6 +90,14 @@ public class CompanyPackagesController(IPackageService packageService) : VenuePa
     {
         var result = await packageService.SetActiveAsync(User.GetUserId(), CurrentVenue.Id, id, true);
         return Back(result, "The package has been activated.");
+    }
+
+    // Shows the Packages page again with the posted form open in the drawer
+    private async Task<IActionResult> ShowFormAsync(PackageFormViewModel form)
+    {
+        var model = await packageService.GetIndexAsync(CurrentVenue.Id);
+        model.Form = form;
+        return View(nameof(Index), model);
     }
 
     private IActionResult Back(ServiceResult result, string success)

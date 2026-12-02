@@ -86,7 +86,7 @@ public class ZoneService(AppDbContext db, IVenueAccessService accessService) : I
         return ServiceResult.Success();
     }
 
-    public async Task<ServiceResult> MoveAsync(Guid userId, Guid venueId, Guid zoneId, int direction)
+    public async Task<ServiceResult> ReorderAsync(Guid userId, Guid venueId, List<Guid> ids)
     {
         if (!await accessService.IsManagerAsync(userId, venueId))
         {
@@ -99,22 +99,22 @@ public class ZoneService(AppDbContext db, IVenueAccessService accessService) : I
             .ThenBy(z => z.CreatedAt)
             .ToListAsync();
 
-        var index = zones.FindIndex(z => z.Id == zoneId);
-        if (index < 0)
+        // Posted zones first in the new order, any missing ones keep their place after them
+        var ordered = new List<Zone>();
+        foreach (var id in ids.Distinct())
         {
-            return ServiceResult.Fail(NotFound);
+            var zone = zones.FirstOrDefault(z => z.Id == id);
+            if (zone is not null)
+            {
+                ordered.Add(zone);
+            }
         }
 
-        var target = index + Math.Sign(direction);
-        if (target < 0 || target >= zones.Count)
-        {
-            return ServiceResult.Success();
-        }
+        ordered.AddRange(zones.Where(z => !ordered.Contains(z)));
 
-        (zones[index], zones[target]) = (zones[target], zones[index]);
-        for (var i = 0; i < zones.Count; i++)
+        for (var i = 0; i < ordered.Count; i++)
         {
-            zones[i].SortOrder = i + 1;
+            ordered[i].SortOrder = i + 1;
         }
 
         await db.SaveChangesAsync();

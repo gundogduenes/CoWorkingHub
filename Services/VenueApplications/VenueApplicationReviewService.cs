@@ -1,13 +1,16 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Email;
 using CoWorkingHub.Services.Files;
+using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.ViewModels.Admin;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.VenueApplications;
 
-public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoStorage) : IVenueApplicationReviewService
+public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoStorage,
+    INotificationService notificationService, IEmailSender emailSender, ILinkService linkService) : IVenueApplicationReviewService
 {
     public async Task<int> CountPendingAsync()
     {
@@ -61,7 +64,9 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
                 Phone = a.Phone,
                 Email = a.Email,
                 PhotoUrls = a.PhotoUrls,
-                Amenities = a.Amenities,
+                Amenities = a.Amenities.OrderBy(x => x.Name).Select(x => x.Name).ToList(),
+                Latitude = a.Latitude,
+                Longitude = a.Longitude,
                 SharedDeskCount = a.SharedDeskCount,
                 PrivateOfficeCount = a.PrivateOfficeCount,
                 MeetingRoomCount = a.MeetingRoomCount,
@@ -88,6 +93,7 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
     {
         var application = await db.VenueApplications
             .Include(a => a.Applicant)
+            .Include(a => a.Amenities)
             .FirstOrDefaultAsync(a => a.Id == applicationId);
         if (application is null || application.Status != ApplicationStatus.Pending)
         {
@@ -100,8 +106,8 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
         }
 
         // The applicant may have joined a company after applying.
-        var isCompanyMember = await db.CompanyMemberships.AnyAsync(m =>
-            m.UserId == application.ApplicantId && m.EndedAt == null && m.Company.ClosedAt == null);
+        var isCompanyMember = await db.CompanyMemberships.ActiveMembership().AnyAsync(m =>
+            m.UserId == application.ApplicantId);
         if (isCompanyMember)
         {
             return ServiceResult.Fail("The applicant is now a company employee and cannot manage a venue.");
@@ -128,7 +134,9 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
                 Phone = application.Phone,
                 Email = application.Email,
                 PhotoUrls = venuePhotos,
-                Amenities = application.Amenities.ToList(),
+                Amenities = application.Amenities.Where(a => a.IsActive).ToList(),
+                Latitude = application.Latitude,
+                Longitude = application.Longitude,
                 // Not on the site until the manager activates it
                 Status = VenueStatus.Inactive
             };
@@ -146,6 +154,9 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
             application.ReviewedAt = DateTime.UtcNow;
             application.ReviewedById = adminId;
 
+            notificationService.Add(application.ApplicantId, "Application approved",
+                $"{application.Name} is approved. Set it up in the venue panel and go live.");
+
             // Saved together in one SaveChanges
             await db.SaveChangesAsync();
         }
@@ -159,6 +170,10 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
             throw;
         }
 
+        var link = linkService.Action("Index", "Dashboard", new { area = "Venue" });
+        await emailSender.SendAsync(application.Applicant.Email, $"Your venue {application.Name} is approved",
+            EmailTemplates.ApplicationApproved(application.Applicant.FirstName, application.Name, link));
+
         return ServiceResult.Success();
     }
 
@@ -171,7 +186,9 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
     // Revision: can be edited again. Rejected: final.
     private async Task<ServiceResult> CloseReviewAsync(Guid applicationId, Guid adminId, string note, ApplicationStatus newStatus)
     {
-        var application = await db.VenueApplications.FirstOrDefaultAsync(a => a.Id == applicationId);
+        var application = await db.VenueApplications
+            .Include(a => a.Applicant)
+            .FirstOrDefaultAsync(a => a.Id == applicationId);
         if (application is null || application.Status != ApplicationStatus.Pending)
         {
             return ServiceResult.Fail("Only applications waiting for review can be answered.");
@@ -186,7 +203,26 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
         application.ReviewNote = note.Trim();
         application.ReviewedAt = DateTime.UtcNow;
         application.ReviewedById = adminId;
+
+        var isRevision = newStatus == ApplicationStatus.RevisionRequested;
+        notificationService.Add(application.ApplicantId,
+            isRevision ? "Changes requested" : "Application not approved",
+            isRevision ? $"Please update your application for {application.Name}." : $"Your application for {application.Name} was not approved.");
         await db.SaveChangesAsync();
+
+        var firstName = application.Applicant.FirstName;
+        if (isRevision)
+        {
+            var link = linkService.Action("Edit", "VenueApplications", new { id = application.Id });
+            await emailSender.SendAsync(application.Applicant.Email, $"Changes requested: {application.Name}",
+                EmailTemplates.ApplicationRevision(firstName, application.Name, note.Trim(), link));
+        }
+        else
+        {
+            var link = linkService.Action("Index", "VenueApplications");
+            await emailSender.SendAsync(application.Applicant.Email, $"Application not approved: {application.Name}",
+                EmailTemplates.ApplicationRejected(firstName, application.Name, note.Trim(), link));
+        }
 
         return ServiceResult.Success();
     }

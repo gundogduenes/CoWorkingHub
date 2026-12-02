@@ -2,38 +2,61 @@
 @{
     ViewData["Title"] = Model.Name;
 
-    var spaceCount = Model.Zones.Sum(z => z.Spaces.Count);
-    var prices = Model.Zones.SelectMany(z => z.Spaces).Select(s => s.HourlyPrice).ToList();
+    var spaceCount = Model.Zones.Sum(z => z.Spaces.Count + z.DeskPools.Count);
     var hasMap = Model.Latitude is not null && Model.Longitude is not null;
-    var today = DateTime.Today.DayOfWeek;
+    // Google Maps directions to the venue: the pin if there is one, otherwise the address
+    var directionsTo = hasMap
+        ? $"{Model.Latitude?.ToString(CultureInfo.InvariantCulture)},{Model.Longitude?.ToString(CultureInfo.InvariantCulture)}"
+        : $"{Model.Address}, {Model.District}, {Model.City}";
+    var directionsUrl = "https://www.google.com/maps/dir/?api=1&destination=" + Uri.EscapeDataString(directionsTo);
+    var today = TurkeyTime.Today.DayOfWeek;
 
-    string Hours(CoWorkingHub.ViewModels.VenuePanel.WorkingDayViewModel day) =>
+    // Day chips of the spaces card: two weeks, venue-page.js hides the ones that don't fit
+    var chipDays = new List<DateOnly>();
+    for (var day = Model.MinDate; day <= Model.MaxDate && chipDays.Count < 14; day = day.AddDays(1))
+    {
+        chipDays.Add(day);
+    }
+    var dateText = Model.Date.ToString("d MMM");
+
+    string Hours(WorkingDayViewModel day) =>
         day.IsClosed ? "Closed" : day.IsOpen24Hours ? "24 hours" : $"{day.OpenHour:00}:00 - {day.CloseHour:00}:00";
+
+    // Wi-Fi comes first and shows its speed when the venue gave one
+    var amenities = Model.Amenities.ToList();
+    var wifi = amenities.FirstOrDefault(a => a.Name == "Wi-Fi");
+    if (wifi is null && Model.WifiSpeedMbps is not null)
+    {
+        wifi = new AmenityViewModel { Name = "Wi-Fi", Icon = "bi-wifi" };
+    }
+    if (wifi is not null)
+    {
+        amenities.Remove(wifi);
+        amenities.Insert(0, wifi);
+    }
+    var wifiText = Model.WifiSpeedMbps is null ? "Wi-Fi"
+        : Model.WifiSpeedMbps >= 1000 ? $"Wi-Fi {Model.WifiSpeedMbps / 1000} Gbps"
+        : $"Wi-Fi {Model.WifiSpeedMbps} Mbps";
+
+    // One tab per month count; a tab lists the packages that offer it
+    var monthTabs = Model.Packages.SelectMany(p => p.Prices).Select(o => o.Months).Distinct().OrderBy(m => m).ToList();
+
+    // Company admin with a subscription here: open the tab of the current package
+    var companySubscription = Model.CompanySubscription;
+    var activeGroup = companySubscription is null ? 0 : Math.Max(0, monthTabs.IndexOf(companySubscription.Months));
+
+    // "Desk 101" + "Desk 120" -> "Desk 101 - 120"
+    string DeskRange(string first, string last)
+    {
+        var firstWord = first.Split(' ')[0];
+        var lastShort = last.StartsWith(firstWord + " ") ? last[(firstWord.Length + 1)..] : last;
+        return $"{first} - {lastShort}";
+    }
 
     string BookingHours(CatalogSpaceViewModel space) =>
         space.MaxBookingHours is not null ? $"{space.MinBookingHours}-{space.MaxBookingHours} hours"
         : space.MinBookingHours > 1 ? $"Min. {space.MinBookingHours} hours"
         : "From 1 hour";
-}
-
-@section Styles {
-    <link rel="stylesheet" href="~/lib/glightbox/glightbox.min.css" />
-    @if (hasMap)
-    {
-        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
-    }
-}
-
-@section Scripts {
-    <script src="~/lib/glightbox/glightbox.min.js"></script>
-    <script>
-        GLightbox({ selector: ".glightbox" });
-    </script>
-    @if (hasMap)
-    {
-        <script src="~/lib/leaflet/leaflet.js"></script>
-        <script src="~/js/venue-map.js" asp-append-version="true"></script>
-    }
 }
 
 <div class="container py-4 py-lg-5">
@@ -44,66 +67,51 @@
         </div>
     }
 
-    <a asp-controller="Venues" asp-action="Index" class="small text-secondary text-decoration-none d-inline-flex align-items-center gap-1 mb-3">
+    <a asp-controller="Venues" asp-action="Index" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1 mb-3">
         <i class="bi bi-arrow-left" aria-hidden="true"></i>All venues
     </a>
 
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
         <div>
             <h1 class="section-title mb-1">@Model.Name</h1>
-            <span class="text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.District, @Model.City</span>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <span class="text-primary fw-medium"><i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>@Model.District, @Model.City</span>
+                @if (Model.ReviewSummary.ReviewCount > 0)
+                {
+                    <a href="#reviews" class="small fw-semibold text-body text-decoration-none"><i class="bi bi-star-fill text-warning me-1" aria-hidden="true"></i>@Model.ReviewSummary.AverageRating.ToString("0.0") <span class="text-secondary fw-normal">(@Model.ReviewSummary.ReviewCount @(Model.ReviewSummary.ReviewCount == 1 ? "review" : "reviews"))</span></a>
+                }
+            </div>
         </div>
-        @if (prices.Count > 0)
-        {
-            <span class="text-secondary">from <strong class="text-body fs-4">₺@prices.Min().ToString("0.##")</strong> / hour</span>
-        }
     </div>
 
     <div class="row g-4">
         <div class="col-lg-8 d-grid gap-4 align-content-start">
             @if (Model.PhotoUrls.Count > 0)
             {
-                @* Bootstrap carousel + GLightbox *@
-                <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-                    <div id="venuePhotos" class="carousel slide">
-                        <div class="position-relative">
-                            <div class="carousel-inner">
-                                @for (var i = 0; i < Model.PhotoUrls.Count; i++)
-                                {
-                                    <div class="carousel-item @(i == 0 ? "active" : "")">
-                                        <a href="@Model.PhotoUrls[i]" class="glightbox cover-photo d-block" data-gallery="venue-photos">
-                                            <img src="@Model.PhotoUrls[i]" alt="@Model.Name, photo @(i + 1)" class="w-100 h-100 object-fit-cover">
-                                        </a>
-                                    </div>
-                                }
-                            </div>
-
-                            @if (Model.PhotoUrls.Count > 1)
+                @* Photo grid: one big photo and up to four small ones, GLightbox shows them all *@
+                var shown = Model.PhotoUrls.Count >= 5 ? 5 : Model.PhotoUrls.Count >= 3 ? 3 : 1;
+                var galleryClass = shown == 5 ? "" : shown == 3 ? " venue-gallery-3" : " venue-gallery-1";
+                var hiddenCount = Model.PhotoUrls.Count - shown;
+                <div class="venue-gallery@(galleryClass) rounded-4 overflow-hidden">
+                    @for (var i = 0; i < Model.PhotoUrls.Count; i++)
+                    {
+                        var isLastShown = i == shown - 1 && hiddenCount > 0;
+                        <a href="@Model.PhotoUrls[i]" class="glightbox @(i < shown ? "venue-gallery-item" : "d-none")" data-gallery="venue-photos" aria-label="@Model.Name, photo @(i + 1)">
+                            @if (i < shown)
                             {
-                                <button class="carousel-control-prev" type="button" data-bs-target="#venuePhotos" data-bs-slide="prev">
-                                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">Previous photo</span>
-                                </button>
-                                <button class="carousel-control-next" type="button" data-bs-target="#venuePhotos" data-bs-slide="next">
-                                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                                    <span class="visually-hidden">Next photo</span>
-                                </button>
+                                <img src="@Model.PhotoUrls[i]" alt="" class="w-100 h-100 object-fit-cover">
                             }
-                        </div>
-
-                        @if (Model.PhotoUrls.Count > 1)
-                        {
-                            <div class="carousel-indicators photo-thumbs">
-                                @for (var i = 0; i < Model.PhotoUrls.Count; i++)
-                                {
-                                    <button type="button" data-bs-target="#venuePhotos" data-bs-slide-to="@i" class="@(i == 0 ? "active" : "")"
-                                            aria-current="@(i == 0 ? "true" : null)" aria-label="Photo @(i + 1)">
-                                        <img src="@Model.PhotoUrls[i]" alt="" class="w-100 h-100 object-fit-cover">
-                                    </button>
-                                }
-                            </div>
-                        }
-                    </div>
+                            @if (isLastShown)
+                            {
+                                <span class="venue-gallery-more"><i class="bi bi-images me-2" aria-hidden="true"></i>+@hiddenCount</span>
+                            }
+                            @* Phones show only three tiles, so the third one carries the count there *@
+                            @if (i == 2 && shown == 5)
+                            {
+                                <span class="venue-gallery-more d-md-none"><i class="bi bi-images me-2" aria-hidden="true"></i>+@(Model.PhotoUrls.Count - 3)</span>
+                            }
+                        </a>
+                    }
                 </div>
             }
 
@@ -112,118 +120,238 @@
                     <h2 class="h5 mb-0">About</h2>
                 </div>
                 <div class="card-body p-4">
-                    <p class="text-pre-line text-secondary @(Model.Amenities.Count == 0 ? "mb-0" : null)">@Model.Description</p>
-                    @if (Model.Amenities.Count > 0)
-                    {
-                        <div class="d-flex flex-wrap gap-2">
-                            @foreach (var amenity in Model.Amenities)
-                            {
-                                <span class="badge rounded-pill bg-soft fw-medium px-3 py-2">@amenity</span>
-                            }
-                        </div>
-                    }
+                    <p class="text-pre-line text-secondary mb-0">@Model.Description</p>
                 </div>
             </div>
+
+            @if (amenities.Count > 0)
+            {
+                <div class="card border-0 rounded-4 shadow-sm">
+                    <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                        <h2 class="h5 mb-0">Amenities</h2>
+                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@amenities.Count</span>
+                    </div>
+                    <div class="card-body p-4">
+                        @* 3 rows are shown first: 6 on phones, 9 on wider screens *@
+                        <ul class="amenity-list row row-cols-2 row-cols-md-3 g-3 list-unstyled mb-0 is-collapsed" data-amenity-list>
+                            @foreach (var amenity in amenities)
+                            {
+                                <li class="col d-flex align-items-center gap-2">
+                                    <i class="bi @amenity.Icon amenity-icon" aria-hidden="true"></i>
+                                    <span>@(amenity.Name == "Wi-Fi" ? wifiText : amenity.Name)</span>
+                                </li>
+                            }
+                        </ul>
+                        @if (amenities.Count > 6)
+                        {
+                            <div class="text-center">
+                                <button type="button" class="btn btn-link px-0 mt-3 fw-semibold text-decoration-none show-more-btn @(amenities.Count <= 9 ? "d-md-none" : null)"
+                                        aria-expanded="false" data-amenity-toggle>
+                                    <span class="show-more-text">Show more</span><span class="show-less-text">Show less</span>
+                                    <i class="bi bi-chevron-down ms-1" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
 
             <div class="card border-0 rounded-4 shadow-sm" id="spaces">
                 <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
                     <h2 class="h5 mb-0 me-1">Spaces</h2>
                     <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@spaceCount</span>
-                </div>
-                <div class="card-body px-4 pt-1 pb-3">
-                    @foreach (var zone in Model.Zones)
+                    @if (Model.Zones.Count > 1)
                     {
-                        <div class="zone-block">
-                            <h3 class="h6 text-secondary text-uppercase small fw-semibold mb-0 pt-3">
-                                @(zone.Name ?? "Other spaces") <span class="fw-normal">· @zone.Spaces.Count</span>
-                            </h3>
-
-                            @foreach (var space in zone.Spaces)
+                        <div class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3 zone-switch ms-md-auto" data-zone-switch data-scroll-active>
+                            <button type="button" class="nav-link flex-fill text-nowrap active" data-zone="all">All zones</button>
+                            @for (var z = 0; z < Model.Zones.Count; z++)
                             {
-                                var canBook = !space.IsUnderMaintenance;
-                                var bookable = space.Access != CustomerAccess.CorporateOnly;
-                                <div class="space-row py-3 @(canBook ? null : "opacity-75")">
-                                    <div class="d-flex gap-3">
-                                        @if (space.PhotoUrls.Count > 0)
-                                        {
-                                            @* First photo opens the space's gallery *@
-                                            <div class="space-thumb rounded-3 overflow-hidden position-relative flex-shrink-0">
-                                                @for (var i = 0; i < space.PhotoUrls.Count; i++)
-                                                {
-                                                    <a href="@space.PhotoUrls[i]" class="glightbox @(i == 0 ? "d-block w-100 h-100" : "d-none")" data-gallery="space-@space.Id"
-                                                       aria-label="@(i == 0 ? $"Photos of {space.Name}" : null)">
-                                                        @if (i == 0)
-                                                        {
-                                                            <img src="@space.PhotoUrls[0]" alt="" class="w-100 h-100 object-fit-cover">
-                                                        }
-                                                    </a>
-                                                }
-                                                @if (space.PhotoUrls.Count > 1)
-                                                {
-                                                    <span class="badge text-bg-dark position-absolute bottom-0 end-0 m-1"><i class="bi bi-images me-1" aria-hidden="true"></i>@space.PhotoUrls.Count</span>
-                                                }
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <div class="space-thumb rounded-3 bg-alt d-flex align-items-center justify-content-center text-secondary flex-shrink-0">
-                                                <i class="bi bi-image fs-3" aria-hidden="true"></i>
-                                            </div>
-                                        }
-
-                                        <div class="flex-grow-1 min-w-0">
-                                            <div class="d-flex flex-wrap justify-content-between gap-2">
-                                                <h4 class="h6 mb-1">@space.Name</h4>
-                                                <span class="text-nowrap"><strong>₺@space.HourlyPrice.ToString("0.##")</strong> <span class="small text-secondary">/ hour</span></span>
-                                            </div>
-                                            <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3">
-                                                <partial name="_SpaceTypeBadge" model="space.Type" />
-                                                <span class="small text-secondary"><i class="bi bi-people me-1" aria-hidden="true"></i>@(space.Capacity == 1 ? "1 person" : $"Up to {space.Capacity} people")</span>
-                                                <span class="small text-secondary"><i class="bi bi-clock me-1" aria-hidden="true"></i>@BookingHours(space)</span>
-                                                @if (space.Access == CustomerAccess.CorporateOnly)
-                                                {
-                                                    <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Corporate members only</span>
-                                                }
-                                                @if (space.IsUnderMaintenance)
-                                                {
-                                                    <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-tools me-1" aria-hidden="true"></i>Under maintenance</span>
-                                                }
-                                            </div>
-                                            @if (!string.IsNullOrWhiteSpace(space.Description))
-                                            {
-                                                <p class="small text-secondary mb-0 mt-1">@space.Description</p>
-                                            }
-                                        </div>
-
-                                        @if (canBook && !Model.IsPreview)
-                                        {
-                                            <div class="d-none d-sm-flex align-items-center flex-shrink-0">
-                                                @if (bookable)
-                                                {
-                                                    <a asp-controller="Bookings" asp-action="Create" asp-route-spaceId="@space.Id" class="btn btn-primary btn-sm px-3">Book</a>
-                                                }
-                                                else
-                                                {
-                                                    <button type="button" class="btn btn-primary btn-sm px-3" disabled>Book</button>
-                                                }
-                                            </div>
-                                        }
-                                    </div>
-
-                                    @if (canBook && !Model.IsPreview)
-                                    {
-                                        if (bookable)
-                                        {
-                                            <a asp-controller="Bookings" asp-action="Create" asp-route-spaceId="@space.Id" class="btn btn-primary btn-sm w-100 mt-3 d-sm-none">Book</a>
-                                        }
-                                        else
-                                        {
-                                            <button type="button" class="btn btn-primary btn-sm w-100 mt-3 d-sm-none" disabled>Book</button>
-                                        }
-                                    }
-                                </div>
+                                <button type="button" class="nav-link flex-fill text-nowrap" data-zone="@z">@(Model.Zones[z].Name ?? "Other spaces")</button>
                             }
                         </div>
+                    }
+                </div>
+                @* Day of the availability; a chip or the calendar reloads the page on that day *@
+                <div class="px-4 pt-4">
+                    <div class="d-flex flex-nowrap gap-2 overflow-hidden" data-date-chips>
+                        @foreach (var day in chipDays)
+                        {
+                            var isClosed = Model.ClosedDays.Contains(day.DayOfWeek);
+                            if (isClosed || Model.FullDays.Contains(day))
+                            {
+                                <span class="date-chip flex-shrink-0 is-closed @(day == Model.Date ? "is-active" : null)" data-day-chip>
+                                    <span>@day.ToString("ddd")</span>
+                                    <strong>@day.Day</strong>
+                                    <span>@(isClosed ? "Closed" : "Full")</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <a href="@Url.Action("Details", new { id = Model.Id, date = day.ToString("yyyy-MM-dd") })#spaces"
+                                   class="date-chip flex-shrink-0 @(day == Model.Date ? "is-active" : null)" aria-current="@(day == Model.Date ? "date" : null)" data-day-chip>
+                                    <span>@day.ToString("ddd")</span>
+                                    <strong>@day.Day</strong>
+                                    <span>@day.ToString("MMM")</span>
+                                </a>
+                            }
+                        }
+                        <form action="@Url.Action("Details", new { id = Model.Id })#spaces" method="get" class="flex-shrink-0">
+                            <input type="text" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" class="d-none" aria-label="Date"
+                                   data-venue-date data-min-date="@Model.MinDate.ToString("yyyy-MM-dd")" data-full-days="@string.Join(",", Model.FullDays.Select(d => d.ToString("yyyy-MM-dd")))" data-max-date="@Model.MaxDate.ToString("yyyy-MM-dd")" />
+                            <button type="button" class="date-chip @(chipDays.Contains(Model.Date) ? null : "is-active")" data-date-more>
+                                <i class="bi bi-calendar3" aria-hidden="true"></i>
+                                <span>More</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="card-body p-4 d-grid gap-3">
+                    @{
+                        var anyFree = Model.Zones.Any(z => z.DeskPools.Any(p => p.IsUnderMaintenance || p.IsAvailable)
+                            || z.Spaces.Any(s => s.IsUnderMaintenance || s.IsAvailable));
+                    }
+                    @if (!anyFree)
+                    {
+                        <p class="text-secondary text-center py-4 mb-0">No free spaces on @dateText</p>
+                    }
+                    @for (var z = 0; z < Model.Zones.Count; z++)
+                    {
+                        var zone = Model.Zones[z];
+
+                        // Desk pools are shown like a space, with the desk range as the name
+                        var rows = zone.DeskPools.Select(pool => (DeskCount: pool.DeskCount, Space: new CatalogSpaceViewModel
+                        {
+                            Id = pool.SpaceId,
+                            Name = pool.DeskCount > 1 ? DeskRange(pool.FirstDeskName, pool.LastDeskName) : pool.FirstDeskName,
+                            Description = pool.Description,
+                            Type = SpaceType.Desk,
+                            Capacity = pool.Capacity,
+                            HourlyPrice = pool.HourlyPrice,
+                            Access = pool.Access,
+                            MinBookingHours = pool.MinBookingHours,
+                            MaxBookingHours = pool.MaxBookingHours,
+                            IsUnderMaintenance = pool.IsUnderMaintenance,
+                            IsAvailable = pool.IsAvailable,
+                            PhotoUrls = pool.PhotoUrls
+                        })).Concat(zone.Spaces.Select(space => (DeskCount: 0, Space: space)))
+                            // Spaces taken on that day are not listed
+                            .Where(row => row.Space.IsUnderMaintenance || row.Space.IsAvailable)
+                            .ToList();
+
+                        if (rows.Count == 0 && anyFree)
+                        {
+                            @* Shown when this zone's tab is chosen *@
+                            <p class="text-secondary text-center py-4 mb-0" data-zone-item="@z" data-zone-empty hidden="@(Model.Zones.Count > 1)">No free spaces on @dateText</p>
+                        }
+
+                        foreach (var (deskCount, space) in rows)
+                        {
+                            var (typeIcon, typeText) = space.Type switch
+                            {
+                                SpaceType.Desk => ("bi-person-workspace", deskCount > 1 ? "Desks" : "Desk"),
+                                SpaceType.MeetingRoom => ("bi-easel", "Meeting room"),
+                                _ => ("bi-door-closed", "Private office")
+                            };
+                            var canBook = !space.IsUnderMaintenance && !Model.IsPreview;
+                            // Private offices are rented by the month by company members
+                            var isOffice = space.Type == SpaceType.PrivateOffice;
+
+                            // A faded row with the reason in place of the button: not for this user
+                            string? lockText = null;
+                            if (!space.IsUnderMaintenance)
+                            {
+                                if (isOffice && !Model.CanRentOffice)
+                                {
+                                    lockText = "Company members only";
+                                }
+                                else if (!isOffice && space.Access == CustomerAccess.CorporateOnly && !Model.CanBookCorporateOnly)
+                                {
+                                    lockText = "Corporate members only";
+                                }
+                            }
+                            var locked = lockText is not null;
+                            <div class="space-item @(space.IsUnderMaintenance ? "is-unavailable" : null) @(locked ? "is-locked" : null)" data-zone-item="@z">
+                                @if (space.PhotoUrls.Count > 0)
+                                {
+                                    @* First photo opens the space's gallery *@
+                                    <div class="space-item-thumb">
+                                        @for (var i = 0; i < space.PhotoUrls.Count; i++)
+                                        {
+                                            <a href="@space.PhotoUrls[i]" class="glightbox @(i == 0 ? "d-block w-100 h-100" : "d-none")" data-gallery="space-@space.Id"
+                                               aria-label="@(i == 0 ? $"Photos of {space.Name}" : null)">
+                                                @if (i == 0)
+                                                {
+                                                    <img src="@space.PhotoUrls[0]" alt="" class="w-100 h-100 object-fit-cover" loading="lazy" decoding="async">
+                                                }
+                                            </a>
+                                        }
+                                        @if (space.PhotoUrls.Count > 1)
+                                        {
+                                            <span class="space-item-count"><i class="bi bi-images me-1" aria-hidden="true"></i>@space.PhotoUrls.Count</span>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="space-item-thumb d-flex align-items-center justify-content-center">
+                                        <i class="bi @typeIcon fs-3" aria-hidden="true"></i>
+                                    </div>
+                                }
+
+                                <div class="space-item-body flex-grow-1 min-w-0">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="space-item-type"><i class="bi @typeIcon me-1" aria-hidden="true"></i>@typeText</span>
+                                        @if (space.Access == CustomerAccess.CorporateOnly && !locked)
+                                        {
+                                            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Corporate members only</span>
+                                        }
+                                        @if (space.IsUnderMaintenance)
+                                        {
+                                            <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis"><i class="bi bi-tools me-1" aria-hidden="true"></i>Under maintenance</span>
+                                        }
+                                    </div>
+                                    <h3 class="h6 mb-1 text-truncate">@space.Name</h3>
+                                    <div class="d-flex flex-wrap column-gap-3 row-gap-1 small text-secondary">
+                                        @if (zone.Name is not null)
+                                        {
+                                            <span><i class="bi bi-layers me-1" aria-hidden="true"></i>@zone.Name</span>
+                                        }
+                                        <span><i class="bi bi-people me-1" aria-hidden="true"></i>@(space.Capacity == 1 ? "1 person" : $"Up to {space.Capacity} people")</span>
+                                        @if (!isOffice)
+                                        {
+                                            <span><i class="bi bi-clock me-1" aria-hidden="true"></i>@BookingHours(space)</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(space.Description))
+                                    {
+                                        <p class="small text-secondary line-clamp-2 mb-0 mt-1">@space.Description</p>
+                                    }
+                                </div>
+
+                                <div class="space-item-end">
+                                    @if (isOffice)
+                                    {
+                                        <div class="text-nowrap"><strong class="fs-5">₺@((space.MonthlyPrice ?? 0).ToString("#,0.##"))</strong> <span class="small text-secondary">/ month</span></div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-nowrap"><strong class="fs-5">₺@space.HourlyPrice.ToString("#,0.##")</strong> <span class="small text-secondary">/ hour</span></div>
+                                    }
+                                    @if (locked)
+                                    {
+                                        <span class="space-item-locked-text"><i class="bi bi-lock-fill me-1" aria-hidden="true"></i>@lockText</span>
+                                    }
+                                    else if (canBook)
+                                    {
+                                        <a asp-controller="Bookings" asp-action="Create" asp-route-spaceId="@space.Id" asp-route-date="@Model.Date.ToString("yyyy-MM-dd")" class="btn btn-primary rounded-pill px-4">Book</a>
+                                    }
+                                    else if (!Model.IsPreview)
+                                    {
+                                        <button type="button" class="btn btn-primary rounded-pill px-4" disabled tabindex="-1">Book</button>
+                                    }
+                                </div>
+                            </div>
+                        }
                     }
                 </div>
             </div>
@@ -231,39 +359,125 @@
             @if (Model.Packages.Count > 0)
             {
                 <div class="card border-0 rounded-4 shadow-sm" id="packages">
-                    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
-                        <h2 class="h5 mb-0 me-1">Company packages</h2>
-                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Packages.Count</span>
-                    </div>
                     <div class="card-body p-4">
-                        <div class="row g-3">
-                            @foreach (var package in Model.Packages)
+                        @* Title and month tabs on their own rows, so every tab has room *@
+                        <div class="d-flex flex-column align-items-start gap-3 mb-4">
+                            <h2 class="h4 mb-0">Company packages</h2>
+                            @if (monthTabs.Count > 1)
                             {
-                                <div class="col-md-6">
-                                    <div class="card package-card border-0 rounded-4 shadow-sm h-100 overflow-hidden" style="--package-color: @package.Color">
-                                        <div class="card-body p-4 d-flex flex-column">
-                                            <h3 class="h5 mb-2 text-break">@package.Name</h3>
-                                            @if (!string.IsNullOrWhiteSpace(package.Description))
-                                            {
-                                                <p class="small text-secondary text-pre-line mb-3">@package.Description</p>
-                                            }
-                                            <div class="mb-3">
-                                                <strong class="h3 mb-0">₺@package.Price.ToString("#,0.##")</strong><span class="small text-secondary"> / @(package.DurationMonths == 1 ? "1 month" : $"{package.DurationMonths} months")</span>
+                                <div class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3 align-self-center" role="tablist" data-scroll-active>
+                                    @for (var i = 0; i < monthTabs.Count; i++)
+                                    {
+                                        var months = monthTabs[i];
+                                        <button type="button" class="nav-link flex-fill text-nowrap @(i == activeGroup ? "active" : null)" id="months-@months-tab" data-bs-toggle="pill" data-bs-target="#months-@months"
+                                                role="tab" aria-controls="months-@months" aria-selected="@(i == activeGroup ? "true" : "false")">
+                                            @(months == 1 ? "1 month" : $"{months} months")
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        @if (Model.CanSubscribe && companySubscription is not null)
+                        {
+                            var desks = companySubscription.DeskCount == 1 ? "1 desk" : $"{companySubscription.DeskCount} desks";
+                            var subscriptionText = companySubscription.DeskCount > 0
+                                ? $"{companySubscription.PackageName} · {desks} · until {companySubscription.EndDate:d MMM yyyy}"
+                                : $"{companySubscription.PackageName} · until {companySubscription.EndDate:d MMM yyyy}";
+                            <div class="subscribed-strip d-flex flex-wrap align-items-center gap-3 p-3 mb-4">
+                                <span class="icon-box mb-0"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                                <span class="me-auto min-w-0">
+                                    <strong class="d-block small">Your company is subscribed here</strong>
+                                    <span class="small text-secondary">@subscriptionText</span>
+                                </span>
+                                <a asp-area="Company" asp-controller="Subscriptions" asp-action="Index" class="btn btn-light border btn-sm">Manage subscription</a>
+                            </div>
+                        }
+
+                        <div class="tab-content">
+                            @for (var i = 0; i < monthTabs.Count; i++)
+                            {
+                                var months = monthTabs[i];
+                                <div class="tab-pane fade @(i == activeGroup ? "show active" : null)" id="months-@months" role="tabpanel" aria-labelledby="months-@months-tab">
+                                    <div class="row row-cols-1 row-cols-md-2 g-4 justify-content-center">
+                                        @foreach (var package in Model.Packages.Where(p => p.Prices.Any(o => o.Months == months)))
+                                        {
+                                            var option = package.Prices.First(o => o.Months == months);
+                                            var isCurrent = companySubscription?.PackageId == package.Id && companySubscription.Months == months;
+                                            var isScheduled = companySubscription?.ScheduledPackageId == package.Id && companySubscription.ScheduledMonths == months;
+                                            <div class="col">
+                                                <div class="package-plan h-100 d-flex flex-column @(Model.CanSubscribe && isCurrent ? "is-current" : null)" style="--package-color: @package.Color">
+                                                    <div class="package-plan-top p-4">
+                                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                                            <span class="package-dot flex-shrink-0"></span>
+                                                            <h3 class="h5 mb-0 me-auto text-break">@package.Name</h3>
+                                                            @if (Model.CanSubscribe && isCurrent)
+                                                            {
+                                                                <span class="package-current-badge"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Your plan</span>
+                                                            }
+                                                            else if (Model.CanSubscribe && isScheduled)
+                                                            {
+                                                                <span class="package-current-badge"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Starts @(companySubscription!.ScheduledStartDate?.ToString("d MMM"))</span>
+                                                            }
+                                                        </div>
+                                                        @if (!string.IsNullOrWhiteSpace(package.Description))
+                                                        {
+                                                            <p class="small text-secondary line-clamp-2 mb-0">@package.Description</p>
+                                                        }
+                                                        <div class="mt-4">
+                                                            <partial name="_PackagePrice" model="(option.MonthlyPrice, option.Price, option.Months, option.OriginalPrice, option.DiscountPercent)" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="p-4 d-flex flex-column flex-grow-1">
+                                                        <div class="mb-4">
+                                                            <partial name="_PackageEntitlements" model="(package.DeskCount, package.MeetingRoomHoursPerMonth, package.PrivateOfficeCount)" />
+                                                        </div>
+                                                        @if (Model.CanSubscribe && companySubscription is null)
+                                                        {
+                                                            <a asp-area="Company" asp-controller="Subscriptions" asp-action="Create" asp-route-packageId="@package.Id" asp-route-months="@months" class="btn package-btn w-100 mt-auto">Subscribe</a>
+                                                        }
+                                                        else if (Model.CanSubscribe && (isCurrent || isScheduled))
+                                                        {
+                                                            @* The company's plan: no Subscribe, a link to manage it *@
+                                                            <div class="package-current-box mt-auto">
+                                                                <strong class="d-flex align-items-center gap-2 small"><i class="bi bi-check-circle-fill package-current-icon" aria-hidden="true"></i>@(isCurrent ? "Subscribed" : "Scheduled")</strong>
+                                                                <div class="d-flex flex-wrap align-items-center gap-2 small mt-1">
+                                                                    @if (isScheduled)
+                                                                    {
+                                                                        <span class="text-secondary me-auto"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Starts @(companySubscription!.ScheduledStartDate?.ToString("d MMM yyyy"))</span>
+                                                                    }
+                                                                    else if (companySubscription!.AutoRenew)
+                                                                    {
+                                                                        <span class="text-secondary me-auto"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Renews @companySubscription.EndDate.ToString("d MMM yyyy")</span>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span class="text-secondary me-auto"><i class="bi bi-calendar-x me-1" aria-hidden="true"></i>Ends @companySubscription.EndDate.ToString("d MMM yyyy")</span>
+                                                                    }
+                                                                    <a asp-area="Company" asp-controller="Subscriptions" asp-action="Index" class="package-current-link fw-semibold text-decoration-none text-nowrap">Manage <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                                                                </div>
+                                                            </div>
+                                                        }
+                                                        else if (Model.CanSubscribe && companySubscription!.CanChangePackage)
+                                                        {
+                                                            <a asp-area="Company" asp-controller="Subscriptions" asp-action="ChangeConfirm" asp-route-id="@companySubscription.SubscriptionId" asp-route-packageId="@package.Id" asp-route-months="@months" class="btn btn-outline-secondary w-100 mt-auto"><i class="bi bi-arrow-left-right me-1" aria-hidden="true"></i>Switch to this plan</a>
+                                                        }
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div class="mb-4">
-                                                <partial name="_PackageEntitlements" model="(package.DeskCount, package.MeetingRoomHoursPerMonth, package.PrivateOfficeHoursPerMonth)" />
-                                            </div>
-                                            @if (Model.CanSubscribe)
-                                            {
-                                                <a asp-area="Company" asp-controller="Subscriptions" asp-action="Create" asp-route-packageId="@package.Id" class="btn btn-primary mt-auto">Subscribe</a>
-                                            }
-                                        </div>
+                                        }
                                     </div>
                                 </div>
                             }
                         </div>
                     </div>
                 </div>
+            }
+
+            @if (Model.ReviewSummary.ReviewCount > 0 || Model.ReviewableBooking is not null)
+            {
+                var shownCount = Model.ReviewRating is null ? Model.ReviewSummary.ReviewCount : Model.StarCounts[Model.ReviewRating.Value - 1];
+                <partial name="_ReviewsCard" model="(Model.ReviewSummary, Model.StarCounts, Model.ReviewRating, Model.Reviews, shownCount, Model.ReviewableBooking)" />
             }
         </div>
 
@@ -272,15 +486,20 @@
                 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
                     @if (hasMap)
                     {
-                        <div class="map-box" data-map data-lat="@Model.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                             data-lng="@Model.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
+                        <div class="map-box" data-map data-lat="@Model.Latitude?.ToString(CultureInfo.InvariantCulture)"
+                             data-lng="@Model.Longitude?.ToString(CultureInfo.InvariantCulture)"></div>
                     }
                     <div class="card-body p-4 small">
-                        <span class="info-label">Address</span>
-                        <p class="mb-3">@Model.Address, @Model.District / @Model.City</p>
+                        <p class="d-flex gap-2 mb-2">
+                            <i class="bi bi-geo-alt-fill text-primary" aria-hidden="true"></i>
+                            <span>@Model.Address, @Model.District / @Model.City</span>
+                        </p>
+                        <a href="@directionsUrl" target="_blank" rel="noopener" class="d-inline-flex align-items-center gap-2 link-accent fw-semibold text-decoration-none mb-3">
+                            <i class="bi bi-sign-turn-right-fill" aria-hidden="true"></i>Get directions
+                        </a>
                         <div class="row g-3">
-                            <div class="col-6"><span class="info-label">Phone</span><a href="tel:@Model.Phone" class="text-body">@Model.Phone</a></div>
-                            <div class="col-6"><span class="info-label">Email</span><a href="mailto:@Model.Email" class="text-body text-break">@Model.Email</a></div>
+                            <div class="col-12 col-sm-6"><span class="info-label">Phone</span><a href="tel:@Model.Phone" class="text-body">@Model.Phone</a></div>
+                            <div class="col-12 col-sm-6"><span class="info-label">Email</span><a href="mailto:@Model.Email" class="text-body text-break">@Model.Email</a></div>
                         </div>
                     </div>
                 </div>
@@ -322,3 +541,21 @@
         </aside>
     </div>
 </div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/glightbox/glightbox.min.css" />
+    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+}
+
+@section Scripts {
+    <script src="~/lib/glightbox/glightbox.min.js"></script>
+    <script src="~/lib/flatpickr/flatpickr.min.js"></script>
+    <script src="~/js/date-filter.js" asp-append-version="true"></script>
+    <script src="~/js/photo-viewer.js" asp-append-version="true"></script>
+    <script src="~/js/venue-page.js" asp-append-version="true"></script>
+    @if (hasMap)
+    {
+        <script src="~/js/venue-map.js" asp-append-version="true"></script>
+        <partial name="_GoogleMapsScript" />
+    }
+}

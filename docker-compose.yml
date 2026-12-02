@@ -25,8 +25,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Seed__Admin__Password: ${ADMIN_PASSWORD}
+      # Address used in the reminder emails
+      App__BaseUrl: http://localhost:8080
       Email__Host: smtp4dev
       Email__Port: 25
+      GoogleMaps__ApiKey: ${GOOGLE_MAPS_API_KEY}
+      GoogleMaps__MapId: ${GOOGLE_MAPS_MAP_ID}
     ports:
       - "8080:8080"
     volumes:
@@ -42,6 +46,9 @@ services:
   smtp4dev:
     image: rnwood/smtp4dev:v3
     container_name: coworkinghub-mail
+    environment:
+      # Show HTML emails as they are (no sanitising)
+      ServerOptions__DisableMessageSanitisation: "true"
     ports:
       - "5000:80"
       - "2525:25"

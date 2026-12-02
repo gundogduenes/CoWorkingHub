@@ -1,17 +1,14 @@
 ﻿using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services;
-using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Reviews;
 using CoWorkingHub.Services.Venues;
 using CoWorkingHub.ViewModels.Admin;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CoWorkingHub.Areas.Admin.Controllers;
 
 // Admin: venues, suspension and manager assignment.
-[Area("Admin")]
-[Authorize(Roles = AppRoles.Admin)]
-public class VenuesController(IVenueAdminService venueAdminService) : Controller
+public class VenuesController(IVenueAdminService venueAdminService, IReviewService reviewService) : AdminBaseController
 {
     [HttpGet]
     public async Task<IActionResult> Index(VenueStatus? status, string? query)
@@ -28,6 +25,8 @@ public class VenuesController(IVenueAdminService venueAdminService) : Controller
             return NotFound();
         }
 
+        model.ReviewSummary = await reviewService.GetVenueSummaryAsync(id);
+        model.StarCounts = await reviewService.GetStarCountsAsync(id);
         return View(model);
     }
 

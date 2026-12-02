@@ -15,7 +15,8 @@ public class VenueApplication
     public string Phone { get; set; } = default!;
     public string Email { get; set; } = default!;
     public List<string> PhotoUrls { get; set; } = new();
-    public List<string> Amenities { get; set; } = new();
+    public double? Latitude { get; set; }
+    public double? Longitude { get; set; }
     public int SharedDeskCount { get; set; }
     public int PrivateOfficeCount { get; set; }
     public int MeetingRoomCount { get; set; }
@@ -28,4 +29,6 @@ public class VenueApplication
     public Guid? VenueId { get; set; }
     public Venue? Venue { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public ICollection<Amenity> Amenities { get; set; } = new List<Amenity>();
 }

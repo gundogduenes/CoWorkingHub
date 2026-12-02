@@ -12,10 +12,29 @@ if (workingHoursForm) {
         const hours = day.querySelector("[data-day-hours]");
         const note = day.querySelector("[data-day-note]");
         const noHours = closed.checked || allDay.checked;
+        const [open, close] = hours.querySelectorAll("select");
+
+        // Closing hours before or at the opening hour can't be picked.
+        // The Tom Select list is changed in place; rebuilding it would mix up the option order.
+        const closeList = close.tomselect;
+        Object.values(closeList.options).forEach(function (option) {
+            closeList.updateOption(option.value, {
+                value: option.value,
+                text: option.text,
+                disabled: Number(option.value) <= Number(open.value)
+            });
+        });
+        if (Number(close.value) <= Number(open.value)) {
+            closeList.setValue(String(Number(open.value) + 1), true);
+        }
 
         hours.hidden = noHours;
-        hours.querySelectorAll("select").forEach(function (select) {
-            select.disabled = noHours;
+        [open, close].forEach(function (select) {
+            if (noHours) {
+                select.tomselect.disable();
+            } else {
+                select.tomselect.enable();
+            }
         });
         note.hidden = !noHours;
         note.textContent = closed.checked ? "Closed all day" : "Open all day";
@@ -31,6 +50,11 @@ if (workingHoursForm) {
                 }
                 updateDay(day);
             });
+        });
+
+        // A new opening hour updates the closing list
+        day.querySelector("[data-day-hours] select").addEventListener("change", function () {
+            updateDay(day);
         });
 
         updateDay(day);
@@ -74,8 +98,8 @@ if (workingHoursForm) {
 const policyForm = document.querySelector("[data-cancellation-policy]");
 
 if (policyForm) {
-    const hoursInput = document.getElementById("FreeCancellationHours");
-    const percentInput = document.getElementById("LateCancellationRefundPercent");
+    const hoursInput = policyForm.querySelector("[data-policy-hours]");
+    const percentInput = policyForm.querySelector("[data-policy-percent]");
 
     function updatePreview() {
         const hours = Number(hoursInput.value) || 0;
@@ -92,55 +116,81 @@ if (policyForm) {
     updatePreview();
 }
 
-// ----- Venue details: cover photo -----
-const coverInput = document.querySelector("[data-cover-input]");
+// ----- Venue details and space form: drag the photos to change their order, the first one is the cover -----
+const photoSort = document.querySelector("[data-photo-sort]");
 
-if (coverInput) {
-    document.querySelectorAll("[data-cover-url]").forEach(function (button) {
-        button.addEventListener("click", function () {
-            const tile = button.closest("[data-photo-tile]");
+if (photoSort && typeof Sortable !== "undefined") {
+    Sortable.create(photoSort, {
+        // The remove button inside a photo is not a drag handle
+        filter: "label",
+        preventOnFilter: false,
+        delay: 200,
+        delayOnTouchOnly: true,
+        animation: 150,
+        onEnd: function () {
+            // The cover can't be removed; after the drop so the browser doesn't undo it
+            setTimeout(function () {
+                photoSort.querySelector("[data-remove-photo]").checked = false;
+            }, 0);
+        }
+    });
+}
 
-            document.querySelectorAll("[data-photo-tile].is-cover").forEach(function (other) {
-                other.classList.remove("is-cover");
+// ----- Zones and spaces: zone tabs, bookable switch, edit panel -----
+// The open zone goes into the address
+document.querySelectorAll("[data-zone-tab]").forEach(function (tab) {
+    tab.addEventListener("shown.bs.tab", function () {
+        history.replaceState(null, "", tab.dataset.zoneUrl);
+    });
+});
+
+// Drag the zone tabs to change their order, then save it
+const zoneSort = document.querySelector("[data-zone-sort]");
+
+if (zoneSort && typeof Sortable !== "undefined") {
+    Sortable.create(zoneSort, {
+        // "No zone" has no id and stays first
+        draggable: "[data-zone-id]",
+        delay: 200,
+        delayOnTouchOnly: true,
+        animation: 150,
+        onEnd: function (event) {
+            if (event.oldIndex === event.newIndex) {
+                return;
+            }
+
+            const form = document.querySelector("[data-zone-order-form]");
+            zoneSort.querySelectorAll("[data-zone-id]").forEach(function (item) {
+                const input = document.createElement("input");
+                input.type = "hidden";
+                input.name = "Ids";
+                input.value = item.dataset.zoneId;
+                form.append(input);
             });
 
-            // The cover can't be removed
-            tile.classList.add("is-cover");
-            tile.querySelector("[data-remove-photo]").checked = false;
-            coverInput.value = button.dataset.coverUrl;
-        });
+            // Keep the open tab after the reload, "No zone" has no id
+            const activeItem = zoneSort.querySelector(".nav-link.active").closest("li");
+            const isNoZone = !activeItem.hasAttribute("data-zone-id");
+            form.querySelector("[data-return-zone]").value = isNoZone ? "" : activeItem.dataset.zoneId;
+            form.querySelector("[data-return-no-zone]").value = isNoZone ? "true" : "false";
+            form.submit();
+        }
     });
 }
 
-// ----- Zones and spaces: fill the modal with the clicked space or zone -----
-const maintenanceModal = document.getElementById("maintenanceModal");
+// Bookable switch: off asks for a maintenance note, on ends maintenance
+document.querySelectorAll("[data-bookable-switch]").forEach(function (box) {
+    box.addEventListener("change", function () {
+        if (box.checked) {
+            box.form.submit();
+            return;
+        }
 
-if (maintenanceModal) {
-    maintenanceModal.addEventListener("show.bs.modal", function (event) {
-        const button = event.relatedTarget;
-
-        maintenanceModal.querySelector("[data-space-id]").value = button.dataset.spaceId;
-        maintenanceModal.querySelector("[data-space-name]").textContent = button.dataset.spaceName;
-        maintenanceModal.querySelector("textarea").value = "";
-        // Upcoming bookings of the space stay valid
-        const upcoming = Number(button.dataset.upcoming) || 0;
-        const upcomingNote = maintenanceModal.querySelector("[data-upcoming-note]");
-
-        upcomingNote.hidden = upcoming === 0;
-        upcomingNote.textContent = upcoming === 1 ? "1 upcoming booking stays valid." : upcoming + " upcoming bookings stay valid.";
+        // The switch stays on until the maintenance dialog is confirmed
+        box.checked = true;
+        box.form.requestSubmit();
     });
-}
-
-const renameZoneModal = document.getElementById("renameZoneModal");
-
-if (renameZoneModal) {
-    renameZoneModal.addEventListener("show.bs.modal", function (event) {
-        const button = event.relatedTarget;
-
-        renameZoneModal.querySelector("[data-zone-id]").value = button.dataset.zoneId;
-        renameZoneModal.querySelector("[data-zone-name]").value = button.dataset.zoneName;
-    });
-}
+});
 
 // ----- Space form: a desk is for one person -----
 const spaceForm = document.querySelector("[data-space-form]");
@@ -148,121 +198,92 @@ const spaceForm = document.querySelector("[data-space-form]");
 if (spaceForm) {
     const capacity = spaceForm.querySelector("[data-space-capacity]");
     const deskNote = spaceForm.querySelector("[data-desk-note]");
+    const hourlyFields = spaceForm.querySelectorAll("[data-hourly-field]");
+    const officeFields = spaceForm.querySelectorAll("[data-office-field]");
 
     function updateCapacity() {
-        const isDesk = spaceForm.querySelector("[data-space-type]:checked")?.value === "Desk";
+        const type = spaceForm.querySelector("[data-space-type]:checked")?.value;
+        const isDesk = type === "Desk";
 
         if (isDesk) {
             capacity.value = 1;
         }
         capacity.readOnly = isDesk;
         deskNote.hidden = !isDesk;
+
+        // Private offices are rented by the month, so they have a monthly price instead of the hourly fields
+        hourlyFields.forEach(function (field) {
+            field.hidden = type === "PrivateOffice";
+        });
+        officeFields.forEach(function (field) {
+            field.hidden = type !== "PrivateOffice";
+        });
     }
 
     spaceForm.querySelectorAll("[data-space-type]").forEach(function (radio) {
         radio.addEventListener("change", updateCapacity);
     });
     updateCapacity();
-}
 
-// ----- Bookings: fill the cancel and move modals with the clicked booking -----
-const cancelModal = document.getElementById("cancelModal");
+    // Add only: desks can be added in bulk; more than one shows the start number and the names
+    const quantity = spaceForm.querySelector("[data-space-quantity]");
 
-if (cancelModal) {
-    cancelModal.addEventListener("show.bs.modal", function (event) {
-        const button = event.relatedTarget;
+    if (quantity) {
+        const quantityRow = spaceForm.querySelector("[data-quantity-row]");
+        const name = spaceForm.querySelector("[data-space-name]");
+        const startNumber = spaceForm.querySelector("[data-start-number]");
+        const startInput = spaceForm.querySelector("[data-start-input]");
+        const preview = spaceForm.querySelector("[data-name-preview]");
 
-        cancelModal.querySelector("[data-booking-id]").value = button.dataset.bookingId;
-        cancelModal.querySelector("[data-booking-text]").textContent = button.dataset.bookingText;
-        cancelModal.querySelector("[data-amount]").textContent = button.dataset.amount;
-        cancelModal.querySelector("textarea").value = "";
-    });
-}
+        function updateNumbers() {
+            const count = Number(quantity.value) || 1;
+            const start = Number(startInput.value) || 0;
+            const text = name.value.trim();
 
-const moveModal = document.getElementById("moveModal");
+            startNumber.hidden = count < 2;
+            preview.hidden = count < 2 || text === "";
+            preview.textContent = text + " " + start + " to " + text + " " + (start + count - 1);
+        }
 
-if (moveModal) {
-    const select = moveModal.querySelector("[data-move-options]");
-    const submit = moveModal.querySelector("[data-move-submit]");
+        // Meeting rooms and offices are added one by one
+        function updateQuantityRow() {
+            const isDesk = spaceForm.querySelector("[data-space-type]:checked")?.value === "Desk";
 
-    moveModal.addEventListener("show.bs.modal", async function (event) {
-        const button = event.relatedTarget;
-
-        moveModal.querySelector("[data-booking-id]").value = button.dataset.bookingId;
-        moveModal.querySelector("[data-space-name]").textContent = button.dataset.spaceName;
-        moveModal.querySelector("[data-booking-text]").textContent = button.dataset.bookingText;
-
-        select.innerHTML = "";
-        select.add(new Option("Loading...", ""));
-        select.disabled = true;
-        submit.disabled = true;
-
-        // Free spaces of the same type, grouped by zone
-        const response = await fetch(button.dataset.optionsUrl);
-        const spaces = response.ok ? await response.json() : [];
-        const groups = {};
-
-        select.innerHTML = "";
-        select.add(new Option(spaces.length > 0 ? "Choose a free space" : "No free space for this time", ""));
-
-        spaces.forEach(function (space) {
-            const zone = space.zoneName || "Other";
-
-            if (!groups[zone]) {
-                groups[zone] = document.createElement("optgroup");
-                groups[zone].label = zone;
-                select.append(groups[zone]);
+            if (!isDesk) {
+                quantity.value = 1;
             }
-            groups[zone].append(new Option(space.name, space.id));
-        });
+            quantityRow.hidden = !isDesk;
+            updateNumbers();
+        }
 
-        select.disabled = spaces.length === 0;
-        submit.disabled = spaces.length === 0;
-    });
+        [quantity, startInput, name].forEach(function (input) {
+            input.addEventListener("input", updateNumbers);
+        });
+        spaceForm.querySelectorAll("[data-space-type]").forEach(function (radio) {
+            radio.addEventListener("change", updateQuantityRow);
+        });
+        updateQuantityRow();
+    }
 }
 
-// Change desk modal on the subscribers page
-const deskModal = document.getElementById("deskModal");
+// Booking details drawer: loads the clicked booking
+const bookingDrawer = document.querySelector("[data-booking-drawer]");
 
-if (deskModal) {
-    const select = deskModal.querySelector("[data-desk-options]");
-    const submit = deskModal.querySelector("[data-desk-submit]");
+if (bookingDrawer) {
+    const drawerBody = bookingDrawer.querySelector("[data-booking-drawer-body]");
 
-    deskModal.addEventListener("show.bs.modal", async function (event) {
-        const button = event.relatedTarget;
-        const zone = button.dataset.zoneName;
+    bookingDrawer.addEventListener("show.bs.offcanvas", async function (event) {
+        drawerBody.innerHTML = '<div class="text-center py-5"><span class="spinner-border text-secondary" role="status"></span></div>';
 
-        deskModal.querySelector("[data-allocation-id]").value = button.dataset.allocationId;
-        deskModal.querySelector("[data-desk-text]").textContent = zone ? button.dataset.deskName + " · " + zone : button.dataset.deskName;
-        deskModal.querySelector("[data-desk-name]").textContent = button.dataset.deskName;
-        deskModal.querySelector("[data-subscription-text]").textContent = button.dataset.subscriptionText;
-
-        select.innerHTML = "";
-        select.add(new Option("Loading...", ""));
-        select.disabled = true;
-        submit.disabled = true;
-
-        // Desks free for the whole period, grouped by zone
-        const response = await fetch(button.dataset.optionsUrl);
-        const desks = response.ok ? await response.json() : [];
-        const groups = {};
-
-        select.innerHTML = "";
-        select.add(new Option(desks.length > 0 ? "Choose a free desk" : "No free desk for this period", ""));
-
-        desks.forEach(function (desk) {
-            const zoneName = desk.zoneName || "Other";
-
-            if (!groups[zoneName]) {
-                groups[zoneName] = document.createElement("optgroup");
-                groups[zoneName].label = zoneName;
-                select.append(groups[zoneName]);
+        try {
+            const response = await fetch(event.relatedTarget.dataset.detailsUrl);
+            if (!response.ok) {
+                throw new Error(response.statusText);
             }
-            groups[zoneName].append(new Option(desk.name, desk.id));
-        });
-
-        select.disabled = desks.length === 0;
-        submit.disabled = desks.length === 0;
+            drawerBody.innerHTML = await response.text();
+        } catch (error) {
+            drawerBody.innerHTML = '<p class="text-secondary text-center py-5 mb-0">The booking could not be loaded.</p>';
+        }
     });
 }
 
@@ -280,24 +301,103 @@ if (packageForm && packagePreview) {
                 packagePreview.style.setProperty("--package-color", value);
                 return;
             }
-            if (key === "months") {
-                value = value === "1" ? "1 month" : value + " months";
-            }
-            if (key === "price") {
-                value = Number(value || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
-            }
-
             const target = packagePreview.querySelector('[data-preview="' + key + '"]');
             target.textContent = value;
 
             // Entitlement rows show only when above 0
             const row = packagePreview.querySelector('[data-preview-row="' + key + '"]');
             if (row) {
-                row.classList.toggle("d-none", !(Number(value) > 0));
+                row.hidden = !(Number(value) > 0);
             }
+        });
+
+        updatePriceOptions();
+    }
+
+    // Month options: the saving is against the monthly price of the shortest option
+    const priceRows = packageForm.querySelector("[data-price-rows]");
+
+    function updatePriceOptions() {
+        const money = { maximumFractionDigits: 2 };
+        const options = [];
+
+        priceRows.querySelectorAll("[data-price-row]").forEach(function (row) {
+            const months = Number(row.querySelector("[data-price-months]").value);
+            const price = Number(row.querySelector("[data-price-amount]").value);
+            options.push({ row: row, months: months, price: price });
+        });
+
+        const valid = options.filter(function (o) { return o.months >= 1 && o.months <= 12 && o.price > 0; });
+        valid.sort(function (a, b) { return a.months - b.months; });
+        const baseMonthly = valid.length > 0 ? valid[0].price / valid[0].months : 0;
+
+        options.forEach(function (o) {
+            const pill = o.row.querySelector("[data-price-save]");
+            const percent = valid.includes(o) && baseMonthly > 0 ? Math.round((1 - (o.price / o.months) / baseMonthly) * 100) : 0;
+            o.percent = percent;
+            pill.hidden = percent <= 0;
+            pill.textContent = "Save " + percent + "%";
+        });
+
+        // Preview: one row per option, shortest first
+        const list = packagePreview.querySelector("[data-preview-options]");
+        list.replaceChildren();
+        valid.forEach(function (o) {
+            const item = document.createElement("div");
+            item.className = "package-option-row";
+            const label = document.createElement("strong");
+            label.className = "me-auto";
+            label.textContent = o.months === 1 ? "1 month" : o.months + " months";
+            item.append(label);
+            if (o.percent > 0) {
+                const pill = document.createElement("span");
+                pill.className = "save-pill";
+                pill.textContent = "Save " + o.percent + "%";
+                item.append(pill);
+            }
+            const price = document.createElement("span");
+            price.className = "text-nowrap";
+            price.textContent = "₺" + (o.price / o.months).toLocaleString("en-US", money) + " / mo";
+            item.append(price);
+            list.append(item);
         });
     }
 
+    // Names must stay Prices[0..n] after adding or removing a row
+    function renumberPriceRows() {
+        const rows = priceRows.querySelectorAll("[data-price-row]");
+        rows.forEach(function (row, index) {
+            row.querySelector("[data-price-months]").name = "Prices[" + index + "].Months";
+            row.querySelector("[data-price-amount]").name = "Prices[" + index + "].Price";
+            row.querySelector('input[name="__Invariant"]').value = "Prices[" + index + "].Price";
+            row.querySelector("[data-remove-price]").hidden = rows.length === 1;
+        });
+        packageForm.querySelector("[data-add-price]").disabled = rows.length >= 12;
+    }
+
+    packageForm.querySelector("[data-add-price]").addEventListener("click", function () {
+        const rows = priceRows.querySelectorAll("[data-price-row]");
+        const copy = rows[rows.length - 1].cloneNode(true);
+        const lastMonths = Number(rows[rows.length - 1].querySelector("[data-price-months]").value) || 0;
+        copy.querySelector("[data-price-months]").value = Math.min(lastMonths + 1, 12);
+        copy.querySelector("[data-price-amount]").value = "";
+        priceRows.append(copy);
+        renumberPriceRows();
+        updatePriceOptions();
+        copy.querySelector("[data-price-amount]").focus();
+    });
+
+    priceRows.addEventListener("click", function (event) {
+        const button = event.target.closest("[data-remove-price]");
+        if (!button) {
+            return;
+        }
+        button.closest("[data-price-row]").remove();
+        renumberPriceRows();
+        updatePriceOptions();
+    });
+
     packageForm.addEventListener("input", updatePackagePreview);
+    renumberPriceRows();
     updatePackagePreview();
 }

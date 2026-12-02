@@ -1,17 +1,21 @@
 ﻿@model AddCardViewModel
 @{
-    ViewData["Title"] = "Add Card";
+    ViewData["Title"] = "Add card";
     var returnUrl = ViewData["ReturnUrl"] as string;
 
     var testCards = new (string Number, string Text)[]
     {
         ("4242 4242 4242 4242", "Visa"),
         ("5555 5555 5555 4444", "Mastercard"),
-        ("9792 0300 0000 0000", "Troy"),
-        ("4000 0000 0000 0002", "Declined"),
-        ("4000 0000 0000 9995", "Insufficient funds")
+        ("9792 0300 0000 0000", "Troy")
     };
 }
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a href="@(Url.IsLocalUrl(returnUrl) ? returnUrl : Url.Action("Index"))" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Back
+    </a>
+</div>
 
 <div class="row g-4">
     <div class="col-xl-7">
@@ -32,7 +36,7 @@
                         <label asp-for="CardNumber" class="form-label">Card number</label>
                         <div class="position-relative">
                             <input asp-for="CardNumber" class="form-control" inputmode="numeric" autocomplete="cc-number" placeholder="0000 0000 0000 0000" />
-                            <span class="badge rounded-pill bg-soft position-absolute top-50 end-0 translate-middle-y me-2" data-card-brand hidden></span>
+                            <span class="badge rounded-pill bg-soft text-body fw-medium position-absolute top-50 end-0 translate-middle-y me-2" data-card-brand hidden></span>
                         </div>
                         <span asp-validation-for="CardNumber" class="text-danger small"></span>
                     </div>
@@ -78,7 +82,7 @@
 
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
-                <h2 class="h6 mb-0 me-1">Test cards</h2>
+                <h2 class="h5 mb-0 me-1">Test cards</h2>
                 <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis">Test mode</span>
             </div>
             <ul class="list-group list-group-flush small">
@@ -94,5 +98,5 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/lib/imask/imask.min.js"></script>
-    <script src="~/js/payment-card.js"></script>
+    <script src="~/js/payment-card.js" asp-append-version="true"></script>
 }

@@ -1,6 +1,6 @@
 ﻿@model MyCompanyViewModel
 @{
-    ViewData["Title"] = "My Company";
+    ViewData["Title"] = "My company";
     Layout = "_AccountLayout";
 }
 
@@ -27,7 +27,7 @@
                 </div>
                 @if (isAdmin)
                 {
-                    <a asp-area="Company" asp-controller="Dashboard" asp-action="Index" class="btn btn-primary"><i class="bi bi-briefcase me-1" aria-hidden="true"></i>Open company panel</a>
+                    <a asp-area="Company" asp-controller="Dashboard" asp-action="Index" class="btn btn-primary flex-grow-1 flex-sm-grow-0"><i class="bi bi-briefcase me-1" aria-hidden="true"></i>Open company panel</a>
                 }
             </div>
 
@@ -56,7 +56,11 @@
     {
         <div class="card-body p-5 text-center">
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
-            <h3 class="h5 mb-4">You are not in a company</h3>
+            <h2 class="h5 mb-3">You are not in a company</h2>
+            @if (!string.IsNullOrEmpty(Model.BlockedReason))
+            {
+                <p class="text-secondary mb-3">@Model.BlockedReason</p>
+            }
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 @if (Model.CanAddCompany)
                 {

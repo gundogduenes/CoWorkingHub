@@ -20,7 +20,7 @@ public class Subscription
     public decimal Price { get; set; }
     public decimal CommissionRate { get; set; }
     public int MeetingRoomHoursPerMonth { get; set; }
-    public int PrivateOfficeHoursPerMonth { get; set; }
+    public int PrivateOfficeCount { get; set; }
     public int DeskCount { get; set; }
 
     public DateOnly StartDate { get; set; }

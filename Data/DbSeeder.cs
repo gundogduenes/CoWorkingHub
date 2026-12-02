@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Data;
 
-// Adds the platform settings and the admin user if they are missing.
+// Adds the platform settings, the amenities and the admin user if they are missing.
 public static class DbSeeder
 {
     public static async Task SeedAsync(IServiceProvider services)
@@ -25,6 +25,38 @@ public static class DbSeeder
                 SubscriptionCommissionRate = configuration.GetValue("Seed:SubscriptionCommissionRate", 8m)
             });
             logger.LogInformation("Platform settings created.");
+        }
+
+        if (!await db.Amenities.AnyAsync())
+        {
+            // Amenities venues can choose; the admin can add more on the Amenities page.
+            db.Amenities.AddRange(
+                new Amenity { Name = "Wi-Fi", Icon = "bi-wifi" },
+                new Amenity { Name = "Coffee & Tea", Icon = "bi-cup-hot" },
+                new Amenity { Name = "Kitchen", Icon = "bi-egg-fried" },
+                new Amenity { Name = "Snacks & Drinks", Icon = "bi-cup-straw" },
+                new Amenity { Name = "Printer", Icon = "bi-printer" },
+                new Amenity { Name = "Monitors", Icon = "bi-display" },
+                new Amenity { Name = "Projector", Icon = "bi-projector" },
+                new Amenity { Name = "Whiteboard", Icon = "bi-easel" },
+                new Amenity { Name = "Video Conferencing", Icon = "bi-camera-video" },
+                new Amenity { Name = "Phone Booths", Icon = "bi-telephone" },
+                new Amenity { Name = "Power Outlets", Icon = "bi-plug" },
+                new Amenity { Name = "Air Conditioning", Icon = "bi-snow" },
+                new Amenity { Name = "Heating", Icon = "bi-thermometer-sun" },
+                new Amenity { Name = "Parking", Icon = "bi-p-square" },
+                new Amenity { Name = "Bike Parking", Icon = "bi-bicycle" },
+                new Amenity { Name = "EV Charging", Icon = "bi-ev-station" },
+                new Amenity { Name = "Lockers", Icon = "bi-lock" },
+                new Amenity { Name = "24/7 Access", Icon = "bi-clock" },
+                new Amenity { Name = "Accessible", Icon = "bi-universal-access" },
+                new Amenity { Name = "Reception", Icon = "bi-person-badge" },
+                new Amenity { Name = "Security", Icon = "bi-shield-check" },
+                new Amenity { Name = "Mail Handling", Icon = "bi-mailbox" },
+                new Amenity { Name = "Event Space", Icon = "bi-people" },
+                new Amenity { Name = "Outdoor Terrace", Icon = "bi-sun" },
+                new Amenity { Name = "Game Room", Icon = "bi-controller" });
+            logger.LogInformation("Amenities created.");
         }
 
         // The admin password comes from User Secrets (local) or .env (Docker), never from a file.

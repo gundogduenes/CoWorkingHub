@@ -14,6 +14,9 @@ public interface IPackageService
 
     Task<int> GetMaxDeskCountAsync(Guid venueId);
 
+    // Private offices of the venue, the limit of a package
+    Task<int> GetOfficeCountAsync(Guid venueId);
+
     Task<ServiceResult> CreateAsync(Guid userId, Guid venueId, PackageFormViewModel model);
 
     Task<ServiceResult> UpdateAsync(Guid userId, Guid venueId, Guid packageId, PackageFormViewModel model);

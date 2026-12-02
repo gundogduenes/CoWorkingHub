@@ -1,16 +1,22 @@
 ﻿@model WorkingHoursViewModel
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
-    ViewData["Title"] = "Working Hours";
+    ViewData["Title"] = "Working hours";
 
     // Whole hours; 24:00 is midnight
     var openHours = Enumerable.Range(0, 24).Select(h => new SelectListItem($"{h:00}:00", h.ToString())).ToList();
     var closeHours = Enumerable.Range(1, 24).Select(h => new SelectListItem($"{h:00}:00", h.ToString())).ToList();
 }
 
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <button type="submit" form="workingHoursForm" class="btn btn-primary ms-auto">
+        <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save changes
+    </button>
+</div>
+
 <div class="row g-4">
     <div class="col-xxl-8">
-        <form asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" method="post" class="card border-0 rounded-4 shadow-sm" data-working-hours>
+        <form asp-area="Venue" asp-controller="WorkingHours" asp-action="Index" method="post" id="workingHoursForm" class="card border-0 rounded-4 shadow-sm" data-working-hours>
             <div class="card-header bg-transparent px-4 py-3">
                 <h2 class="h5 mb-0">Opening hours</h2>
             </div>
@@ -35,18 +41,15 @@
                         </div>
                         <div class="ms-sm-auto" data-day-hours>
                             <div class="d-flex align-items-center gap-2">
-                                <select asp-for="Days[i].OpenHour" asp-items="openHours" class="form-select form-select-sm hour-select" aria-label="Opening time on @Model.Days[i].Day"></select>
+                                <select asp-for="Days[i].OpenHour" asp-items="openHours" class="form-select form-select-sm hour-select" data-no-search aria-label="Opening time on @Model.Days[i].Day"></select>
                                 <span class="text-secondary small">to</span>
-                                <select asp-for="Days[i].CloseHour" asp-items="closeHours" class="form-select form-select-sm hour-select" aria-label="Closing time on @Model.Days[i].Day"></select>
+                                <select asp-for="Days[i].CloseHour" asp-items="closeHours" class="form-select form-select-sm hour-select" data-no-search aria-label="Closing time on @Model.Days[i].Day"></select>
                             </div>
                         </div>
                         <span class="small text-secondary ms-sm-auto" data-day-note hidden></span>
                     </div>
                 }
 
-                <div class="d-flex justify-content-end mt-4">
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                </div>
             </div>
         </form>
     </div>

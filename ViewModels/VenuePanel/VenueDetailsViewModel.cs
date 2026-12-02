@@ -39,7 +39,18 @@ public class VenueDetailsViewModel
     [Display(Name = "Email")]
     public string Email { get; set; } = string.Empty;
 
-    public List<string> Amenities { get; set; } = new();
+    public List<Guid> AmenityIds { get; set; } = new();
+
+    [StringLength(100, ErrorMessage = "Network name can be at most {1} characters long.")]
+    [Display(Name = "Network name")]
+    public string? WifiName { get; set; }
+
+    [Display(Name = "Speed")]
+    public int? WifiSpeedMbps { get; set; }
+
+    [StringLength(100, ErrorMessage = "Wi-Fi password can be at most {1} characters long.")]
+    [Display(Name = "Password")]
+    public string? WifiPassword { get; set; }
 
     // Pin on the map, optional
     [Range(35.5, 42.5, ErrorMessage = "Please pick a location in Türkiye.")]
@@ -53,7 +64,8 @@ public class VenueDetailsViewModel
 
     public List<string> RemovePhotoUrls { get; set; } = new();
 
-    public string? CoverPhotoUrl { get; set; }
+    // Saved photos in the order the manager dragged them
+    public List<string> PhotoOrder { get; set; } = new();
 
     // Display only
     public List<string> PhotoUrls { get; set; } = new();

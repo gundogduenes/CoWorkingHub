@@ -4,6 +4,10 @@ public class BookingDetailsViewModel : BookingListItemViewModel
 {
     public Guid VenueId { get; set; }
     public string Address { get; set; } = string.Empty;
+
+    // Only for a confirmed booking
+    public string? WifiName { get; set; }
+    public string? WifiPassword { get; set; }
     public decimal HourlyPrice { get; set; }
     public string? CardBrand { get; set; }
     public string? CardLast4 { get; set; }

@@ -9,6 +9,6 @@ public interface IZoneService
 
     Task<ServiceResult> DeleteAsync(Guid userId, Guid venueId, Guid zoneId);
 
-    // direction: -1 = up, 1 = down
-    Task<ServiceResult> MoveAsync(Guid userId, Guid venueId, Guid zoneId, int direction);
+    // ids = the venue's zones in the new order
+    Task<ServiceResult> ReorderAsync(Guid userId, Guid venueId, List<Guid> ids);
 }

@@ -1,0 +1,120 @@
+﻿@model AdminContactIndexViewModel
+@{
+    ViewData["Title"] = "Messages";
+
+    var filter = Model.UnreadOnly ? "unread" : "all";
+    var tabs = new (string Filter, string Text, int Count)[]
+    {
+        ("unread", "Unread", Model.UnreadCount),
+        ("all", "All", 0)
+    };
+}
+
+@* Search and read filter *@
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <div class="row g-2 align-items-center">
+            <form asp-area="Admin" asp-controller="Messages" asp-action="Index" method="get" class="col-12 col-md" role="search">
+                <input type="hidden" name="filter" value="@filter" data-ajax-part />
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+                    <input type="search" name="query" value="@Model.Query" class="form-control" placeholder="Name, email or subject" aria-label="Search messages" />
+                </div>
+                <button type="submit" class="visually-hidden">Search</button>
+            </form>
+            <div class="col-12 col-md-auto ajax-part" data-ajax-part>
+                <nav class="nav nav-pills segmented-tabs segmented-tabs-fit flex-nowrap p-1 rounded-3" aria-label="Messages">
+                    @foreach (var tab in tabs)
+                    {
+                        <a asp-area="Admin" asp-controller="Messages" asp-action="Index" asp-route-filter="@tab.Filter" asp-route-query="@Model.Query" data-ajax-tab
+                           class="nav-link flex-fill text-nowrap d-flex align-items-center justify-content-center gap-2 @(filter == tab.Filter ? "active" : null)">
+                            @tab.Text
+                            @if (tab.Count > 0)
+                            {
+                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@tab.Count</span>
+                            }
+                        </a>
+                    }
+                </nav>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <div class="d-flex flex-wrap gap-2 mt-2" data-ajax-part>
+                <partial name="_FilterChip" model="@(("Search", Model.Query!, Url.Action("Index", new { filter })))" />
+            </div>
+        }
+    </div>
+</div>
+
+@* The filter tabs load the list without reloading the page (script.js) *@
+<div class="ajax-part" data-ajax-part>
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0">Contact messages</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.TotalCount</span>
+        </div>
+        @if (Model.Items.Count == 0)
+        {
+            <div class="card-body p-5 text-center">
+                <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+                <h2 class="h5 mb-0">@(Model.UnreadOnly ? "No unread messages" : "No messages here")</h2>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 panel-table table-stack">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Sender</th>
+                            <th>Subject</th>
+                            <th>Message</th>
+                            <th>Received</th>
+                            <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var message in Model.Items)
+                        {
+                            var initials = string.Concat(message.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                            <tr class="@(message.IsRead ? null : "message-unread")">
+                                <td class="ps-4 text-nowrap">
+                                    <div class="d-flex align-items-center gap-3 min-w-0">
+                                        <span class="avatar avatar-soft">@initials</span>
+                                        <div class="min-w-0">
+                                            <strong class="d-flex align-items-center gap-2 small">
+                                                @message.FullName
+                                                @if (!message.IsRead)
+                                                {
+                                                    <span class="unread-dot" title="Unread"></span>
+                                                    <span class="visually-hidden">Unread</span>
+                                                }
+                                            </strong>
+                                            <span class="d-block small text-secondary text-truncate">@message.Email</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small text-nowrap" data-label="Subject">@message.Subject</td>
+                                <td class="small" data-label="Message"><span class="d-block text-truncate review-comment-short">@message.Preview</span></td>
+                                <td class="small text-nowrap" data-label="Received">@message.CreatedAt.ToLocalTime().ToString("d MMM yyyy, HH:mm")</td>
+                                <td class="pe-4 text-end">
+                                    <a asp-area="Admin" asp-controller="Messages" asp-action="Details" asp-route-id="@message.Id" class="btn btn-light btn-sm icon-btn" aria-label="Open message">
+                                        <i class="bi bi-eye" aria-hidden="true"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="mt-3">
+            <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
+        </div>
+    }
+</div>

@@ -1,0 +1,26 @@
+﻿@model (List<SpaceOptionViewModel> Offices, List<Guid> OfficeIds, int Count)
+@* Free private offices of the period; the company picks as many as the package gives *@
+@{
+    var inputType = Model.Count == 1 ? "radio" : "checkbox";
+}
+
+<div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Private @(Model.Count == 1 ? "office" : "offices")</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Choose @Model.Count</span>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            @foreach (var office in Model.Offices)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <input type="@inputType" class="btn-check" name="OfficeIds" id="office-@office.Id" value="@office.Id" checked="@Model.OfficeIds.Contains(office.Id)" />
+                    <label class="choice-card zone-choice card rounded-4 h-100 p-3" for="office-@office.Id">
+                        <strong class="d-block">@office.Name</strong>
+                        <span class="small text-secondary">@(office.ZoneName ?? "Other spaces")</span>
+                    </label>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,18 @@
+﻿@model (decimal MonthlyPrice, decimal Price, int Months, decimal? OriginalPrice, int DiscountPercent)
+
+@* Price per month; with a discount the old monthly price is struck through next to a Save pill *@
+<div class="d-flex align-items-baseline gap-1">
+    <strong class="package-plan-price">₺@Model.MonthlyPrice.ToString("#,0.##")</strong>
+    <span class="text-secondary">/ month</span>
+</div>
+@if (Model.DiscountPercent > 0 && Model.OriginalPrice is not null)
+{
+    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+        <s class="package-plan-old small">₺@((Model.OriginalPrice.Value / Model.Months).ToString("#,0.##"))</s>
+        <span class="save-pill"><i class="bi bi-tag-fill" aria-hidden="true"></i>Save @Model.DiscountPercent%</span>
+    </div>
+}
+@if (Model.Months > 1)
+{
+    <span class="small text-secondary d-block mt-1">₺@Model.Price.ToString("#,0.##") for @Model.Months months</span>
+}

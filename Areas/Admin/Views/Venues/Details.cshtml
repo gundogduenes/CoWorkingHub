@@ -3,55 +3,62 @@
     ViewData["Title"] = Model.Name;
     ViewData["Subtitle"] = "Venue";
 
+    string Money(decimal amount) => $"₺{amount:#,0.##}";
+
     var hasMap = Model.Latitude is not null && Model.Longitude is not null;
+    var isSuspended = Model.Status == VenueStatus.Suspended;
     var managerCount = Model.Staff.Count(s => s.Role == VenueStaffRole.Manager);
-    var bannerClass = Model.Status switch
+    var bannerClass = VenueStatusDisplay.BannerClass(Model.Status);
+    var stateText = VenueStatusDisplay.Text(Model.Status, Model.PublishedAt is not null);
+    var stats = new (string Icon, int Value, string Label)[]
     {
-        VenueStatus.Active => "",
-        VenueStatus.Suspended => " is-offline is-suspended",
-        _ => " is-offline"
-    };
-    var stateText = Model.Status switch
-    {
-        VenueStatus.Active => "Live",
-        VenueStatus.Suspended => "Suspended",
-        _ => "Offline"
-    };
-    var stats = new (string Icon, string Value, string Label)[]
-    {
-        ("bi-layers", Model.ZoneCount.ToString(), "Zones"),
-        ("bi-grid-3x3-gap", Model.SpaceCount.ToString(), "Spaces"),
-        ("bi-people", Model.Staff.Count.ToString(), "Team"),
-        ("bi-calendar-check", Model.PublishedAt?.ToString("dd.MM.yyyy") ?? "-", "Live since")
+        ("bi-layers", Model.ZoneCount, "Zones"),
+        ("bi-people", Model.DeskCount, "Desks"),
+        ("bi-easel", Model.MeetingRoomCount, "Rooms"),
+        ("bi-door-closed", Model.PrivateOfficeCount, "Offices")
     };
 }
 
-@section Styles {
-    @if (hasMap)
-    {
-        <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" />
-    }
-}
-
-@section Scripts {
-    @if (hasMap)
-    {
-        <script src="~/lib/leaflet/leaflet.js"></script>
-        <script src="~/js/venue-map.js" asp-append-version="true"></script>
-    }
-}
-
-@section Actions {
-    <a asp-area="Admin" asp-controller="Venues" asp-action="Index" class="btn btn-light btn-sm d-none d-sm-inline-flex align-items-center gap-1">
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a asp-area="Admin" asp-controller="Venues" asp-action="Index" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
         <i class="bi bi-arrow-left" aria-hidden="true"></i>Back to list
     </a>
-    <a asp-area="" asp-controller="Venues" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
-        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>View on site
-    </a>
-}
+    @if (Model.Status == VenueStatus.Active)
+    {
+        <a asp-area="" asp-controller="Venues" asp-action="Details" asp-route-id="@Model.Id" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>View on site
+        </a>
+    }
+    <div class="d-flex flex-wrap gap-2 ms-auto">
+        @if (isSuspended)
+        {
+            <form asp-area="Admin" asp-controller="Venues" asp-action="Unsuspend" method="post"
+                  data-confirm-title="Lift suspension" data-confirm="@Model.Name will be offline until its manager takes it live.">
+                <input type="hidden" name="id" value="@Model.Id">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Lift suspension
+                </button>
+            </form>
+        }
+        else
+        {
+            <form asp-area="Admin" asp-controller="Venues" asp-action="Suspend" method="post"
+                  data-confirm-danger data-confirm-title="Suspend @Model.Name" data-confirm-button="Suspend">
+                <input type="hidden" name="Id" value="@Model.Id">
+                <template data-confirm-fields>
+                    <label for="suspendReason" class="form-label">Reason</label>
+                    <textarea id="suspendReason" name="Reason" class="form-control" rows="4" maxlength="1000" required></textarea>
+                </template>
+                <button type="submit" class="btn btn-outline-danger">
+                    <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Suspend
+                </button>
+            </form>
+        }
+    </div>
+</div>
 
 <div class="row g-4">
-    <div class="col-xl-8 d-grid gap-4 align-content-start">
+    <div class="col-xl-8 d-flex flex-column gap-4">
         <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
             <div class="venue-banner@(bannerClass)">
                 @if (Model.CoverPhotoUrl is not null)
@@ -71,7 +78,7 @@
                     <div class="col-6 col-md-3 d-flex align-items-center gap-3">
                         <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
                         <span>
-                            <strong class="d-block @(stat.Value.Length > 3 ? "h6" : "h4") mb-0">@stat.Value</strong>
+                            <strong class="d-block h4 mb-0">@stat.Value</strong>
                             <span class="small text-secondary">@stat.Label</span>
                         </span>
                     </div>
@@ -86,11 +93,11 @@
                 <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@(Model.Staff.Count - managerCount) staff</span>
             </div>
             <div class="table-responsive">
-                <table class="table align-middle mb-0">
+                <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr class="small text-secondary">
                             <th class="ps-4 fw-semibold">Member</th>
-                            <th class="fw-semibold">Role</th>
+                            <th class="fw-semibold d-none d-sm-table-cell">Role</th>
                             <th class="fw-semibold d-none d-md-table-cell">Added</th>
                             <th class="pe-4"><span class="visually-hidden">Actions</span></th>
                         </tr>
@@ -103,33 +110,37 @@
                             <tr>
                                 <td class="ps-4">
                                     <div class="d-flex align-items-center gap-3">
-                                        <span class="avatar">@initials</span>
-                                        <div>
-                                            <strong class="text-nowrap">@member.FullName</strong>
-                                            <span class="d-block small text-secondary">@member.Email</span>
+                                        <span class="avatar @(isManager ? null : "avatar-soft")">@initials</span>
+                                        <div class="min-w-0">
+                                            <strong class="d-block small text-nowrap">
+                                                @member.FullName
+                                                @* Role next to the name on phones *@
+                                                <span class="ms-2 d-sm-none"><partial name="_StaffRoleBadge" model="member.Role" /></span>
+                                            </strong>
+                                            <span class="d-block small text-secondary text-break">@member.Email</span>
                                         </div>
                                     </div>
                                 </td>
-                                <td>
-                                    @if (isManager)
-                                    {
-                                        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis">Manager</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">Staff</span>
-                                    }
-                                </td>
-                                <td class="text-nowrap d-none d-md-table-cell">@member.CreatedAt.ToString("dd.MM.yyyy")</td>
+                                <td class="d-none d-sm-table-cell"><partial name="_StaffRoleBadge" model="member.Role" /></td>
+                                <td class="small text-nowrap d-none d-md-table-cell">@member.CreatedAt.ToString("d MMM yyyy")</td>
                                 <td class="pe-4 text-end">
                                     @if (!isManager)
                                     {
-                                        <form asp-area="Admin" asp-controller="Venues" asp-action="MakeManager" method="post"
-                                              data-confirm-title="Make manager" data-confirm="@member.FullName will be a manager of @Model.Name.">
-                                            <input type="hidden" name="id" value="@Model.Id">
-                                            <input type="hidden" name="staffId" value="@member.Id">
-                                            <button type="submit" class="btn btn-light border btn-sm text-nowrap">Make manager</button>
-                                        </form>
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Actions for @member.FullName">
+                                                <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li>
+                                                    <form asp-area="Admin" asp-controller="Venues" asp-action="MakeManager" method="post"
+                                                          data-confirm-title="Make manager" data-confirm="@member.FullName will be a manager of @Model.Name.">
+                                                        <input type="hidden" name="id" value="@Model.Id">
+                                                        <input type="hidden" name="staffId" value="@member.Id">
+                                                        <button type="submit" class="dropdown-item"><i class="bi bi-person-up me-2" aria-hidden="true"></i>Make manager</button>
+                                                    </form>
+                                                </li>
+                                            </ul>
+                                        </div>
                                     }
                                 </td>
                             </tr>
@@ -138,76 +149,100 @@
                 </table>
             </div>
         </div>
+
+        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Location</h2>
+            </div>
+            @if (hasMap)
+            {
+                <div class="map-box" data-map data-lat="@Model.Latitude?.ToString(CultureInfo.InvariantCulture)"
+                     data-lng="@Model.Longitude?.ToString(CultureInfo.InvariantCulture)"></div>
+            }
+            else
+            {
+                <div class="card-body p-4 small text-secondary">No pin on the map</div>
+            }
+        </div>
     </div>
 
-    <aside class="col-xl-4 d-grid gap-4 align-content-start">
-        @if (Model.Status == VenueStatus.Suspended)
+    <aside class="col-xl-4 d-flex flex-column gap-4">
+        @if (isSuspended)
         {
             <div class="card border-0 rounded-4 shadow-sm">
                 <div class="card-header bg-transparent px-4 py-3">
                     <h2 class="h5 mb-0">Suspension</h2>
                 </div>
                 <div class="card-body p-4">
-                    <span class="info-label">Reason</span>
-                    <p class="small bg-alt rounded-3 p-3 text-pre-line">@Model.SuspensionReason</p>
-                    <form asp-area="Admin" asp-controller="Venues" asp-action="Unsuspend" method="post"
-                          data-confirm-title="Lift suspension" data-confirm="@Model.Name will be offline until its manager takes it live.">
-                        <input type="hidden" name="id" value="@Model.Id">
-                        <button type="submit" class="btn btn-dark w-100">Lift suspension</button>
-                    </form>
-                </div>
-            </div>
-        }
-        else
-        {
-            <div class="card border-0 rounded-4 shadow-sm">
-                <div class="card-header bg-transparent px-4 py-3">
-                    <h2 class="h5 mb-0">Suspend venue</h2>
-                </div>
-                <div class="card-body p-4">
-                    <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#suspendModal">
-                        <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Suspend
-                    </button>
+                    <p class="small bg-alt rounded-3 p-3 mb-0 text-pre-line">@Model.SuspensionReason</p>
                 </div>
             </div>
         }
 
-        <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-            @if (hasMap)
-            {
-                <div class="map-box" data-map data-lat="@Model.Latitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"
-                     data-lng="@Model.Longitude?.ToString(System.Globalization.CultureInfo.InvariantCulture)"></div>
-            }
-            <div class="card-body p-4 small">
-                <div class="row g-3">
-                    <div class="col-6"><span class="info-label">Phone</span>@Model.Phone</div>
-                    <div class="col-6"><span class="info-label">Email</span><span class="text-break">@Model.Email</span></div>
-                    <div class="col-6"><span class="info-label">Created</span>@Model.CreatedAt.ToString("dd.MM.yyyy")</div>
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0 me-auto">Revenue</h2>
+                <a asp-area="Admin" asp-controller="Revenue" asp-action="Index" class="small text-decoration-none">View all<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body p-4">
+                <div class="d-flex align-items-center gap-3 border-bottom pb-3 mb-3">
+                    <span class="small text-secondary me-auto">This month</span>
+                    <span class="text-end">
+                        <strong class="d-block">@Money(Model.MonthRevenue)</strong>
+                        <span class="small text-primary fw-semibold">@Money(Model.MonthCommission) commission</span>
+                    </span>
                 </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="small text-secondary me-auto">All time</span>
+                    <span class="text-end">
+                        <strong class="d-block">@Money(Model.TotalRevenue)</strong>
+                        <span class="small text-primary fw-semibold">@Money(Model.TotalCommission) commission</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        @* Average and star bars only; a bar opens the admin review list for this venue *@
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+                <h2 class="h5 mb-0">Reviews</h2>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis me-auto">@Model.ReviewSummary.ReviewCount</span>
+                <a asp-area="Admin" asp-controller="Reviews" asp-action="Index" asp-route-query="@Model.Name" class="small text-decoration-none">View all<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+            </div>
+            <div class="card-body p-4 rating-breakdown-stacked">
+                @if (Model.ReviewSummary.ReviewCount == 0)
+                {
+                    <span class="small text-secondary">No reviews yet</span>
+                }
+                else
+                {
+                    var reviewsUrl = Url.Action("Index", "Reviews", new { area = "Admin", query = Model.Name });
+                    <partial name="_RatingBreakdown" model="(Model.ReviewSummary, Model.StarCounts, (int?)null, reviewsUrl)" />
+                }
+            </div>
+        </div>
+
+        <div class="card border-0 rounded-4 shadow-sm">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Contact</h2>
+            </div>
+            <div class="card-body p-4 d-flex flex-column gap-2 small">
+                <span><i class="bi bi-telephone text-secondary me-2" aria-hidden="true"></i>@Model.Phone</span>
+                <span class="text-break"><i class="bi bi-envelope text-secondary me-2" aria-hidden="true"></i>@Model.Email</span>
+                <span><i class="bi bi-calendar-plus text-secondary me-2" aria-hidden="true"></i>Created @Model.CreatedAt.ToString("d MMM yyyy")</span>
+                @if (Model.PublishedAt is not null)
+                {
+                    <span><i class="bi bi-broadcast text-secondary me-2" aria-hidden="true"></i>Live since @Model.PublishedAt.Value.ToString("d MMM yyyy")</span>
+                }
             </div>
         </div>
     </aside>
 </div>
 
-@if (Model.Status != VenueStatus.Suspended)
-{
-    <div class="modal fade" id="suspendModal" tabindex="-1" aria-labelledby="suspendTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <form asp-area="Admin" asp-controller="Venues" asp-action="Suspend" method="post" class="modal-content border-0 rounded-4 p-2">
-                <div class="modal-header border-0">
-                    <h3 class="modal-title fs-5" id="suspendTitle">Suspend @Model.Name</h3>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body pt-0">
-                    <input type="hidden" name="Id" value="@Model.Id">
-                    <label for="Reason" class="form-label">Reason</label>
-                    <textarea id="Reason" name="Reason" class="form-control" rows="4" maxlength="1000" required></textarea>
-                </div>
-                <div class="modal-footer border-0">
-                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">Suspend</button>
-                </div>
-            </form>
-        </div>
-    </div>
+@section Scripts {
+    @if (hasMap)
+    {
+        <script src="~/js/venue-map.js" asp-append-version="true"></script>
+        <partial name="_GoogleMapsScript" />
+    }
 }

@@ -1,6 +1,7 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Amenities;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.VenueApplications;
@@ -13,7 +14,8 @@ public class VenueSettingsService(
     AppDbContext db,
     IVenueAccessService accessService,
     ILocationService locationService,
-    IPhotoStorage photoStorage) : IVenueSettingsService
+    IPhotoStorage photoStorage,
+    IAmenityService amenityService) : IVenueSettingsService
 {
     private const string NotManager = "Only the venue manager can change this.";
 
@@ -42,7 +44,7 @@ public class VenueSettingsService(
                 HasOpenDay = v.WorkingHours.Any(w => !w.IsClosed),
                 ZoneCount = v.Zones.Count,
                 SpaceCount = v.Spaces.Count(s => !s.IsDeleted),
-                ActivePricedSpaceCount = v.Spaces.Count(s => !s.IsDeleted && s.Status == SpaceStatus.Active && s.HourlyPrice > 0),
+                ActivePricedSpaceCount = v.Spaces.Count(s => !s.IsDeleted && s.Status == SpaceStatus.Active && (s.HourlyPrice > 0 || s.MonthlyPrice > 0)),
                 StaffCount = v.Staff.Count(s => s.IsActive),
                 v.FreeCancellationHours,
                 v.LateCancellationRefundPercent
@@ -81,7 +83,7 @@ public class VenueSettingsService(
 
     public async Task<VenueDetailsViewModel?> GetDetailsAsync(Guid venueId)
     {
-        var model = await db.Venues
+        return await db.Venues
             .Where(v => v.Id == venueId)
             .Select(v => new VenueDetailsViewModel
             {
@@ -92,19 +94,15 @@ public class VenueSettingsService(
                 District = v.District,
                 Phone = v.Phone,
                 Email = v.Email,
-                Amenities = v.Amenities,
+                AmenityIds = v.Amenities.Select(a => a.Id).ToList(),
+                WifiName = v.WifiName,
+                WifiSpeedMbps = v.WifiSpeedMbps,
+                WifiPassword = v.WifiPassword,
                 Latitude = v.Latitude,
                 Longitude = v.Longitude,
                 PhotoUrls = v.PhotoUrls
             })
             .FirstOrDefaultAsync();
-
-        if (model is not null)
-        {
-            model.CoverPhotoUrl = model.PhotoUrls.FirstOrDefault();
-        }
-
-        return model;
     }
 
     public async Task<ServiceResult> UpdateDetailsAsync(Guid userId, Guid venueId, VenueDetailsViewModel model)
@@ -114,7 +112,9 @@ public class VenueSettingsService(
             return ServiceResult.Fail(NotManager);
         }
 
-        var venue = await db.Venues.FirstOrDefaultAsync(v => v.Id == venueId);
+        var venue = await db.Venues
+            .Include(v => v.Amenities)
+            .FirstOrDefaultAsync(v => v.Id == venueId);
         if (venue is null)
         {
             return ServiceResult.Fail("Venue not found.");
@@ -127,10 +127,22 @@ public class VenueSettingsService(
             return ServiceResult.Fail("Please choose a valid city and district.");
         }
 
-        var amenities = model.Amenities.Distinct().ToList();
-        if (amenities.Any(a => !VenueAmenities.All.Contains(a)))
+        var amenities = await amenityService.GetChosenAsync(model.AmenityIds);
+        if (amenities is null)
         {
             return ServiceResult.Fail("Please choose amenities from the list.");
+        }
+
+        if (model.WifiSpeedMbps is not null && !VenueWifiSpeeds.All.Contains(model.WifiSpeedMbps.Value))
+        {
+            return ServiceResult.Fail("Please choose a Wi-Fi speed from the list.");
+        }
+
+        var wifiName = string.IsNullOrWhiteSpace(model.WifiName) ? null : model.WifiName.Trim();
+        var wifiPassword = string.IsNullOrWhiteSpace(model.WifiPassword) ? null : model.WifiPassword.Trim();
+        if (wifiPassword is not null && wifiName is null)
+        {
+            return ServiceResult.Fail("Please enter the Wi-Fi network name.");
         }
 
         if ((model.Latitude is null) != (model.Longitude is null))
@@ -141,16 +153,15 @@ public class VenueSettingsService(
         var removedPhotos = venue.PhotoUrls.Intersect(model.RemovePhotoUrls).ToList();
         var keptPhotos = venue.PhotoUrls.Except(removedPhotos).ToList();
 
-        if (model.CoverPhotoUrl is not null && removedPhotos.Contains(model.CoverPhotoUrl))
+        // New order from drag and drop; the first photo is the cover, unknown URLs are ignored
+        if (model.PhotoOrder.Count > 0)
         {
-            return ServiceResult.Fail("The cover photo can't be removed. Choose another cover first.");
+            keptPhotos = model.PhotoOrder.Where(keptPhotos.Contains)
+                .Concat(keptPhotos.Except(model.PhotoOrder))
+                .Distinct()
+                .ToList();
         }
 
-        // The cover is the first photo
-        if (model.CoverPhotoUrl is not null && keptPhotos.Remove(model.CoverPhotoUrl))
-        {
-            keptPhotos.Insert(0, model.CoverPhotoUrl);
-        }
         var photoCount = keptPhotos.Count + model.NewPhotos.Count;
 
         // Same limit as the application form
@@ -189,6 +200,9 @@ public class VenueSettingsService(
             venue.Phone = model.Phone.Trim();
             venue.Email = model.Email.Trim();
             venue.Amenities = amenities;
+            venue.WifiName = wifiName;
+            venue.WifiSpeedMbps = model.WifiSpeedMbps;
+            venue.WifiPassword = wifiPassword;
             venue.Latitude = model.Latitude is null ? null : Math.Round(model.Latitude.Value, 6);
             venue.Longitude = model.Longitude is null ? null : Math.Round(model.Longitude.Value, 6);
             venue.PhotoUrls = keptPhotos.Concat(newPhotos).ToList();
@@ -229,9 +243,9 @@ public class VenueSettingsService(
                 {
                     Day = day,
                     IsClosed = hour.IsClosed,
-                    IsOpen24Hours = !hour.IsClosed && hour.OpenTime == TimeOnly.MinValue && ToHour(hour.CloseTime) == 24,
+                    IsOpen24Hours = !hour.IsClosed && hour.OpenTime == TimeOnly.MinValue && WorkingHourTime.ToHour(hour.CloseTime) == 24,
                     OpenHour = hour.OpenTime.Hour,
-                    CloseHour = ToHour(hour.CloseTime)
+                    CloseHour = WorkingHourTime.ToHour(hour.CloseTime)
                 };
         });
 
@@ -289,12 +303,12 @@ public class VenueSettingsService(
             else if (day.IsOpen24Hours)
             {
                 hour.OpenTime = TimeOnly.MinValue;
-                hour.CloseTime = ToTime(24);
+                hour.CloseTime = WorkingHourTime.ToTime(24);
             }
             else
             {
                 hour.OpenTime = new TimeOnly(day.OpenHour, 0);
-                hour.CloseTime = ToTime(day.CloseHour);
+                hour.CloseTime = WorkingHourTime.ToTime(day.CloseHour);
             }
         }
 
@@ -408,9 +422,4 @@ public class VenueSettingsService(
 
         return true;
     }
-
-    // 24:00 is stored as 23:59:59
-    private static TimeOnly ToTime(int hour) => hour == 24 ? new TimeOnly(23, 59, 59) : new TimeOnly(hour, 0);
-
-    private static int ToHour(TimeOnly time) => time == new TimeOnly(23, 59, 59) ? 24 : time.Hour;
 }

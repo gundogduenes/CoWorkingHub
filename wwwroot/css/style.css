@@ -13,6 +13,11 @@
     --ch-soft: #e5eeff;
     --ch-blue-soft: #d8e3fb;
     --ch-line: #dbe2ef;
+    --ch-line-strong: #aab4c8;
+    --ch-navy-light: #26314d;
+    --ch-accent-light: #e86c0a;
+    --ch-green: #1a7f37;
+    --ch-star: #f5a524;
 
     --bs-primary: var(--ch-accent);
     --bs-primary-rgb: 217, 95, 0;
@@ -24,12 +29,13 @@
     --bs-secondary-color: #45464d;
     --bs-secondary-rgb: 69, 70, 77;
     --bs-border-color: var(--ch-line);
-    --bs-body-font-family: "Plus Jakarta Sans", sans-serif;
+    --bs-body-font-family: "Figtree", sans-serif;
+    --ch-heading-font: "Sora", sans-serif;
     --bs-link-color: var(--ch-accent);
     --bs-link-color-rgb: 217, 95, 0;
     --bs-link-hover-color: var(--ch-accent-dark);
     --bs-link-hover-color-rgb: 184, 79, 0;
-    --bs-focus-ring-color: rgba(217, 95, 0, 0.25);
+    --bs-focus-ring-color: rgba(19, 27, 46, 0.06);
     --bs-box-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
     --bs-box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
 }
@@ -40,12 +46,9 @@
 
 h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
+    font-family: var(--ch-heading-font);
     font-weight: 700;
     letter-spacing: -0.01em;
-}
-
-.btn, .nav-link, .form-label, .badge, .dropdown-item, .eyebrow, .label-pill {
-    font-family: "Inter", sans-serif;
 }
 
 .btn {
@@ -74,18 +77,15 @@ h1, h2, h3, h4, h5, h6,
     --bs-btn-focus-shadow-rgb: 217, 95, 0;
 }
 
-.btn-dark {
-    --bs-btn-bg: var(--ch-navy);
-    --bs-btn-border-color: var(--ch-navy);
-    --bs-btn-hover-bg: #2a3350;
-    --bs-btn-hover-border-color: #2a3350;
-    --bs-btn-active-bg: #2a3350;
-    --bs-btn-active-border-color: #2a3350;
+/* Focus: a slightly darker grey border, no orange */
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+    border-color: var(--ch-line-strong);
+    box-shadow: 0 0 0 3.2px var(--bs-focus-ring-color);
 }
 
-.form-control:focus, .form-select:focus, .form-check-input:focus {
-    border-color: #f0a46b;
-    box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+/* The icon part of an input group gets the same border while typing */
+.input-group:focus-within > .input-group-text {
+    border-color: var(--ch-line-strong);
 }
 
 .form-check-input:checked {
@@ -106,7 +106,7 @@ h1, h2, h3, h4, h5, h6,
 .accordion {
     --bs-accordion-active-bg: #fff;
     --bs-accordion-active-color: var(--bs-body-color);
-    --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+    --bs-accordion-btn-focus-box-shadow: 0 0 0 4px var(--bs-focus-ring-color);
 }
 
 /* Server-side (jQuery validation) errors */
@@ -120,16 +120,28 @@ h1, h2, h3, h4, h5, h6,
 
 .validation-summary-errors ul {
     margin: 0;
-    padding-left: 1rem;
+    padding-left: 16px;
+}
+
+/* JS shows and hides with the hidden attribute; it must win over Bootstrap's d-flex, d-grid ... */
+[hidden] {
+    display: none !important;
 }
 
 /* Our background colors */
 .bg-navy {
+    position: relative;
+    overflow: hidden;
     background-color: var(--ch-navy) !important;
 }
 
 .bg-alt {
     background-color: var(--ch-bg-alt) !important;
+}
+
+/* Children of a Bootstrap grid list may shrink, so long text can't widen the page */
+.d-grid > * {
+    min-width: 0;
 }
 
 .bg-soft {
@@ -148,11 +160,6 @@ h1, h2, h3, h4, h5, h6,
     text-decoration: underline;
 }
 
-/* Extra ratio for venue photos */
-.ratio-16x10 {
-    --bs-aspect-ratio: 62.5%;
-}
-
 /* ===== 2. Header, logo, footer ===== */
 .site-header {
     background: rgba(255, 255, 255, 0.9);
@@ -164,6 +171,7 @@ h1, h2, h3, h4, h5, h6,
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    font-family: var(--ch-heading-font);
     font-size: 20px;
     font-weight: 700;
     color: var(--bs-body-color);
@@ -200,6 +208,15 @@ h1, h2, h3, h4, h5, h6,
     position: relative;
 }
 
+.user-menu {
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-bg: transparent;
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-bg: transparent;
+    --bs-btn-active-border-color: transparent;
+}
+
 .avatar {
     width: 32px;
     height: 32px;
@@ -226,6 +243,12 @@ h1, h2, h3, h4, h5, h6,
     border-radius: 8px;
     font-size: 14px;
     padding: 8px 12px;
+}
+
+.profile-menu .dropdown-item:hover,
+.profile-menu .dropdown-item:focus {
+    color: var(--ch-accent-dark);
+    background-color: var(--ch-accent-soft);
 }
 
 .footer-title {
@@ -255,7 +278,8 @@ h1, h2, h3, h4, h5, h6,
 /* Soft orange glow behind the top of the page */
 .glow-top {
     position: relative;
-    overflow: hidden;
+    /* clip (not hidden) so sticky parts inside still stick, like the venues map */
+    overflow: clip;
 }
 
 .glow-top::before {
@@ -278,11 +302,6 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* Soft orange glow in the corner of navy boxes */
-.bg-navy {
-    position: relative;
-    overflow: hidden;
-}
-
 .bg-navy::before {
     content: "";
     position: absolute;
@@ -306,7 +325,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .display-title {
-    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    font-size: clamp(35px, 5vw, 54px);
     line-height: 1.1;
     letter-spacing: -0.03em;
 }
@@ -316,7 +335,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .section-head h2, .section-title {
-    font-size: clamp(1.6rem, 3vw, 2.2rem);
+    font-size: clamp(26px, 3vw, 35px);
     letter-spacing: -0.02em;
 }
 
@@ -350,12 +369,6 @@ h1, h2, h3, h4, h5, h6,
     box-shadow: none;
 }
 
-.label-pill-blue {
-    background: var(--ch-blue-soft);
-    color: var(--ch-navy);
-    box-shadow: none;
-}
-
 .dot {
     width: 8px;
     height: 8px;
@@ -363,8 +376,8 @@ h1, h2, h3, h4, h5, h6,
     background: var(--ch-accent);
 }
 
-.label-pill:not(.label-pill-accent):not(.label-pill-blue) .dot {
-    background: #1a7f37;
+.label-pill:not(.label-pill-accent) .dot {
+    background: var(--ch-green);
 }
 
 .trust-pill {
@@ -374,6 +387,95 @@ h1, h2, h3, h4, h5, h6,
     box-shadow: var(--bs-box-shadow-sm);
     font-size: 13px;
     font-weight: 500;
+}
+
+/* Narrow text blocks (About, Contact) */
+.container-narrow {
+    max-width: 820px;
+}
+
+.text-narrow {
+    max-width: 520px;
+}
+
+/* Tab bar: one look for every page (bookings, filters, switches) */
+/* Round bar, the active tab is an orange pill with a soft glow */
+.segmented-tabs {
+    --bs-nav-link-color: var(--bs-secondary-color);
+    --bs-nav-link-hover-color: var(--bs-body-color);
+    --bs-nav-pills-border-radius: 999px;
+    width: max-content;
+    max-width: 100%;
+    padding: 5px !important;
+    border-radius: 999px !important;
+    background-color: var(--ch-bg-alt);
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+    scrollbar-width: none;
+}
+
+/* It can still scroll sideways, only the bar is hidden */
+.segmented-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.segmented-tabs .nav-link {
+    padding-right: 18px;
+    padding-left: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.segmented-tabs .nav-link:hover:not(.active) {
+    background-color: #fff;
+}
+
+.segmented-tabs .nav-link.active {
+    background: linear-gradient(180deg, var(--ch-accent-light), var(--ch-accent));
+    color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(217, 95, 0, 0.6);
+}
+
+/* Count badge turns see-through white on the active tab */
+.segmented-tabs .nav-link.active .badge {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+    color: #fff !important;
+}
+
+@media (max-width: 575.98px) {
+    .segmented-tabs .nav-link {
+        padding-left: 10px;
+        padding-right: 10px;
+        font-size: 14px;
+    }
+}
+
+/* Tabs next to a search input: same height as the input */
+.segmented-tabs-fit {
+    height: 38px;
+    padding: 3px !important;
+}
+
+.segmented-tabs-fit .nav-link {
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 14px;
+}
+
+.segmented-tabs-fit .nav-link .bi {
+    font-size: 12px;
+}
+
+/* Progress bars: one height and color everywhere */
+.meter-bar {
+    --bs-progress-bar-bg: var(--ch-accent);
+    height: 8px;
+}
+
+/* Small bar next to a number in tables */
+.meter-bar-short {
+    width: 80px;
+    flex-shrink: 0;
 }
 
 /* ===== 4. Cards ===== */
@@ -398,11 +500,6 @@ h1, h2, h3, h4, h5, h6,
 .card-hover:hover {
     transform: translateY(-3px);
     box-shadow: var(--bs-box-shadow) !important;
-}
-
-.card-accent {
-    border-top: 3px solid var(--ch-accent) !important;
-    box-shadow: var(--bs-box-shadow-sm);
 }
 
 .split-divider {
@@ -466,14 +563,10 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ===== 5. Photos (background images) ===== */
-.photo, .hero-image {
+.photo {
     background-size: cover;
     background-position: center;
     background-color: var(--ch-soft);
-}
-
-.hero-image {
-    background-image: url("../images/hero-coworking.jpg"), linear-gradient(135deg, var(--ch-blue-soft), var(--ch-accent-soft));
 }
 
 .img-team {
@@ -485,12 +578,6 @@ h1, h2, h3, h4, h5, h6,
     min-height: 320px;
 }
 
-.img-corporate {
-    position: relative;
-    min-height: 280px;
-    background-image: linear-gradient(to top, rgba(19, 27, 46, 0.85), rgba(19, 27, 46, 0) 60%), url("../images/corporate-office.jpg"), linear-gradient(135deg, var(--ch-navy), #3f465c);
-}
-
 .photo-caption {
     width: 100%;
     margin: 0;
@@ -498,38 +585,6 @@ h1, h2, h3, h4, h5, h6,
     color: #fff;
     font-weight: 600;
     background: linear-gradient(to top, rgba(19, 27, 46, 0.8), transparent);
-}
-
-.hero-stats {
-    position: absolute;
-    left: 16px;
-    bottom: 16px;
-    display: flex;
-    gap: 24px;
-    background: rgba(255, 255, 255, 0.92);
-    padding: 12px 18px;
-    border-radius: 12px;
-    box-shadow: var(--bs-box-shadow);
-}
-
-.hero-stats div {
-    display: flex;
-    flex-direction: column;
-}
-
-.hero-stats strong {
-    font-size: 16px;
-}
-
-.hero-stats span {
-    font-size: 12px;
-    color: var(--bs-secondary-color);
-}
-
-.perks span::before {
-    content: "✓ ";
-    color: #1a7f37;
-    font-weight: 700;
 }
 
 /* ===== 6. Venue card ===== */
@@ -543,12 +598,36 @@ h1, h2, h3, h4, h5, h6,
     transform: translateY(-3px);
 }
 
+/* View button of a venue card: soft orange pill, turns orange when the card is pointed at */
+.venue-card-view {
+    --bs-btn-padding-x: 14px;
+    --bs-btn-color: var(--ch-accent-dark);
+    --bs-btn-bg: var(--ch-accent-soft);
+    --bs-btn-border-color: transparent;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--ch-accent);
+    --bs-btn-hover-border-color: transparent;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--ch-accent-dark);
+    --bs-btn-active-border-color: transparent;
+    font-weight: 600;
+}
+
+.venue-card:hover .venue-card-view {
+    color: #fff;
+    background-color: var(--ch-accent);
+}
+
+.venue-card:hover .venue-card-view .arrow {
+    transform: translateX(4px);
+}
+
 .venue-card .carousel {
     position: relative;
 }
 
 .venue-card .carousel-indicators {
-    margin-bottom: 0.5rem;
+    margin-bottom: 8px;
 }
 
 .city-tag {
@@ -617,16 +696,88 @@ h1, h2, h3, h4, h5, h6,
     font-weight: 500;
 }
 
+/* FAQ: icon box, question and a plus / minus circle; the open question turns orange */
+.faq .accordion-item {
+    overflow: hidden;
+    border: 1px solid var(--ch-line);
+    background-color: #fff;
+    box-shadow: var(--bs-box-shadow-sm);
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.faq .accordion-item:hover {
+    border-color: var(--ch-accent-soft);
+    box-shadow: var(--bs-box-shadow);
+}
+
 .faq .accordion-button {
+    gap: 14px;
+    padding: 18px 20px;
     font-weight: 600;
+    background-color: #fff;
 }
 
 .faq .accordion-button:not(.collapsed) {
+    color: var(--ch-accent-dark);
+    background-color: #fff;
     box-shadow: none;
 }
 
-.faq .accordion-item {
-    overflow: hidden;
+.faq .accordion-button:focus {
+    box-shadow: none;
+}
+
+.faq .accordion-button::after {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--ch-bg-alt);
+    background-image: none;
+    color: var(--bs-secondary-color);
+    font-family: "bootstrap-icons";
+    font-size: 16px;
+    content: "\f64d";
+    transform: none;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.faq .accordion-button:not(.collapsed)::after {
+    background-color: var(--ch-accent);
+    background-image: none;
+    color: #fff;
+    content: "\f63b";
+    transform: none;
+}
+
+.faq-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background-color: var(--ch-accent-soft);
+    color: var(--ch-accent-dark);
+    font-size: 18px;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.faq .accordion-button:not(.collapsed) .faq-icon {
+    background-color: var(--ch-accent);
+    color: #fff;
+}
+
+/* The answer lines up with the question text */
+.faq .accordion-body {
+    padding: 0 20px 20px 74px;
+}
+
+@media (max-width: 575.98px) {
+    .faq .accordion-body {
+        padding-left: 20px;
+    }
 }
 
 /* ===== 9. Auth pages (log in, sign up) ===== */
@@ -712,7 +863,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .strength[data-level="4"] span {
-    background: #1a7f37;
+    background: var(--ch-green);
 }
 
 /* ===== 10. My Account side menu ===== */
@@ -762,13 +913,17 @@ h1, h2, h3, h4, h5, h6,
     }
 }
 
-/* ===== 11. Error page ===== */
-.error-code {
-    font-size: 14px;
+/* ===== 11. Error pages (Error/Index) ===== */
+.error-page {
+    max-width: 520px;
+}
+
+.error-number {
+    font-size: clamp(72px, 16vw, 112px);
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ch-accent);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: var(--ch-navy);
 }
 
 /* ===== 12. Panels (Admin, Venue, Company) ===== */
@@ -785,29 +940,73 @@ h1, h2, h3, h4, h5, h6,
         width: 264px;
         height: 100vh;
         flex-shrink: 0;
-        overflow-y: auto;
+        overflow: hidden;
         background: var(--ch-navy);
     }
 
     .panel-offcanvas {
+        display: flex;
+        flex-direction: column;
         height: 100%;
     }
+}
+
+/* Sidebar body fills the height; only the menu part scrolls */
+.panel-offcanvas .offcanvas-body {
+    flex-grow: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.panel-menu {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ch-accent) rgba(255, 255, 255, 0.08);
+}
+
+/* Thin orange bar, also for older browsers */
+.panel-menu::-webkit-scrollbar {
+    width: 6px;
+}
+
+.panel-menu::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+}
+
+.panel-menu::-webkit-scrollbar-thumb {
+    background: var(--ch-accent);
+    border-radius: 3px;
 }
 
 .panel-offcanvas .logo-mark {
     background: var(--ch-accent);
 }
 
-.panel-label {
+/* Panel name under the logo */
+.panel-brand-label {
     display: block;
-    margin-bottom: 10px;
+    margin-top: 2px;
+    padding-left: 40px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ch-accent);
+}
+
+/* Menu section titles */
+.panel-section {
+    display: block;
+    margin-bottom: 6px;
     padding: 0 12px;
-    font-family: "Inter", sans-serif;
     font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.5);
+    color: rgba(255, 255, 255, 0.45);
 }
 
 .panel-nav {
@@ -821,11 +1020,16 @@ h1, h2, h3, h4, h5, h6,
     display: flex;
     align-items: center;
     gap: 10px;
+    padding: 6px 12px;
     border: 0;
     border-radius: 8px;
     background: none;
     font-size: 14px;
     font-weight: 500;
+}
+
+.panel-nav.gap-1 {
+    gap: 2px !important;
 }
 
 .panel-nav .nav-link:hover {
@@ -847,8 +1051,17 @@ h1, h2, h3, h4, h5, h6,
     border-bottom: 1px solid var(--ch-line);
 }
 
+.panel-user .avatar {
+    background: var(--ch-accent);
+}
+
+.panel-user-text {
+    min-width: 0;
+}
+
 /* ===== 13. Venue applications ===== */
-/* Keeps the side box in view while the long form scrolls */
+/* The one sticky rule: keeps a side box (form summary, booking summary, venues map) in view while the page scrolls.
+   When the columns stack, the box is alone in its column, so it does not stick. */
 @media (min-width: 992px) {
     .side-sticky {
         position: sticky;
@@ -857,11 +1070,6 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* Status filter tabs */
-.filter-tabs {
-    --bs-nav-link-color: var(--bs-secondary-color);
-    --bs-nav-link-hover-color: var(--bs-body-color);
-}
-
 /* Keeps the user's line breaks */
 .text-pre-line {
     white-space: pre-line;
@@ -892,13 +1100,13 @@ h1, h2, h3, h4, h5, h6,
 
 @media (min-width: 576px) {
     .filepond--item {
-        width: calc(50% - 0.5em);
+        width: calc(50% - 8px);
     }
 }
 
 @media (min-width: 768px) {
     .filepond--item {
-        width: calc(33.33% - 0.5em);
+        width: calc(33.33% - 8px);
     }
 }
 
@@ -953,7 +1161,7 @@ h1, h2, h3, h4, h5, h6,
 .wizard-step-link.is-done .step-check {
     display: inline;
     font-size: 20px;
-    color: #1a7f37;
+    color: var(--ch-green);
 }
 
 /* Photo slider with thumbnails */
@@ -989,15 +1197,6 @@ h1, h2, h3, h4, h5, h6,
     outline-offset: 2px;
 }
 
-/* Collapsible box: the arrow turns when open */
-.collapse-toggle .bi-chevron-down {
-    transition: transform 0.2s;
-}
-
-.collapse-toggle[aria-expanded="true"] .bi-chevron-down {
-    transform: rotate(180deg);
-}
-
 /* Chosen space type cards */
 .space-type {
     transition: border-color 0.15s, box-shadow 0.15s;
@@ -1016,12 +1215,6 @@ h1, h2, h3, h4, h5, h6,
     box-shadow: 0 0 0 1px var(--ch-accent);
 }
 
-/* Space counts on the admin review */
-.space-count .bi {
-    font-size: 22px;
-    color: var(--ch-accent);
-}
-
 /* ===== 14. Venue panel ===== */
 /* Current venue box in the sidebar */
 .panel-venue {
@@ -1030,11 +1223,45 @@ h1, h2, h3, h4, h5, h6,
     background: rgba(255, 255, 255, 0.06);
 }
 
-/* Venue picker on the navy sidebar (dark theme form) */
-.panel-venue-select {
-    --bs-body-bg: rgba(255, 255, 255, 0.08);
-    --bs-border-color: rgba(255, 255, 255, 0.2);
-    font-weight: 600;
+/* Venue picker: the name opens the other venues inside the same box */
+.panel-venue-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    color: #fff;
+    text-align: left;
+    background: transparent;
+}
+
+.panel-venue-toggle .bi {
+    flex-shrink: 0;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.6);
+    transition: transform 0.2s;
+}
+
+.panel-venue-toggle:hover .bi {
+    color: #fff;
+}
+
+.panel-venue-toggle[aria-expanded="true"] .bi {
+    transform: rotate(180deg);
+}
+
+.panel-venue-list {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.panel-venue-list .nav-link {
+    margin: 0 -8px;
+    padding: 6px 8px;
+    text-align: left;
 }
 
 /* Setup list on the overview */
@@ -1072,6 +1299,13 @@ h1, h2, h3, h4, h5, h6,
     width: 104px;
 }
 
+/* The note keeps the height of the hour selects, so the row doesn't jump */
+.working-day [data-day-note] {
+    display: flex;
+    align-items: center;
+    min-height: 31px;
+}
+
 /* Cancellation policy preview */
 .policy-row {
     display: flex;
@@ -1090,6 +1324,14 @@ h1, h2, h3, h4, h5, h6,
 
 .photo-tile img {
     transition: opacity 0.2s, filter 0.2s;
+}
+
+.photo-sort .photo-tile img {
+    cursor: grab;
+}
+
+.photo-sort .sortable-ghost {
+    opacity: 0.4;
 }
 
 .photo-tile-btn {
@@ -1112,15 +1354,10 @@ h1, h2, h3, h4, h5, h6,
     color: var(--ch-accent);
 }
 
-.photo-tile-star {
-    left: 8px;
-}
-
 .photo-tile-remove {
     right: 8px;
 }
 
-.photo-tile-star .bi-star-fill,
 .photo-tile-remove .bi-arrow-counterclockwise,
 .photo-tile-cover,
 .photo-tile-note {
@@ -1133,21 +1370,12 @@ h1, h2, h3, h4, h5, h6,
     bottom: 8px;
 }
 
-/* Cover photo */
-.photo-tile.is-cover .bi-star {
-    display: none;
-}
-
-.photo-tile.is-cover .bi-star-fill,
-.photo-tile.is-cover .photo-tile-cover {
+/* Cover photo: the first one */
+.photo-sort > :first-child .photo-tile-cover {
     display: inline-block;
 }
 
-.photo-tile.is-cover .photo-tile-star {
-    color: var(--ch-accent);
-}
-
-.photo-tile.is-cover .photo-tile-remove {
+.photo-sort > :first-child .photo-tile-remove {
     display: none;
 }
 
@@ -1159,10 +1387,6 @@ h1, h2, h3, h4, h5, h6,
 .photo-tile:has([data-remove-photo]:checked) img {
     opacity: 0.35;
     filter: grayscale(1);
-}
-
-.photo-tile:has([data-remove-photo]:checked) .photo-tile-star {
-    display: none;
 }
 
 .photo-tile:has([data-remove-photo]:checked) .bi-x-lg {
@@ -1207,33 +1431,6 @@ h1, h2, h3, h4, h5, h6,
     border: 2px dashed var(--ch-blue-soft);
 }
 
-
-/* Zones and spaces list */
-.space-row + .space-row {
-    border-top: 1px solid var(--ch-line);
-}
-
-.space-row-main {
-    min-width: 200px;
-}
-
-.space-thumb {
-    width: 72px;
-    height: 54px;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 10px;
-    background: var(--ch-accent-soft);
-    color: var(--ch-accent-dark);
-    font-size: 22px;
-}
-
-.space-thumb img {
-    width: 100%;
-    height: 100%;
-}
-
 /* Radio cards (space type) */
 .choice-card {
     cursor: pointer;
@@ -1243,6 +1440,30 @@ h1, h2, h3, h4, h5, h6,
 .btn-check:checked + .choice-card {
     border-color: var(--ch-accent);
     box-shadow: 0 0 0 1px var(--ch-accent);
+}
+
+/* Month option links on the subscribe page look like the checked radio cards */
+.choice-card.is-selected {
+    border-color: var(--ch-accent);
+    box-shadow: 0 0 0 1px var(--ch-accent);
+}
+
+.month-choice {
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.month-choice:hover {
+    border-color: var(--ch-line-strong);
+    color: var(--bs-body-color);
+}
+
+.btn-check:disabled + .choice-card {
+    cursor: default;
+}
+
+.btn-check:disabled:not(:checked) + .choice-card {
+    opacity: 0.5;
 }
 
 .btn-check:focus-visible + .choice-card {
@@ -1279,23 +1500,23 @@ h1, h2, h3, h4, h5, h6,
 
 .venue-state {
     position: absolute;
-    top: 1rem;
-    left: 1rem;
+    top: 16px;
+    left: 16px;
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.75rem;
-    border-radius: 50rem;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
     background: rgba(255, 255, 255, 0.92);
     color: var(--ch-navy);
-    font-size: 0.8rem;
+    font-size: 13px;
     font-weight: 600;
 }
 
 .venue-state-dot {
-    width: 0.55rem;
-    height: 0.55rem;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--bs-success);
     box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.2);
@@ -1312,7 +1533,7 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .stat-strip > div {
-    padding: 1.25rem 1rem;
+    padding: 20px 16px;
 }
 
 @media (min-width: 768px) {
@@ -1345,41 +1566,40 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ===== 15. Venue search and venue page ===== */
-/* Leaflet map boxes */
+/* Map boxes (Google Maps) */
 .map-box {
     height: 300px;
     z-index: 0;
+    background-color: var(--ch-bg-alt);
 }
 
-.map-box-lg {
-    height: 480px;
+/* Shown when the Google Maps key is missing or wrong */
+.map-unavailable {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: 16px;
+    color: var(--bs-secondary-color);
+    font-size: 14px;
+    text-align: center;
+    background-color: var(--ch-bg-alt);
+}
+
+/* Address search above the pin picker */
+gmp-place-autocomplete {
+    width: 100%;
+    color-scheme: light;
 }
 
 /* Map pin (Bootstrap Icons) */
 .map-pin {
     color: var(--ch-accent);
-    font-size: 2rem;
+    font-size: 32px;
     line-height: 1;
-}
-
-/* Space list on the venue page */
-.space-thumb {
-    width: 88px;
-    height: 88px;
-}
-
-.space-row + .space-row,
-.zone-block + .zone-block {
-    border-top: 1px solid var(--bs-border-color);
 }
 
 .min-w-0 {
     min-width: 0;
-}
-
-.search-box {
-    width: 260px;
-    max-width: 100%;
 }
 
 .pagination {
@@ -1391,11 +1611,19 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ===== 16. Saved cards ===== */
-/* Small brand box in the card list */
-.card-chip {
-    width: 64px;
-    height: 40px;
-    font-size: 0.6rem;
+/* Brand box in card lists and the booking card picker */
+.brand-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 88px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background-color: var(--ch-navy);
+    color: #fff;
+    font-size: 11px;
     font-weight: 700;
     font-style: italic;
 }
@@ -1407,13 +1635,49 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .pay-card-number {
-    font-size: 1.05rem;
+    font-size: 17px;
     letter-spacing: 0.08em;
 }
 
 .pay-card-brand {
     font-style: italic;
     font-weight: 700;
+}
+
+/* My Bookings: check-in box on the next booking card */
+.checkin-box {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    justify-content: center;
+    min-height: 136px;
+}
+
+.checkin-box.is-locked {
+    border: 1px dashed rgba(255, 255, 255, 0.25);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.checkin-box.is-open {
+    background-color: var(--ch-accent);
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(217, 95, 0, 0.25);
+}
+
+.checkin-box.is-open:hover {
+    background-color: var(--ch-accent-dark);
+    color: #fff;
+}
+
+.checkin-box.is-inside {
+    background-color: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.checkin-box.is-break {
+    background-color: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
 }
 
 /* ===== 17. Mobile menu ===== */
@@ -1454,6 +1718,16 @@ h1, h2, h3, h4, h5, h6,
 }
 
 /* ===== 18. Bookings ===== */
+/* My Bookings: list fades while a tab loads */
+.ajax-part {
+    transition: opacity 0.15s;
+}
+
+.ajax-part.is-loading {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
 .slot-btn {
     --bs-btn-color: var(--bs-body-color);
     --bs-btn-border-color: var(--ch-line);
@@ -1474,27 +1748,139 @@ h1, h2, h3, h4, h5, h6,
 
 .slot-btn.is-booked:disabled {
     text-decoration: line-through;
+    background-color: var(--ch-bg-alt);
+    border-color: var(--ch-bg-alt);
 }
 
-.slot-btn.is-start,
-.slot-btn.is-end {
+.slot-btn.is-selected {
     background-color: var(--ch-accent);
     border-color: var(--ch-accent);
     color: #fff;
 }
 
-.slot-btn.in-range {
-    background-color: var(--ch-accent-soft);
-    border-color: var(--ch-accent-soft);
+/* Small boxes next to Selected / Booked */
+.slot-key {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    background-color: var(--ch-bg-alt);
+    border: 1px solid var(--ch-line);
 }
 
-.time-box {
+.slot-key.is-selected {
+    background-color: var(--ch-accent);
+    border-color: var(--ch-accent);
+}
+
+/* Step number in the booking card titles */
+.booking-step {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background-color: var(--ch-navy);
+    color: #fff;
+    font-size: 13px;
+    display: grid;
+    place-items: center;
+}
+
+/* Day chips on the booking page */
+.date-chip {
+    width: 68px;
+    padding: 10px 4px;
+    border: 1px solid var(--ch-line);
+    border-radius: 12px;
+    background-color: #fff;
+    color: var(--bs-body-color);
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+.date-chip strong {
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+.date-chip .bi {
+    font-size: 16px;
+}
+
+.date-chip:hover {
+    border-color: var(--ch-accent);
+    color: var(--bs-body-color);
+}
+
+.date-chip.is-active {
+    background-color: var(--ch-accent);
+    border-color: var(--ch-accent);
+    color: #fff;
+}
+
+.date-chip.is-closed {
+    color: var(--bs-secondary-color);
+    opacity: 0.5;
+}
+
+/* Saved card row: the chosen one gets the accent border */
+.pay-option {
+    background-color: #fff;
+    cursor: pointer;
+}
+
+.pay-option:has([data-card-choice]:checked) {
+    border-color: var(--ch-accent) !important;
+    box-shadow: 0 0 0 3px rgba(217, 95, 0, 0.12);
+}
+
+.pay-option > label {
+    cursor: pointer;
+}
+
+/* Card picker on the booking page */
+.card-select-button {
+    min-height: 52px;
     background-color: #fff;
 }
 
-.time-box.is-active {
-    border-color: var(--ch-accent) !important;
-    box-shadow: 0 0 0 3px var(--bs-focus-ring-color);
+.card-select .dropdown-item.active,
+.card-select .dropdown-item:active {
+    background-color: var(--ch-bg-alt);
+    color: var(--bs-body-color);
+}
+
+/* No room for the expiry date in the closed picker on phones */
+@media (max-width: 575.98px) {
+    .card-select-button .card-exp {
+        display: none;
+    }
+
+    .card-select .brand-chip {
+        width: 72px;
+        font-size: 10px;
+    }
+
+    .card-select .dropdown-item {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .card-select .dropdown-item.active::after {
+        display: none;
+    }
+}
+
+.card-select .dropdown-item.active::after {
+    margin-left: 4px;
+    content: "\F26E";
+    font-family: "bootstrap-icons";
+    color: var(--ch-accent);
 }
 
 .booking-thumb {
@@ -1518,17 +1904,20 @@ h1, h2, h3, h4, h5, h6,
     background: var(--ch-accent);
 }
 
-@media (min-width: 992px) {
-    .booking-summary {
-        position: sticky;
-        top: 88px;
-    }
-}
-
 /* Flatpickr colors */
 .flatpickr-day.selected,
 .flatpickr-day.selected:hover {
     background: var(--ch-accent);
+    border-color: var(--ch-accent);
+}
+
+.flatpickr-calendar {
+    border: 1px solid var(--ch-line);
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(19, 27, 46, 0.12);
+}
+
+.flatpickr-day.today {
     border-color: var(--ch-accent);
 }
 
@@ -1570,16 +1959,14 @@ h1, h2, h3, h4, h5, h6,
     height: 280px;
 }
 
+/* Long charts scroll inside the card (admin commission by venue) */
+.chart-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
 /* Spaces in use on the venue dashboard */
-.occupancy-bar {
-    --bs-progress-bar-bg: var(--ch-accent);
-    height: 10px;
-}
-
-.today-time {
-    min-width: 44px;
-}
-
 /* Long cancel reasons in the bookings table */
 .booking-reason {
     max-width: 220px;
@@ -1587,14 +1974,6 @@ h1, h2, h3, h4, h5, h6,
 
 .revenue-date {
     width: 170px;
-}
-
-@media (max-width: 575.98px) {
-    /* Three tabs fit on a phone */
-    .booking-tabs .nav-link {
-        padding-left: 0.75rem;
-        padding-right: 0.75rem;
-    }
 }
 
 /* ===== 20. Company packages and subscriptions ===== */
@@ -1625,29 +2004,15 @@ h1, h2, h3, h4, h5, h6,
     background-color: var(--ch-accent-soft);
 }
 
-.hours-bar {
-    --bs-progress-bar-bg: var(--ch-accent);
-    height: 8px;
-}
-
-.preview-sticky {
-    top: 88px;
-}
-
 .desk-chip {
     cursor: pointer;
-}
-
-/* Member spending bar on the company Spending page */
-.spend-cell {
-    min-width: 200px;
 }
 
 /* ===== 21. Kiosk and check-in ===== */
 /* Pairing code on the venue Kiosks page */
 .pair-code {
     font-family: var(--bs-font-monospace);
-    font-size: 2.5rem;
+    font-size: 40px;
     font-weight: 700;
     letter-spacing: 0.35em;
 }
@@ -1672,20 +2037,20 @@ h1, h2, h3, h4, h5, h6,
 
 .pair-input {
     font-family: var(--bs-font-monospace);
-    font-size: 2rem;
+    font-size: 32px;
     letter-spacing: 0.4em;
     text-align: center;
 }
 
 .kiosk-time {
-    font-size: 3.5rem;
+    font-size: 56px;
     font-weight: 300;
     line-height: 1;
     font-variant-numeric: tabular-nums;
 }
 
 .kiosk-qr-card {
-    width: min(24rem, 75vw);
+    width: min(384px, 75vw);
 }
 
 .kiosk-qr {
@@ -1699,7 +2064,7 @@ h1, h2, h3, h4, h5, h6,
 
 .kiosk-code {
     font-family: var(--bs-font-monospace);
-    font-size: 1.75rem;
+    font-size: 28px;
     font-weight: 600;
     letter-spacing: 0.3em;
 }
@@ -1742,8 +2107,8 @@ h1, h2, h3, h4, h5, h6,
 
 .kiosk-message .bi {
     display: block;
-    margin-bottom: 1.5rem;
-    font-size: 7rem;
+    margin-bottom: 24px;
+    font-size: 112px;
     line-height: 1;
 }
 
@@ -1756,18 +2121,18 @@ h1, h2, h3, h4, h5, h6,
 
 /* Action switch on the customer check-in page */
 .checkin-switch {
-    gap: 0.25rem;
-    margin-bottom: 1rem;
-    background: #fff;
-    box-shadow: var(--bs-box-shadow-sm);
+    gap: 4px;
+    margin-bottom: 24px;
+    background: var(--ch-bg-alt);
+    border: 1px solid var(--ch-line);
 }
 
 .checkin-seg {
     flex: 1 1 0;
-    padding-top: 0.8rem;
-    padding-bottom: 0.8rem;
+    padding-top: 13px;
+    padding-bottom: 13px;
     border: 0;
-    border-radius: 50rem;
+    border-radius: 999px;
     font-weight: 600;
     white-space: nowrap;
     color: var(--bs-secondary-color);
@@ -1784,9 +2149,9 @@ h1, h2, h3, h4, h5, h6,
 
 @media (max-width: 575.98px) {
     .checkin-seg {
-        padding-left: 0.25rem;
-        padding-right: 0.25rem;
-        font-size: 0.9rem;
+        padding-left: 4px;
+        padding-right: 4px;
+        font-size: 14px;
     }
 }
 
@@ -1796,7 +2161,7 @@ h1, h2, h3, h4, h5, h6,
     aspect-ratio: 1;
     max-width: 320px;
     margin: 0 auto;
-    border-radius: 1rem;
+    border-radius: 16px;
     overflow: hidden;
     background: #1b2433;
 }
@@ -1815,26 +2180,118 @@ h1, h2, h3, h4, h5, h6,
 /* ===== 22. SweetAlert2 dialogs and toasts ===== */
 .swal2-popup {
     font-family: inherit;
-    border-radius: 1rem;
+    border-radius: 16px;
 }
 
 .swal2-title {
-    font-size: 1.375rem;
+    font-size: 22px;
     color: var(--ch-navy);
 }
 
 .swal2-actions {
-    gap: 0.5rem;
+    gap: 8px;
+}
+
+.swal2-html-container {
+    font-size: 16px;
+}
+
+/* Smaller warning and question icons */
+.swal2-icon {
+    margin-top: 32px;
+    font-size: 12px;
 }
 
 .swal2-popup.swal2-toast {
-    border-radius: 0.75rem;
+    border-radius: 12px;
     box-shadow: var(--bs-box-shadow);
 }
 
 .swal2-popup.swal2-toast .swal2-title {
-    font-size: 0.9375rem;
+    font-size: 15px;
     font-weight: 500;
+}
+
+/* Summary rows in a dialog: icon and label on the left, value on the right */
+.confirm-summary dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+/* Six-digit code: one box per digit, same tiles as the code email */
+.code-boxes {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+}
+
+.code-box {
+    width: 44px;
+    height: 54px;
+    padding: 0;
+    border-radius: 10px;
+    background-color: var(--ch-bg);
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ch-navy);
+    text-align: center;
+}
+
+.code-box:focus {
+    background-color: #fff;
+    border-color: var(--ch-navy);
+}
+
+.code-box.is-filled {
+    background-color: var(--ch-bg-alt);
+}
+
+.code-box:disabled {
+    opacity: 0.6;
+}
+
+@media (max-width: 575.98px) {
+    .code-boxes {
+        gap: 6px;
+    }
+
+    .code-box {
+        width: 40px;
+        height: 48px;
+        font-size: 22px;
+    }
+}
+
+/* Countdown under the code field; red when the code has expired */
+.code-timer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--bs-secondary-color);
+}
+
+.code-timer strong {
+    color: var(--bs-body-color);
+}
+
+.code-timer.is-expired {
+    color: var(--bs-danger);
+}
+
+/* Dialogs with fields: labels and inputs line up on the left */
+.swal2-form .swal2-html-container {
+    margin: 16px 24px 0;
+    text-align: left;
+}
+
+.swal2-validation-message {
+    margin: 16px 24px 0;
+    border-radius: 8px;
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+    font-size: 14px;
 }
 
 /* Green for success, red for errors */
@@ -1862,7 +2319,9 @@ h1, h2, h3, h4, h5, h6,
     --bs-btn-hover-border-color: var(--bs-border-color);
     --bs-btn-active-bg: var(--bs-tertiary-bg);
     --bs-btn-active-border-color: var(--bs-border-color);
-    border-radius: 50rem;
+    border-radius: 999px;
+    padding: 6px 13px;
+    line-height: 1.25;
 }
 
 /* Filter in use */
@@ -1879,5 +2338,2430 @@ h1, h2, h3, h4, h5, h6,
 }
 
 .filter-menu {
-    min-width: 14rem;
+    min-width: 224px;
+    padding: 7px;
+    border: 1px solid var(--ch-line);
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(19, 27, 46, 0.12);
+    --bs-dropdown-link-active-bg: var(--ch-accent-soft);
+    --bs-dropdown-link-active-color: var(--ch-accent-dark);
+}
+
+.filter-menu .dropdown-item {
+    padding: 9px 11px;
+    font-size: 13px;
+}
+
+.filter-menu .dropdown-item:has(.form-check-input:checked) {
+    color: var(--ch-accent-dark);
+    background-color: var(--ch-accent-soft);
+}
+
+.filter-menu .form-check-input:checked {
+    background-color: var(--ch-accent);
+    border-color: var(--ch-accent);
+}
+
+/* ===== 24. Zones and spaces ===== */
+/* Zone tabs */
+.zone-tabs {
+    --bs-nav-pills-link-active-bg: #fff;
+    --bs-nav-pills-link-active-color: var(--bs-body-color);
+    --bs-nav-link-color: var(--bs-secondary-color);
+    --bs-nav-link-hover-color: var(--bs-body-color);
+    gap: 4px;
+    /* Many zones scroll sideways on phones */
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.zone-tabs .nav-link {
+    border-radius: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Handle on the zone tabs a manager can drag */
+.zone-grip {
+    margin-left: -6px;
+    color: var(--bs-secondary-color);
+    cursor: grab;
+}
+
+.zone-tabs .zone-tab-add {
+    border: 1px dashed var(--ch-line);
+}
+
+.zone-tabs .nav-link.active {
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+/* Space cards keep one size and wrap to the next line */
+.space-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(208px, 208px));
+    gap: 16px;
+}
+
+@media (max-width: 575.98px) {
+    .space-grid {
+        grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+    }
+}
+
+.space-card {
+    border: 1px solid var(--ch-line);
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: #fff;
+}
+
+.space-card-img {
+    height: 96px;
+    background-color: var(--ch-bg-alt);
+    color: var(--bs-secondary-color);
+    font-size: 28px;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+
+.space-card-img img {
+    display: block;
+    width: 100%;
+    height: 96px;
+    object-fit: cover;
+}
+
+/* Managers click the card to edit it */
+.space-card.is-editable {
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.space-card.is-editable:hover {
+    border-color: var(--ch-accent);
+    box-shadow: var(--bs-box-shadow);
+}
+
+/* Space under maintenance */
+.space-card.is-maintenance .space-card-img img {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+/* Add / edit forms in a side panel (spaces, packages) */
+.form-drawer {
+    --bs-offcanvas-width: 544px;
+}
+
+/* ===== 25. Venue dashboard ===== */
+.kpi-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.kpi-value {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.kpi-value small {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--bs-secondary-color);
+}
+
+/* One colored tile per space: free, in use or maintenance */
+.space-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 20px 12px;
+    border-radius: 14px;
+    text-align: center;
+    background: var(--bs-success-bg-subtle);
+    color: var(--bs-success-text-emphasis);
+}
+
+.space-box .bi {
+    font-size: 24px;
+}
+
+.space-box strong {
+    font-size: 14px;
+    color: var(--bs-body-color);
+}
+
+.space-box span {
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.space-box.is-busy {
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+}
+
+.space-box.is-maintenance {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
+.space-info {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 2px;
+    border: 0;
+    background: none;
+    color: inherit;
+    line-height: 1;
+}
+
+.space-box .space-info .bi {
+    font-size: 16px;
+}
+
+/* Zone name in the All zones tab, kept quiet */
+.space-box .space-zone {
+    margin-top: 2.4px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* Today's bookings and kiosks */
+.live-row,
+.kiosk-row {
+    display: flex;
+    /* Grid children may shrink, so long names get cut instead of widening the page */
+    min-width: 0;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+}
+
+.live-row {
+    background: var(--ch-bg);
+}
+
+.live-row .avatar {
+    position: relative;
+}
+
+.live-row .presence {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #cbd5e1;
+}
+
+.live-row .presence.is-in {
+    background: var(--bs-success);
+}
+
+.live-row .presence.is-away {
+    background: var(--bs-warning);
+}
+
+.kiosk-row .bi {
+    font-size: 20px;
+    color: var(--bs-secondary-color);
+}
+
+/* ===== 26. Panel tables ===== */
+.avatar-soft {
+    background: var(--ch-accent-soft);
+    color: var(--ch-accent-dark);
+}
+
+.panel-table thead th {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+/* Check-ins day picker */
+.date-nav .form-control {
+    width: 128px;
+    cursor: pointer;
+}
+
+@media (max-width: 575.98px) {
+    .date-nav {
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+        min-width: 0;
+        width: auto !important;
+    }
+
+    /* Takes the space left between the arrows */
+    .date-nav .form-control {
+        width: 1%;
+        min-width: 0;
+    }
+}
+
+/* Room hours bar on the Subscribers page */
+/* Kiosk cards */
+.kiosk-card-pending {
+    border: 2px dashed var(--bs-border-color) !important;
+    box-shadow: none !important;
+}
+
+.pair-code-card {
+    font-size: 28px;
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+}
+
+/* ===== 27. Company dashboard ===== */
+/* Banner: photo, dark fade to the bottom, buttons top right, name at the bottom */
+.company-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    color: #fff;
+    background-color: var(--ch-navy);
+}
+
+.company-hero > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.company-hero-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.15) 0%, rgba(15, 23, 42, 0.55) 45%, rgba(15, 23, 42, 0.92) 100%);
+}
+
+.company-hero-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 240px;
+    padding: 24px;
+}
+
+.company-hero-title {
+    font-size: 28px;
+    line-height: 1.15;
+}
+
+.company-hero-line {
+    display: block;
+    margin-top: 4px;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 14px;
+}
+
+.company-hero-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 32px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    background-color: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(6px);
+}
+
+/* Glass buttons; on phones only the icon */
+.company-hero-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 32px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    background-color: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(8px);
+    transition: background-color 0.15s;
+}
+
+.company-hero-btn:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+@media (max-width: 575.98px) {
+    .company-hero-body {
+        min-height: 160px;
+        padding: 18px;
+    }
+
+    .company-hero-title {
+        font-size: 22px;
+    }
+
+    .company-hero-btn {
+        width: 40px;
+        padding: 0;
+    }
+
+    .company-hero-btn-text {
+        display: none;
+    }
+}
+
+/* Venue switch: fits its pills, scrolls on phones */
+/* Venues list: one row per venue with its numbers */
+.venue-row {
+    transition: background-color 0.15s;
+}
+
+.venue-row:hover {
+    background-color: var(--ch-bg-alt);
+}
+
+.venue-row-thumb {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+}
+
+.venue-row-stat {
+    min-width: 88px;
+}
+
+.venue-row-dot {
+    font-size: 8px;
+    vertical-align: middle;
+}
+
+@media (max-width: 767.98px) {
+    .venue-row-stats {
+        justify-content: space-between;
+        width: 100%;
+        padding-top: 8px;
+        border-top: 1px dashed var(--ch-line);
+        gap: 8px !important;
+    }
+
+    .venue-row-stat {
+        min-width: 0;
+    }
+}
+
+/* Day and month box of an upcoming booking */
+.day-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    color: var(--ch-accent-dark);
+    background-color: color-mix(in srgb, var(--ch-accent) 12%, #fff);
+    line-height: 1;
+}
+
+.day-chip-day {
+    font-weight: 700;
+    font-size: 16px;
+}
+
+.day-chip-month {
+    margin-top: 2.4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* Green dot on the avatar of a checked-in member, yellow on a break */
+.presence-dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 11px;
+    height: 11px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background-color: var(--bs-success);
+}
+
+.presence-dot.is-break {
+    background-color: var(--bs-warning);
+}
+
+/* ===== 28. Venue page photo grid ===== */
+.venue-gallery {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    grid-template-rows: 190px 190px;
+    gap: 8px;
+}
+
+.venue-gallery-3 {
+    grid-template-columns: 2fr 1fr;
+}
+
+.venue-gallery-1 {
+    grid-template-columns: 1fr;
+    grid-template-rows: 380px;
+}
+
+.venue-gallery-item {
+    position: relative;
+    display: block;
+    overflow: hidden;
+}
+
+.venue-gallery-item:first-child {
+    grid-row: span 2;
+}
+
+.venue-gallery-1 .venue-gallery-item:first-child {
+    grid-row: auto;
+}
+
+.venue-gallery-item img {
+    transition: transform 0.3s ease;
+}
+
+.venue-gallery-item:hover img {
+    transform: scale(1.04);
+}
+
+.venue-gallery-more {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 600;
+    background-color: rgba(15, 23, 42, 0.55);
+}
+
+@media (max-width: 767.98px) {
+    .venue-gallery,
+    .venue-gallery-3 {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 220px 110px;
+    }
+
+    .venue-gallery-item:first-child {
+        grid-column: span 2;
+        grid-row: auto;
+    }
+
+    .venue-gallery-item:nth-child(n+4) {
+        display: none;
+    }
+
+    .venue-gallery-1 {
+        grid-template-columns: 1fr;
+        grid-template-rows: 240px;
+    }
+
+    .venue-gallery-1 .venue-gallery-item:first-child {
+        grid-column: auto;
+    }
+}
+
+/* ===== 29. Home hero and popular venues ===== */
+/* Hero: photo with a dark layer and a search bar */
+.home-hero {
+    min-height: 560px;
+    background-image: linear-gradient(90deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.45)), url("../images/hero-coworking.jpg");
+    background-size: cover;
+    background-position: center;
+}
+
+.home-hero-glow > .home-hero {
+    position: relative;
+    z-index: 1;
+}
+
+/* Phones: the hero fills the first screen under the header (59px), with the 24px top space and a 16px gap at the bottom */
+@media (max-width: 575.98px) {
+    .home-hero {
+        min-height: calc(100vh - 99px);
+        min-height: calc(100svh - 99px);
+    }
+
+    .home-hero-lead {
+        font-size: 16px !important;
+    }
+
+    .home-hero-stats strong {
+        font-size: 18px !important;
+    }
+}
+
+.home-hero-text {
+    max-width: 640px;
+}
+
+/* Popular venues slider */
+.popular-swiper {
+    padding: 6px 2px 12px;
+}
+
+/* Slider buttons: white rounded squares, navy on hover */
+.slider-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--ch-line);
+    border-radius: 12px;
+    color: var(--ch-navy);
+    font-size: 18px;
+    background-color: #fff;
+    cursor: pointer;
+    transition: color 0.2s, background-color 0.2s, border-color 0.2s;
+}
+
+.slider-btn:hover {
+    border-color: var(--ch-navy);
+    color: #fff;
+    background-color: var(--ch-navy);
+}
+
+.slider-btn:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 4px rgba(var(--bs-primary-rgb), 0.25);
+}
+
+.slider-btn.swiper-button-disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* Progress bar under the slider; Swiper sizes the fill, colors via its variables */
+.slider-progress {
+    --swiper-pagination-color: var(--ch-accent);
+    --swiper-pagination-progressbar-bg-color: var(--ch-line);
+    --swiper-pagination-progressbar-size: 3px;
+}
+
+.slider-progress.swiper-pagination-progressbar {
+    position: relative;
+    margin-top: 20px;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ===== 30. Venue page amenities and packages ===== */
+/* Amenities */
+.amenity-icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ch-accent);
+}
+
+/* Only the first 3 rows until Show more is pressed */
+@media (max-width: 767.98px) {
+    .amenity-list.is-collapsed > li:nth-child(n+7) {
+        display: none !important;
+    }
+}
+
+@media (min-width: 768px) {
+    .amenity-list.is-collapsed > li:nth-child(n+10) {
+        display: none !important;
+    }
+}
+
+.show-more-btn .show-less-text {
+    display: none;
+}
+
+.show-more-btn[aria-expanded="true"] .show-more-text {
+    display: none;
+}
+
+.show-more-btn[aria-expanded="true"] .show-less-text {
+    display: inline;
+}
+
+.show-more-btn .bi {
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+.show-more-btn[aria-expanded="true"] .bi {
+    transform: rotate(180deg);
+}
+
+/* Spaces: one row per space with a small photo */
+.space-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px;
+    border: 1px solid var(--ch-line);
+    border-radius: 16px;
+    background-color: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.space-item:hover {
+    border-color: var(--ch-accent-soft);
+    box-shadow: var(--bs-box-shadow);
+}
+
+.space-item.is-unavailable {
+    opacity: 0.7;
+}
+
+/* Locked row (taken that day or members only): faded with a grey photo, the space stays readable */
+.space-item.is-locked {
+    background-color: var(--ch-bg-alt);
+}
+
+.space-item.is-locked .space-item-thumb {
+    filter: grayscale(1);
+    opacity: 0.6;
+}
+
+.space-item.is-locked .space-item-body h3,
+.space-item.is-locked .space-item-end strong {
+    color: var(--bs-secondary-color);
+}
+
+/* Shown in place of the Book button */
+.space-item-locked-text {
+    display: inline-flex;
+    align-items: center;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background-color: var(--ch-accent-soft);
+    color: var(--ch-accent-dark);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.space-item-thumb {
+    position: relative;
+    flex-shrink: 0;
+    width: 96px;
+    height: 96px;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: var(--ch-accent-soft);
+    color: var(--ch-accent-dark);
+}
+
+.space-item-count {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background-color: rgba(15, 23, 42, 0.75);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.space-item-type {
+    color: var(--ch-accent-dark);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.space-item-end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* Phones: price and button move under the row */
+@media (max-width: 575.98px) {
+    .space-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+
+    .space-item-thumb {
+        width: 72px;
+        height: 72px;
+    }
+
+    .space-item-body {
+        width: calc(100% - 72px - 16px);
+    }
+
+    .space-item-end {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding-top: 12px;
+        border-top: 1px solid var(--ch-line);
+    }
+}
+
+/* Zone switch goes under the title on small screens, a bit wider than the card padding */
+@media (max-width: 767.98px) {
+    .zone-switch {
+        width: calc(100% + 16px);
+        margin-inline: -8px;
+    }
+
+    .zone-switch .nav-link {
+        padding-block: 8px;
+    }
+}
+
+/* Packages: duration switch and package tiles */
+/* Package card: tinted top with the price, list and button below */
+.package-plan {
+    background-color: #fff;
+    border: 1px solid var(--ch-line);
+    border-radius: 20px;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.package-plan:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--bs-box-shadow);
+}
+
+.package-plan-top {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--package-color) 12%, #fff), #fff 75%);
+    border-bottom: 1px dashed var(--ch-line);
+}
+
+.package-plan-price {
+    font-size: 36px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--bs-body-color);
+}
+
+/* Smaller package card (company subscriptions, three in a row) */
+.package-plan-compact .package-plan-price {
+    font-size: 26px;
+}
+
+.package-plan-compact:hover {
+    transform: none;
+}
+
+/* Icons in the list become small tinted boxes */
+.package-plan .package-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    margin-right: 4px;
+    border-radius: 10px;
+    background-color: color-mix(in srgb, var(--package-color) 12%, #fff);
+}
+
+.package-btn {
+    background-color: var(--package-color);
+    border-color: var(--package-color);
+    color: #fff;
+    font-weight: 600;
+}
+
+.package-btn:hover,
+.package-btn:focus-visible {
+    background-color: var(--package-color);
+    border-color: var(--package-color);
+    color: #fff;
+    filter: brightness(0.92);
+}
+
+/* Discount: old monthly price struck through and a green Save pill */
+.package-plan-old {
+    color: var(--bs-secondary-color);
+}
+
+.save-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3.2px 10px;
+    border-radius: 999px;
+    color: #047857;
+    background-color: #d1fae5;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.save-pill .bi {
+    font-size: 10px;
+}
+
+/* Month options of a package (venue panel list and form preview) */
+.package-option-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 13px;
+    border: 1px solid var(--ch-line);
+    border-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.75);
+}
+
+/* Price rows in the package form: months, price and remove on one line, the saving under the price */
+.price-row {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.price-row .save-pill {
+    grid-column: 2;
+    justify-self: start;
+}
+
+/* The company's current package on the venue page */
+.package-plan.is-current {
+    border: 2px solid var(--package-color);
+    box-shadow: 0 10px 30px color-mix(in srgb, var(--package-color) 18%, transparent);
+}
+
+.package-current-badge {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: 32px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background-color: var(--package-color);
+}
+
+.package-current-box {
+    padding: 12px 16px;
+    border-radius: 12px;
+    background-color: color-mix(in srgb, var(--package-color) 10%, #fff);
+}
+
+.package-current-icon,
+.package-current-link {
+    color: var(--package-color);
+}
+
+.package-current-link:hover {
+    color: var(--package-color);
+    filter: brightness(0.85);
+}
+
+/* "Your company is subscribed here" above the packages */
+.subscribed-strip {
+    border: 1px solid var(--ch-line);
+    border-left: 4px solid var(--ch-accent);
+    border-radius: 14px;
+    background-color: #fff;
+}
+
+/* ===== 31. Search bar (home and venue search), filter drawer, cards and list with map ===== */
+.venue-filter-bar .input-group-text {
+    border-color: var(--ch-line);
+}
+
+.venue-filter-bar .form-control {
+    border-color: var(--ch-line);
+}
+
+.venue-search-fields {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.4fr) minmax(245px, 1.8fr) minmax(145px, 1fr) minmax(160px, 1.2fr) auto auto;
+    gap: 8px;
+}
+
+.venue-search-segment {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    height: 56px;
+    margin: 0;
+    padding: 9px 13px;
+    border: 1px solid var(--ch-line);
+    border-radius: 12px;
+    background-color: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.venue-search-segment:focus-within {
+    border-color: var(--ch-line-strong);
+    box-shadow: 0 0 0 3.2px var(--bs-focus-ring-color);
+}
+
+.venue-search-segment > .bi {
+    flex: 0 0 auto;
+    color: var(--ch-navy);
+    font-size: 16px;
+}
+
+.venue-search-segment-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    gap: 1.6px;
+}
+
+.venue-search-segment-content small {
+    color: var(--bs-secondary-color);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.venue-search-segment-content > input,
+.venue-search-segment-content select {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    color: var(--bs-body-color);
+    font-size: 12px;
+    line-height: 1.35;
+    background: transparent;
+}
+
+.venue-search-segment-content > input:focus,
+.venue-search-segment-content select:focus {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.venue-search-segment-content > input::placeholder {
+    color: var(--bs-secondary-color);
+    opacity: 1;
+}
+
+/* Space type menu button looks like the selects next to it */
+.venue-type-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    color: var(--bs-body-color);
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: left;
+    background: transparent;
+}
+
+.venue-type-toggle .bi {
+    font-size: 11px;
+    -webkit-text-stroke: 1px;
+}
+
+.venue-location-selects {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-width: 0;
+    gap: 6px;
+}
+
+.venue-location-selects select + select {
+    padding-left: 6px;
+    border-left: 1px solid var(--ch-line);
+}
+
+/* Buttons next to the fields: same height and corners as the fields, navy instead of orange */
+.venue-toolbar-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 56px;
+    padding: 0 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.venue-toolbar-button .bi {
+    font-size: 16px;
+}
+
+/* Filters looks like a field */
+.venue-filter-trigger {
+    --bs-btn-color: var(--ch-navy);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--ch-line);
+    --bs-btn-hover-color: var(--ch-navy);
+    --bs-btn-hover-bg: var(--ch-bg-alt);
+    --bs-btn-hover-border-color: var(--ch-line-strong);
+    --bs-btn-active-color: var(--ch-navy);
+    --bs-btn-active-bg: var(--ch-bg-alt);
+    --bs-btn-active-border-color: var(--ch-line-strong);
+}
+
+.venue-filter-trigger .badge {
+    color: #fff !important;
+    background-color: var(--ch-navy) !important;
+    font-size: 11px;
+}
+
+/* Search is the dark main button of the bar */
+.venue-search-button {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: var(--ch-navy);
+    --bs-btn-border-color: var(--ch-navy);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: var(--ch-navy-light);
+    --bs-btn-hover-border-color: var(--ch-navy-light);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: var(--ch-navy-light);
+    --bs-btn-active-border-color: var(--ch-navy-light);
+}
+
+/* Active filter chip (venue search and panel lists) */
+.filter-chip {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 9px 6px 12px;
+    border: 1px solid var(--ch-line);
+    border-radius: 32px;
+    color: var(--bs-body-color);
+    font-size: 12px;
+    line-height: 1.2;
+    text-decoration: none;
+    background-color: var(--ch-bg-alt);
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.filter-chip:hover {
+    border-color: var(--ch-accent);
+    color: var(--bs-body-color);
+    background-color: #fff;
+}
+
+.filter-chip > .bi {
+    flex-shrink: 0;
+    color: var(--bs-secondary-color);
+    font-size: 16px;
+}
+
+.venue-card-media {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--ch-bg-alt);
+}
+
+.venue-card-media .carousel-inner,
+.venue-card-media .carousel-item,
+.venue-card-media img {
+    height: 100%;
+}
+
+.venue-card-media .carousel-indicators [data-bs-target] {
+    width: 7px;
+    height: 7px;
+    border: 0;
+    border-radius: 50%;
+}
+
+/* Grid / Map switch: segmented tabs on a white background */
+.venue-view-toggle {
+    background-color: #fff;
+}
+
+.venue-view-toggle .nav-link {
+    padding: 5px 13px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Sort button next to it: same height and corners */
+.venue-sort-toggle {
+    --bs-btn-border-color: var(--ch-line);
+    --bs-btn-hover-border-color: var(--ch-line);
+    --bs-btn-active-border-color: var(--ch-line);
+    border-radius: var(--bs-border-radius-lg);
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.venue-results-list .venue-result-card {
+    flex-direction: row;
+}
+
+.venue-results-list > .col {
+    width: 100%;
+}
+
+.venue-results-list .venue-card-media {
+    flex: 0 0 34%;
+    max-width: 34%;
+    min-height: 200px;
+    aspect-ratio: auto;
+}
+
+.venue-results-list .venue-result-card .card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Keeps the Google map layers under the header and menus */
+.venue-map-panel {
+    isolation: isolate;
+}
+
+.venue-results-map {
+    height: min(72vh, 760px);
+    min-height: 480px;
+    background-color: var(--ch-bg-alt);
+}
+
+.venue-map-empty {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 32px;
+    color: var(--bs-secondary-color);
+    text-align: center;
+    background-color: var(--ch-bg-alt);
+}
+
+.venue-price-marker {
+    background: transparent;
+    border: 0;
+}
+
+.venue-price-marker span {
+    display: inline-block;
+    padding: 6px 9px;
+    border: 2px solid #fff;
+    border-radius: 16px;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    background-color: var(--ch-accent);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+    transition: transform 0.15s, background-color 0.15s;
+}
+
+.venue-price-marker.is-active span {
+    background-color: var(--ch-navy);
+    transform: scale(1.12);
+}
+
+/* Card of the clicked pin at the bottom of the map; inside it is the small venue card (.venue-card-row) */
+.venue-map-card {
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    left: 16px;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+}
+
+.venue-map-card-frame {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+}
+
+/* Round close button pinned on the card's top right corner */
+.venue-map-card-close {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--ch-navy);
+    font-size: 18px;
+    background-color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+@media (max-width: 767.98px) {
+    .venue-results-list .venue-result-card {
+        flex-direction: column;
+    }
+
+    .venue-results-list .venue-card-media {
+        flex-basis: auto;
+        max-width: 100%;
+        min-height: 0;
+        aspect-ratio: 16 / 10;
+    }
+
+    .venue-results-map {
+        min-height: 380px;
+    }
+
+}
+
+@media (max-width: 1199.98px) {
+    /* Search text and location on the first row; date, type and the two buttons on the second */
+    .venue-search-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto;
+    }
+
+    .venue-search-segment:first-child,
+    .venue-location-segment {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .venue-filter-bar {
+        padding: 12px !important;
+    }
+
+    .venue-search-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .venue-search-segment:first-child,
+    .venue-location-segment {
+        grid-column: auto;
+    }
+
+    .venue-toolbar-button {
+        height: 48px;
+    }
+}
+
+/* Search bar on small screens: search text, filter drawer button and search button */
+/* Bootstrap variables, so the border stays after the drawer closes (focus and active states) */
+.venue-more-toggle {
+    --bs-btn-color: var(--ch-navy);
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: var(--ch-line);
+    --bs-btn-hover-color: var(--ch-navy);
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: var(--ch-line-strong);
+    --bs-btn-active-color: var(--ch-navy);
+    --bs-btn-active-bg: #fff;
+    --bs-btn-active-border-color: var(--ch-line-strong);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 56px;
+    min-width: 56px;
+    border-radius: 12px;
+    font-size: 18px;
+}
+
+.venue-more-toggle .badge {
+    color: #fff !important;
+    background-color: var(--ch-navy) !important;
+    font-size: 11px;
+}
+
+.venue-search-icon {
+    height: 56px;
+    min-width: 56px;
+    border-radius: 12px;
+    font-size: 18px;
+}
+
+/* From md up the wrappers disappear and the fields sit in the bar's grid */
+@media (min-width: 768px) {
+    .venue-search-more,
+    .venue-search-more-fields {
+        display: contents;
+    }
+}
+
+/* Below md the other fields are in the filter drawer */
+@media (max-width: 767.98px) {
+    .venue-search-fields {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+    }
+
+    .venue-search-fields > .venue-search-segment:first-child {
+        grid-column: auto;
+    }
+
+    .venue-search-more {
+        display: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .venue-more-toggle,
+    .venue-search-icon {
+        height: 48px;
+        min-width: 48px;
+    }
+
+    .venue-search-fields > .venue-search-segment:first-child {
+        height: 48px;
+    }
+}
+
+/* Map view below xl: map on top, cards in a swipe row under it */
+@media (max-width: 1199.98px) {
+    .is-map-view [data-venue-results-map] {
+        order: -1;
+    }
+
+    .is-map-view .venue-results-map {
+        height: 58vh;
+        min-height: 340px;
+    }
+
+    /* Swiper slider (venue-map.js); Swiper drops the column's side padding, so it is set again to line up with the map */
+    .is-map-view [data-venue-results-column].swiper {
+        padding-right: calc(var(--bs-gutter-x) * 0.5);
+        padding-left: calc(var(--bs-gutter-x) * 0.5);
+    }
+
+    .is-map-view .venue-results-list {
+        flex-wrap: nowrap;
+        margin: 0;
+        padding-bottom: 8px;
+    }
+
+    /* One card at a time, as wide as the map */
+    .is-map-view .venue-results-list > .col {
+        flex: 0 0 auto;
+        width: 100%;
+        margin-top: 0;
+        padding-inline: 0;
+    }
+
+}
+
+/* Small venue card: the swipe row under the map and the pin card on the desktop map (venue-map.js) */
+.venue-card-row .venue-result-card {
+    flex-direction: row;
+    min-height: 0;
+    box-shadow: var(--bs-box-shadow-sm);
+}
+
+.venue-card-row .venue-card-media {
+    flex: 0 0 38%;
+    max-width: 240px;
+    min-height: 130px;
+    aspect-ratio: auto;
+}
+
+.venue-card-row .venue-result-card .card-body {
+    padding: 12px;
+}
+
+.venue-card-row .venue-result-card h3 {
+    font-size: 16px;
+}
+
+.venue-card-row .venue-card-tags {
+    display: none !important;
+}
+
+.venue-map-card .venue-result-card {
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
+}
+
+/* ===== 32. Change package: what changes ===== */
+.change-compare-plan {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background-color: var(--bs-tertiary-bg);
+    font-size: 14px;
+    color: var(--bs-secondary-color);
+}
+
+.change-compare-plan.is-new {
+    background-color: var(--bs-dark);
+    color: #fff;
+    font-weight: 600;
+}
+
+.change-row {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: var(--bs-tertiary-bg);
+}
+
+.change-row-icon {
+    color: var(--bs-secondary-color);
+}
+
+.change-row-badge {
+    min-width: 56px;
+}
+
+/* ===== 33. Spending member filter ===== */
+.member-filter-menu {
+    max-height: 288px;
+    overflow-y: auto;
+}
+
+/* The card has no overflow-hidden, so the tables keep the round corners */
+.spending-card .table-responsive {
+    border-bottom-left-radius: var(--bs-border-radius-xl);
+    border-bottom-right-radius: var(--bs-border-radius-xl);
+}
+
+/* Past bookings look quieter than upcoming ones */
+.booking-row-past > td {
+    color: var(--bs-secondary-color);
+}
+
+.booking-row-past > td strong,
+.booking-row-past > td .fw-semibold {
+    font-weight: 500 !important;
+}
+
+/* ===== 34. Booking details timeline ===== */
+.booking-timeline {
+    position: relative;
+}
+
+.booking-timeline-item {
+    position: relative;
+    padding-left: 44px;
+    padding-bottom: 18px;
+}
+
+/* The line between the icons */
+.booking-timeline-item::before {
+    content: "";
+    position: absolute;
+    top: 32px;
+    bottom: 2.4px;
+    left: 15px;
+    width: 2px;
+    background-color: var(--ch-line);
+}
+
+.booking-timeline-item:last-child {
+    padding-bottom: 0;
+}
+
+.booking-timeline-item:last-child::before {
+    display: none;
+}
+
+.booking-timeline-icon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+    font-size: 14px;
+}
+
+.booking-timeline-item.is-missing .booking-timeline-icon {
+    background-color: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
+.booking-timeline-item.is-missing strong {
+    color: var(--bs-warning-text-emphasis);
+}
+
+/* ===== 35. Select lists (Tom Select) ===== */
+/* Closed field: same border and focus as the other inputs */
+.ts-wrapper.form-select .ts-control,
+.ts-wrapper.form-select.single.input-active .ts-control {
+    border-color: var(--bs-border-color);
+}
+
+.ts-wrapper.form-select.focus .ts-control {
+    border-color: var(--ch-line-strong);
+    box-shadow: 0 0 0 3.2px var(--bs-focus-ring-color);
+}
+
+/* Small select (hour pickers): Tom Select drops the bottom padding, so the text sat low */
+.ts-wrapper.form-select-sm.single .ts-control {
+    min-height: 31px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 8px;
+    align-items: center;
+}
+
+.input-validation-error + .ts-wrapper .ts-control {
+    border-color: var(--bs-danger) !important;
+}
+
+/* Open list: the same look as the filter menus */
+.ts-dropdown {
+    margin-top: 6px;
+    padding: 7px;
+    border: 1px solid var(--ch-line);
+    border-radius: 14px;
+    box-shadow: 0 10px 26px rgba(19, 27, 46, 0.12);
+    font-size: 13px;
+}
+
+.ts-dropdown .ts-dropdown-content {
+    max-height: 256px;
+}
+
+.ts-dropdown .option {
+    padding: 9px 11px;
+    border-radius: 8px;
+}
+
+.ts-dropdown .active {
+    color: var(--bs-body-color);
+    background-color: var(--ch-bg-alt);
+}
+
+.ts-dropdown .option.selected {
+    color: var(--ch-accent-dark);
+    background-color: var(--ch-accent-soft);
+    font-weight: 500;
+}
+
+.ts-dropdown .optgroup-header {
+    padding: 9px 11px 4px;
+    color: var(--bs-secondary-color);
+    font-size: 12px;
+    font-weight: 600;
+    background: transparent;
+}
+
+.ts-dropdown .no-results {
+    padding: 9px 11px;
+    color: var(--bs-secondary-color);
+}
+
+/* Lists opened over the page (dialogs, search bar segments): on top, and never narrower than 192px */
+body > .ts-dropdown {
+    z-index: 1070;
+    min-width: 192px;
+}
+
+/* Search bar segments: the field is plain text like the inputs next to it */
+.venue-search-segment-content .ts-wrapper {
+    width: 100%;
+    min-height: 0;
+}
+
+.venue-search-segment-content .ts-control {
+    min-height: 0;
+    padding: 0 20px 0 0 !important;
+    border: 0 !important;
+    font-size: 12px;
+    line-height: 1.35;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.venue-search-segment-content .ts-dropdown {
+    min-width: 192px;
+}
+
+/* ===== 36. Venue revenue ===== */
+/* Share of a total as a thin bar */
+.share-bar {
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--ch-bg-alt);
+    overflow: hidden;
+}
+
+.share-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--ch-accent);
+}
+
+.share-bar span.is-navy {
+    background-color: var(--ch-navy);
+}
+
+.chart-key-navy {
+    color: var(--ch-navy);
+}
+
+/* ===== 37. Tables as stacked rows on phones ===== */
+/* .table-stack: each row becomes a block, each cell a "label - value" line (td data-label) */
+@media (max-width: 767.98px) {
+    .table-stack thead {
+        display: none;
+    }
+
+    .table-stack,
+    .table-stack tbody,
+    .table-stack tr {
+        display: block;
+        width: 100%;
+    }
+
+    .table-stack tr {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--ch-line);
+    }
+
+    .table-stack tr:last-child {
+        border-bottom: 0;
+    }
+
+    .table-stack td {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 5px 0 !important;
+        border: 0;
+        white-space: normal;
+        text-align: right;
+    }
+
+    .table-stack td[data-label]::before {
+        content: attr(data-label);
+        flex-shrink: 0;
+        color: var(--bs-secondary-color);
+        font-size: 13px;
+        text-align: left;
+    }
+
+    .table-stack td .d-flex.flex-wrap {
+        justify-content: flex-end;
+    }
+}
+
+/* ===== 38. Home: who it's for (cards that stack on scroll) ===== */
+.audience-stack {
+    display: grid;
+    gap: 14vh;
+    gap: 14lvh;
+}
+
+/* Empty room after the last card, so it stops under the others like they do before the section scrolls on */
+/* lvh: the size stays the same when a phone's address bar shows or hides (vh is the fallback) */
+.audience-stack::after {
+    content: "";
+    height: 8vh;
+    height: 8lvh;
+}
+
+/* The section title stays under the site header, the cards stack below it */
+.audience-head {
+    position: sticky;
+    top: 59px;
+    z-index: 2;
+    padding: 12px 0;
+    background-color: var(--ch-bg-alt);
+}
+
+.audience-head h2 {
+    font-size: 28px;
+    margin-bottom: 4px;
+}
+
+.audience-head p {
+    font-size: 15px;
+}
+
+.audience-item {
+    position: sticky;
+    top: 202px;
+}
+
+.audience-item:nth-child(2) {
+    top: 244px;
+}
+
+.audience-item:nth-child(3) {
+    top: 286px;
+}
+
+.audience-card {
+    border-radius: 24px;
+    padding: 14px 32px 32px;
+    box-shadow: 0 -6px 24px -10px rgba(15, 23, 42, 0.18), 0 18px 40px -18px rgba(15, 23, 42, 0.25);
+}
+
+.audience-card-soft {
+    background: var(--ch-accent-soft);
+}
+
+.audience-tab {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    min-height: 28px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.audience-tab .bi {
+    color: var(--ch-accent);
+    margin-right: 8px;
+}
+
+.audience-title {
+    font-size: clamp(22px, 2.6vw, 32px);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+}
+
+.icon-box-dark {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--ch-accent);
+}
+
+.audience-visual {
+    border-radius: 18px;
+    padding: 20px;
+}
+
+.audience-visual-dark {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.audience-card .progress {
+    height: 12px;
+    border-radius: 999px;
+}
+
+.w-40 {
+    width: 40%;
+}
+
+.day-strip {
+    position: relative;
+    height: 54px;
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.day-strip span {
+    border-left: 1px solid var(--ch-line);
+    padding: 4px 0 0 4px;
+    font-size: 10.5px;
+    color: var(--bs-secondary-color);
+}
+
+.day-slot {
+    position: absolute;
+    top: 22px;
+    bottom: 6px;
+    left: calc(100% / 12);
+    width: calc(100% / 3);
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 7px;
+    background: var(--ch-accent);
+    color: #fff;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.desk-dots {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+}
+
+.desk-dots span {
+    aspect-ratio: 1;
+    border-radius: 5px;
+    background: var(--ch-line);
+}
+
+.desk-dots .used {
+    background: var(--ch-accent);
+}
+
+.mini-chart {
+    height: 110px;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.mini-chart span {
+    flex: 1;
+    border-radius: 6px 6px 2px 2px;
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.mini-chart span:nth-child(1) {
+    height: 22%;
+}
+
+.mini-chart span:nth-child(2) {
+    height: 30%;
+}
+
+.mini-chart span:nth-child(3) {
+    height: 28%;
+}
+
+.mini-chart span:nth-child(4) {
+    height: 52%;
+}
+
+.mini-chart span:nth-child(5) {
+    height: 70%;
+}
+
+.mini-chart span:nth-child(6) {
+    height: 92%;
+}
+
+.mini-chart span:nth-child(n+4) {
+    background: var(--ch-accent);
+}
+
+.audience-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 14px;
+}
+
+.audience-note .bi {
+    color: var(--ch-accent);
+}
+
+@media (max-width: 767.98px) {
+    .audience-stack {
+        gap: 8vh;
+        gap: 8lvh;
+    }
+
+    .audience-head h2 {
+        font-size: 21px;
+        margin-bottom: 4px;
+    }
+
+    .audience-head p {
+        font-size: 14px;
+    }
+
+    .audience-item {
+        top: 188px;
+    }
+
+    .audience-item:nth-child(2) {
+        top: 230px;
+    }
+
+    .audience-item:nth-child(3) {
+        top: 272px;
+    }
+
+    .audience-card {
+        padding: 12px 20px 24px;
+        border-radius: 20px;
+    }
+
+    .audience-title {
+        font-size: 20px;
+        margin-bottom: 16px;
+    }
+
+    .audience-card .list-unstyled {
+        gap: 12px !important;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .audience-card {
+        filter: none !important;
+    }
+}
+
+/* ===== 39. Home: reviews ===== */
+.review-score {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    border: 1px solid var(--ch-line);
+    border-radius: 20px;
+    background-color: #fff;
+}
+
+.review-score-value {
+    font-family: var(--ch-heading-font);
+    font-size: 44px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--bs-body-color);
+}
+
+.review-stars {
+    display: block;
+    color: var(--ch-star);
+    letter-spacing: 1.6px;
+}
+
+.review-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 28px;
+    border: 1px solid var(--ch-line);
+    border-radius: 20px;
+    background-color: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.review-card:hover {
+    border-color: var(--ch-accent-soft);
+    box-shadow: var(--bs-box-shadow);
+}
+
+.review-quote {
+    font-size: 32px;
+    line-height: 1;
+    color: var(--ch-accent);
+    opacity: 0.25;
+}
+
+/* At most five lines of the comment */
+.review-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 5;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.review-place {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: var(--ch-bg-alt);
+    color: var(--bs-secondary-color);
+    font-size: 12px;
+}
+
+/* Phones: the next card peeks in and the score is a small pill */
+@media (max-width: 991.98px) {
+    .reviews-swiper {
+        overflow: visible;
+    }
+
+    .review-score {
+        display: inline-flex;
+        gap: 10px;
+        padding: 7px 14px 7px 11px;
+        border-radius: 999px;
+    }
+
+    .review-score > div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .review-score-value {
+        font-size: 20px;
+    }
+
+    .review-card {
+        padding: 20px;
+    }
+
+    .review-text {
+        -webkit-line-clamp: 4;
+        font-size: 15px;
+    }
+}
+
+/* ===== 40. Reviews and ratings ===== */
+.rating-stars {
+    color: var(--ch-star);
+    letter-spacing: 1.6px;
+    white-space: nowrap;
+}
+
+.rating-score {
+    font-family: var(--ch-heading-font);
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+/* Narrow column: score on top, bars under it at every width (admin venue details) */
+.rating-breakdown-stacked .row > * {
+    width: 100%;
+}
+
+/* "/ 5" after the average, so the scale is clear */
+.rating-score-max {
+    margin-left: 5px;
+    color: var(--bs-secondary-color);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.rating-bar {
+    height: 8px;
+}
+
+.rating-bar .progress-bar {
+    background-color: var(--ch-star);
+}
+
+.rating-bar-label {
+    width: 36px;
+    white-space: nowrap;
+}
+
+.rating-bar-label .bi {
+    font-size: 12px;
+    color: var(--ch-star);
+}
+
+.rating-bar-count {
+    width: 32px;
+    text-align: right;
+}
+
+/* A star row is a filter link for the review list */
+.rating-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 -8px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    transition: background-color 0.15s, opacity 0.15s;
+}
+
+.rating-filter:hover,
+.rating-filter.active {
+    background-color: var(--ch-bg-alt);
+    color: var(--bs-body-color);
+}
+
+.rating-filter.active {
+    font-weight: 600;
+}
+
+.rating-filters.is-filtered .rating-filter:not(.active) {
+    opacity: 0.45;
+}
+
+/* Star picker: the radios go from 5 to 1 and are shown from 1 to 5 */
+.star-picker {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 6px;
+}
+
+.star-picker label {
+    font-size: 32px;
+    line-height: 1;
+    color: var(--ch-line);
+    cursor: pointer;
+    transition: color 0.15s, transform 0.15s;
+}
+
+.star-picker label:hover,
+.star-picker label:hover ~ label,
+.star-picker input:checked ~ label {
+    color: var(--ch-star);
+}
+
+.star-picker label:hover {
+    transform: scale(1.1);
+}
+
+.star-picker input:focus-visible + label {
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Venue page: long review list scrolls with a thin orange bar */
+.review-list-scroll {
+    max-height: 576px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ch-accent) var(--ch-bg-alt);
+}
+
+.review-list-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.review-list-scroll::-webkit-scrollbar-track {
+    background: var(--ch-bg-alt);
+    border-radius: 3px;
+}
+
+.review-list-scroll::-webkit-scrollbar-thumb {
+    background: var(--ch-accent);
+    border-radius: 3px;
+}
+
+/* Admin table shows one line of the comment; the eye button opens all of it */
+.review-comment-short {
+    min-width: 192px;
+    max-width: 352px;
+}
+
+.review-full-text {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Admin messages: unread rows are bold with a small dot after the name */
+.message-unread td {
+    font-weight: 600;
+}
+
+.unread-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--ch-accent);
+    flex-shrink: 0;
+}
+
+/* ===== 41. Cookie notice and settings ===== */
+/* Card fixed to the bottom of the page */
+.cookie-banner {
+    position: fixed;
+    right: 0;
+    bottom: 16px;
+    left: 0;
+    z-index: 1040;
+}
+
+.cookie-banner .card {
+    max-width: 1040px;
+    margin: 0 auto;
+}
+
+.cookie-actions .btn {
+    white-space: nowrap;
+}
+
+.cookie-option {
+    background-color: var(--ch-bg);
+    border: 1px solid var(--ch-line);
+}
+
+.cookie-option label {
+    cursor: pointer;
+}
+
+@media (max-width: 575.98px) {
+    .cookie-banner {
+        bottom: 8px;
+    }
+
+    /* Phone: short card, Reject and Accept side by side, Manage as a link in the text */
+    .cookie-banner .card {
+        padding: 14px !important;
+    }
+
+    .cookie-banner .card > .d-flex {
+        gap: 10px !important;
+    }
+
+    .cookie-actions .btn {
+        flex: 1 1 0;
+    }
+
+    .cookie-dialog-actions {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .cookie-dialog-actions .btn {
+        width: 100%;
+        margin: 0;
+    }
+}
+
+/* ===== 42. Legal pages (Privacy, Cookies, Terms) ===== */
+.legal-content h2 {
+    margin-top: 32px;
+    margin-bottom: 12px;
+    font-size: 18px;
+}
+
+.legal-content h2:first-child {
+    margin-top: 0;
+}
+
+/* Page name at the top of the text card */
+.legal-content .legal-title {
+    margin-bottom: 24px;
+    font-size: 26px;
+}
+
+.legal-content p,
+.legal-content li {
+    color: var(--bs-secondary-color);
+    line-height: 1.7;
+}
+
+.legal-content ul {
+    padding-left: 20px;
+}
+
+.legal-content li + li {
+    margin-top: 6px;
+}
+
+.legal-content .table {
+    font-size: 14px;
+}
+
+/* Footer bottom row: legal links and the cookie settings button */
+.footer-legal li {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+.footer-legal .list-inline-item:not(:last-child) {
+    margin-right: 16px;
+}
+
+.footer-link-btn {
+    color: var(--bs-secondary-color);
+    font-size: inherit;
+    font-weight: inherit;
+    text-decoration: none;
+}
+
+.footer-link-btn:hover {
+    color: var(--ch-accent);
+}
+
+/* ===== 44. Amenity icon picker ===== */
+.icon-choice {
+    width: 44px;
+    height: 44px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--ch-line);
+    border-radius: 10px;
+    background-color: #fff;
+    color: var(--bs-secondary-color);
+    font-size: 18px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, transform 0.15s;
+}
+
+.icon-choice:hover {
+    border-color: var(--ch-accent);
+    color: var(--ch-accent);
+    transform: translateY(-1px);
+}
+
+.btn-check:checked + .icon-choice {
+    border-color: var(--ch-accent);
+    background-color: var(--ch-accent);
+    color: #fff;
+    box-shadow: 0 6px 14px -6px rgba(217, 95, 0, 0.6);
+}
+
+.btn-check:focus-visible + .icon-choice {
+    outline: 2px solid var(--ch-accent);
+    outline-offset: 2px;
+}
+
+/* ===== 43. Phone form fields ===== */
+/* iPhone zooms in on fields under 16px, so fields use 16px on touch screens */
+@media (hover: none) and (pointer: coarse) {
+    input:not(.code-box):not(.pair-input):not(.form-control-lg),
+    select,
+    textarea,
+    .ts-control,
+    .ts-control input {
+        font-size: 16px !important;
+    }
 }

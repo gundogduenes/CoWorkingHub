@@ -1,0 +1,26 @@
+﻿@model DateTime?
+@* Model is the kiosk's LastSeenAt in UTC *@
+@{
+    var text = "Never seen";
+    if (Model is not null)
+    {
+        var minutes = (int)(DateTime.UtcNow - Model.Value).TotalMinutes;
+        if (minutes < 1)
+        {
+            text = "Last seen just now";
+        }
+        else if (minutes < 60)
+        {
+            text = $"Last seen {minutes} min ago";
+        }
+        else if (minutes < 24 * 60)
+        {
+            text = $"Last seen {minutes / 60} h ago";
+        }
+        else
+        {
+            text = "Last seen " + TurkeyTime.ToLocal(Model.Value).ToString("d MMM, HH:mm");
+        }
+    }
+}
+@text

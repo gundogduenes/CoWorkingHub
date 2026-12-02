@@ -1,4 +1,5 @@
-﻿using CoWorkingHub.Services.Bookings;
+﻿using CoWorkingHub.Services.Auth;
+using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.ViewModels.VenuePanel;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,9 +9,9 @@ public class BookingsController(IVenueBookingService venueBookingService, IBooki
     : VenuePanelController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? tab, DateOnly? date, Guid? spaceId, int page = 1)
+    public async Task<IActionResult> Index(string? tab, DateOnly? date, string? query, int page = 1)
     {
-        var model = await venueBookingService.GetListAsync(CurrentVenue.Id, CurrentVenue.IsManager, tab, date, spaceId, page);
+        var model = await venueBookingService.GetListAsync(CurrentVenue.Id, CurrentVenue.IsManager, tab, date, query, page);
         return View(model);
     }
 
@@ -36,10 +37,23 @@ public class BookingsController(IVenueBookingService venueBookingService, IBooki
             }
         }
 
-        return RedirectToAction(nameof(Index), new { tab = model.Tab, date = model.Date?.ToString("yyyy-MM-dd"), spaceId = model.SpaceId, page = model.Page });
+        return RedirectToAction(nameof(Index), new { tab = model.Tab, date = model.Date?.ToString("yyyy-MM-dd"), query = model.Query, page = model.Page });
     }
 
-    // Spaces for the move modal
+    // Booking details and timeline for the drawer
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid id)
+    {
+        var model = await venueBookingService.GetDetailsAsync(CurrentVenue.Id, id);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        return PartialView("_BookingDetails", model);
+    }
+
+    // Spaces for the move dialog
     [HttpGet]
     public async Task<IActionResult> TransferOptions(Guid id)
     {
@@ -62,7 +76,7 @@ public class BookingsController(IVenueBookingService venueBookingService, IBooki
         }
         else
         {
-            var result = await venueBookingService.TransferAsync(CurrentVenue.Id, model.Id, model.TargetSpaceId!.Value);
+            var result = await venueBookingService.TransferAsync(CurrentVenue.Id, User.GetUserId(), model.Id, model.TargetSpaceId!.Value);
             if (result.Succeeded)
             {
                 TempData["Success"] = "The booking has been moved.";
@@ -73,6 +87,6 @@ public class BookingsController(IVenueBookingService venueBookingService, IBooki
             }
         }
 
-        return RedirectToAction(nameof(Index), new { tab = model.Tab, date = model.Date?.ToString("yyyy-MM-dd"), spaceId = model.SpaceId, page = model.Page });
+        return RedirectToAction(nameof(Index), new { tab = model.Tab, date = model.Date?.ToString("yyyy-MM-dd"), query = model.Query, page = model.Page });
     }
 }

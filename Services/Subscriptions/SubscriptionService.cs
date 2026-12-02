@@ -4,6 +4,7 @@ using CoWorkingHub.Models.Enums;
 using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.Services.Payments;
 using CoWorkingHub.ViewModels.Bookings;
+using CoWorkingHub.ViewModels.Catalog;
 using CoWorkingHub.ViewModels.CompanyPanel;
 using CoWorkingHub.ViewModels.VenuePanel;
 using Microsoft.EntityFrameworkCore;
@@ -39,16 +40,16 @@ public class SubscriptionService(
             item.CanChangePackage = subscription.Status == SubscriptionStatus.Active && subscription.StartDate <= today
                 && !subscriptions.Any(s => s.PreviousSubscriptionId == subscription.Id && s.Status == SubscriptionStatus.Scheduled);
             item.CanCancelScheduled = subscription.Status == SubscriptionStatus.Scheduled;
-            item.Desks = subscription.DeskAllocations
+            var spaces = subscription.DeskAllocations
                 .Where(a => a.EndDate >= today)
-                .OrderBy(a => a.StartDate)
-                .ThenBy(a => a.Space.PositionIndex)
-                .Select(a => a.Space.Zone is null ? a.Space.Name : $"{a.Space.Zone.Name} - {a.Space.Name}")
+                .Select(a => a.Space)
+                .DistinctBy(d => d.Id)
                 .ToList();
+            item.Desks = DeskRanges.Format(spaces.Where(d => d.Type == SpaceType.Desk).ToList());
+            item.Offices = spaces.Where(d => d.Type == SpaceType.PrivateOffice).OrderBy(d => d.PositionIndex).Select(d => d.Name).ToList();
 
             var (monthStart, monthEnd) = SubscriptionMonth.Get(subscription.StartDate, today);
             item.MeetingRoomHoursUsed = await GetUsedHoursAsync(subscription.Id, SpaceType.MeetingRoom, monthStart, monthEnd);
-            item.PrivateOfficeHoursUsed = await GetUsedHoursAsync(subscription.Id, SpaceType.PrivateOffice, monthStart, monthEnd);
             items.Add(item);
         }
 
@@ -59,10 +60,19 @@ public class SubscriptionService(
         };
     }
 
-    public async Task<SubscribeViewModel?> GetSubscribeFormAsync(Guid companyId, Guid packageId)
+    public async Task<SubscribeViewModel?> GetSubscribeFormAsync(Guid companyId, Guid packageId, int? months)
     {
         var package = await FindPackageAsync(packageId);
         if (package is null)
+        {
+            return null;
+        }
+
+        // The shortest option when no month count is chosen
+        var option = months is null
+            ? package.Prices.OrderBy(p => p.Months).FirstOrDefault()
+            : package.Prices.FirstOrDefault(p => p.Months == months);
+        if (option is null)
         {
             return null;
         }
@@ -71,13 +81,15 @@ public class SubscriptionService(
         var model = new SubscribeViewModel
         {
             PackageId = package.Id,
+            Months = option.Months,
             VenueId = package.VenueId,
             VenueName = package.Venue.Name,
             StartDate = startDate,
-            EndDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths),
+            EndDate = SubscriptionMonth.GetEndDate(startDate, option.Months),
             Package = (await packageService.GetActiveAsync(package.VenueId)).First(p => p.Id == package.Id),
             Cards = await GetCompanyCardsAsync(companyId)
         };
+        model.Selected = model.Package.Prices.First(p => p.Months == option.Months);
         model.PaymentMethodId = model.Cards.FirstOrDefault(c => c.IsDefault)?.Id ?? model.Cards.FirstOrDefault()?.Id;
 
         if (package.DeskCount > 0)
@@ -86,7 +98,13 @@ public class SubscriptionService(
             model.ZoneId = model.Zones.FirstOrDefault()?.Id;
         }
 
-        model.BlockedReason = await GetBlockedReasonAsync(companyId, package, model.Zones);
+        if (package.PrivateOfficeCount > 0)
+        {
+            model.Offices = await deskService.GetFreeOfficesAsync(package.VenueId, null, model.StartDate, model.EndDate);
+            model.OfficeIds = model.Offices.Take(package.PrivateOfficeCount).Select(o => o.Id).ToList();
+        }
+
+        model.BlockedReason = await GetBlockedReasonAsync(companyId, package, model.Zones, model.Offices, model.StartDate, model.EndDate);
         return model;
     }
 
@@ -96,6 +114,12 @@ public class SubscriptionService(
         if (package is null)
         {
             return ServiceResult.Fail("This package can't be bought.");
+        }
+
+        var option = package.Prices.FirstOrDefault(p => p.Months == model.Months);
+        if (option is null)
+        {
+            return ServiceResult.Fail("This month option isn't offered anymore.");
         }
 
         var card = await db.PaymentMethods.FirstOrDefaultAsync(p =>
@@ -111,22 +135,23 @@ public class SubscriptionService(
         }
 
         var startDate = TurkeyTime.Today;
-        var endDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths);
+        var endDate = SubscriptionMonth.GetEndDate(startDate, option.Months);
         var commissionRate = await db.PlatformSettings.Select(s => s.SubscriptionCommissionRate).FirstAsync();
-        var commission = Math.Round(package.Price * commissionRate / 100, 2);
+        var commission = PaymentMath.Commission(option.Price, commissionRate);
 
         await using var transaction = await db.Database.BeginTransactionAsync();
 
-        // One purchase at a time for the company, and for the venue's desks
+        // One purchase at a time for the company, and for the venue's desks and offices
         await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Companies\" WHERE \"Id\" = {companyId} FOR UPDATE");
-        if (package.DeskCount > 0)
+        if (package.DeskCount > 0 || package.PrivateOfficeCount > 0)
         {
-            await deskService.LockDesksAsync(package.VenueId);
+            await deskService.LockSpacesAsync(package.VenueId);
         }
 
-        if (await HasCurrentAsync(companyId, package.VenueId))
+        var ruleError = await GetVenueRuleErrorAsync(companyId, package, null);
+        if (ruleError is not null)
         {
-            return ServiceResult.Fail("Your company already has a subscription at this venue.");
+            return ServiceResult.Fail(ruleError);
         }
 
         var desks = new List<Space>();
@@ -139,14 +164,24 @@ public class SubscriptionService(
             }
         }
 
-        var charge = await paymentProvider.ChargeAsync(card.ProviderToken, package.Price);
+        var offices = new List<Space>();
+        if (package.PrivateOfficeCount > 0)
+        {
+            offices = await deskService.PickChosenOfficesAsync(package.VenueId, null, startDate, endDate, model.OfficeIds, package.PrivateOfficeCount);
+            if (offices.Count == 0)
+            {
+                return ServiceResult.Fail(OfficeChoiceError(package.PrivateOfficeCount));
+            }
+        }
+
+        var charge = await paymentProvider.ChargeAsync(card.ProviderToken, option.Price);
         if (!charge.Succeeded)
         {
             db.Payments.Add(new Payment
             {
                 Type = PaymentType.Subscription,
                 Status = PaymentStatus.Failed,
-                Amount = package.Price,
+                Amount = option.Price,
                 PaymentMethodId = card.Id,
                 PayerUserId = userId,
                 CompanyId = companyId,
@@ -159,15 +194,16 @@ public class SubscriptionService(
             return ServiceResult.Fail(charge.Error!);
         }
 
-        var subscription = FromPackage(companyId, package, commissionRate, startDate, endDate, model.AutoRenew, SubscriptionStatus.Active);
+        var subscription = FromPackage(companyId, package, option, commissionRate, startDate, endDate, model.AutoRenew, SubscriptionStatus.Active);
         db.Subscriptions.Add(subscription);
         AddAllocations(subscription, desks);
+        AddAllocations(subscription, offices);
 
         db.Payments.Add(new Payment
         {
             Type = PaymentType.Subscription,
             Status = PaymentStatus.Succeeded,
-            Amount = package.Price,
+            Amount = option.Price,
             CommissionAmount = commission,
             PaymentMethodId = card.Id,
             PayerUserId = userId,
@@ -187,7 +223,7 @@ public class SubscriptionService(
         catch
         {
             // The money goes back if the subscription can't be saved
-            await paymentProvider.RefundAsync(charge.Reference!, package.Price);
+            await paymentProvider.RefundAsync(charge.Reference!, option.Price);
             throw;
         }
 
@@ -232,35 +268,52 @@ public class SubscriptionService(
             CurrentPackageName = subscription.PackageName,
             CurrentColor = subscription.Package.Color,
             CurrentEndDate = subscription.EndDate,
+            CurrentAutoRenew = subscription.AutoRenew,
+            CurrentPackage = ToCatalogPackage(subscription),
             Options = packages
-                .Where(p => p.Id != subscription.PackageId)
-                .Select(p =>
+                .Select(p => new ChangeOptionViewModel
                 {
-                    var isUpgrade = IsUpgrade(subscription, p.Price, p.DurationMonths);
-                    return new ChangeOptionViewModel
-                    {
-                        Package = p,
-                        IsUpgrade = isUpgrade,
-                        AmountDue = isUpgrade ? Math.Max(0, p.Price - GetCredit(subscription, today)) : p.Price,
-                        StartDate = isUpgrade ? today : subscription.EndDate.AddDays(1)
-                    };
+                    Package = p,
+                    // The month option bought now is not a change
+                    Months = p.Prices
+                        .Where(x => !(p.Id == subscription.PackageId && x.Months == subscription.DurationMonths))
+                        .Select(x => ToChangeMonth(subscription, x, today))
+                        .ToList()
                 })
+                .Where(o => o.Months.Count > 0)
                 .ToList()
         };
     }
 
-    public async Task<ChangeConfirmViewModel?> GetChangeConfirmAsync(Guid companyId, Guid subscriptionId, Guid packageId)
+    private static ChangeMonthOptionViewModel ToChangeMonth(Subscription subscription, PackagePriceOptionViewModel option, DateOnly today)
+    {
+        var isUpgrade = IsUpgrade(subscription, option.Price, option.Months);
+        return new ChangeMonthOptionViewModel
+        {
+            Months = option.Months,
+            Price = option.Price,
+            MonthlyPrice = option.MonthlyPrice,
+            OriginalPrice = option.OriginalPrice,
+            DiscountPercent = option.DiscountPercent,
+            IsUpgrade = isUpgrade,
+            AmountDue = isUpgrade ? Math.Max(0, option.Price - GetCredit(subscription, today)) : option.Price,
+            StartDate = isUpgrade ? today : subscription.EndDate.AddDays(1)
+        };
+    }
+
+    public async Task<ChangeConfirmViewModel?> GetChangeConfirmAsync(Guid companyId, Guid subscriptionId, Guid packageId, int months)
     {
         var subscription = await FindChangeableAsync(companyId, subscriptionId);
         var package = await FindPackageAsync(packageId);
-        if (subscription is null || package is null
-            || package.VenueId != subscription.VenueId || package.Id == subscription.PackageId)
+        var option = package?.Prices.FirstOrDefault(p => p.Months == months);
+        if (subscription is null || package is null || option is null || package.VenueId != subscription.VenueId
+            || IsSameOption(subscription, package, option))
         {
             return null;
         }
 
         var today = TurkeyTime.Today;
-        var isUpgrade = IsUpgrade(subscription, package.Price, package.DurationMonths);
+        var isUpgrade = IsUpgrade(subscription, option.Price, option.Months);
         var startDate = isUpgrade ? today : subscription.EndDate.AddDays(1);
         var credit = isUpgrade ? GetCredit(subscription, today) : 0;
 
@@ -268,19 +321,22 @@ public class SubscriptionService(
         {
             SubscriptionId = subscription.Id,
             PackageId = package.Id,
+            Months = option.Months,
             AutoRenew = true,
             VenueName = subscription.Venue.Name,
             CurrentPackageName = subscription.PackageName,
+            CurrentPackage = ToCatalogPackage(subscription),
             Package = (await packageService.GetActiveAsync(package.VenueId)).First(p => p.Id == package.Id),
             IsUpgrade = isUpgrade,
             StartDate = startDate,
-            EndDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths),
+            EndDate = SubscriptionMonth.GetEndDate(startDate, option.Months),
             Credit = credit,
-            AmountDue = Math.Max(0, package.Price - credit),
+            AmountDue = Math.Max(0, option.Price - credit),
             NeedsZone = package.DeskCount > 0 && subscription.DeskCount == 0,
             Cards = await GetCompanyCardsAsync(companyId)
         };
         model.PaymentMethodId = model.Cards.FirstOrDefault(c => c.IsDefault)?.Id ?? model.Cards.FirstOrDefault()?.Id;
+        model.Selected = model.Package.Prices.First(p => p.Months == option.Months);
 
         if (package.DeskCount > 0)
         {
@@ -303,6 +359,23 @@ public class SubscriptionService(
             }
         }
 
+        if (package.PrivateOfficeCount > 0)
+        {
+            // The current offices are chosen first
+            model.Offices = await deskService.GetFreeOfficesAsync(package.VenueId, subscription.Id, model.StartDate, model.EndDate);
+            var currentIds = await deskService.GetCurrentOfficeIdsAsync(subscription.Id);
+            model.OfficeIds = model.Offices
+                .OrderByDescending(o => currentIds.Contains(o.Id))
+                .Take(package.PrivateOfficeCount)
+                .Select(o => o.Id)
+                .ToList();
+            if (model.Offices.Count < package.PrivateOfficeCount && model.BlockedReason is null)
+            {
+                model.BlockedReason = "There are not enough free private offices for this package.";
+            }
+        }
+
+        model.BlockedReason = await GetVenueRuleErrorAsync(companyId, package, subscription.Id) ?? model.BlockedReason;
         return model;
     }
 
@@ -314,26 +387,38 @@ public class SubscriptionService(
             return ServiceResult.Fail("This package can't be bought.");
         }
 
+        var option = package.Prices.FirstOrDefault(p => p.Months == model.Months);
+        if (option is null)
+        {
+            return ServiceResult.Fail("This month option isn't offered anymore.");
+        }
+
         var today = TurkeyTime.Today;
         var commissionRate = await db.PlatformSettings.Select(s => s.SubscriptionCommissionRate).FirstAsync();
 
         await using var transaction = await db.Database.BeginTransactionAsync();
         await db.Database.ExecuteSqlAsync($"SELECT 1 FROM \"Companies\" WHERE \"Id\" = {companyId} FOR UPDATE");
-        if (package.DeskCount > 0)
+        if (package.DeskCount > 0 || package.PrivateOfficeCount > 0)
         {
-            await deskService.LockDesksAsync(package.VenueId);
+            await deskService.LockSpacesAsync(package.VenueId);
         }
 
         var old = await FindChangeableAsync(companyId, model.SubscriptionId);
-        if (old is null || package.VenueId != old.VenueId || package.Id == old.PackageId)
+        if (old is null || package.VenueId != old.VenueId || IsSameOption(old, package, option))
         {
             return ServiceResult.Fail("This subscription can't be changed.");
         }
 
-        var isUpgrade = IsUpgrade(old, package.Price, package.DurationMonths);
+        var ruleError = await GetVenueRuleErrorAsync(companyId, package, old.Id);
+        if (ruleError is not null)
+        {
+            return ServiceResult.Fail(ruleError);
+        }
+
+        var isUpgrade = IsUpgrade(old, option.Price, option.Months);
         var startDate = isUpgrade ? today : old.EndDate.AddDays(1);
-        var endDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths);
-        var amount = isUpgrade ? Math.Max(0, package.Price - GetCredit(old, today)) : package.Price;
+        var endDate = SubscriptionMonth.GetEndDate(startDate, option.Months);
+        var amount = isUpgrade ? Math.Max(0, option.Price - GetCredit(old, today)) : option.Price;
 
         // An upgrade is paid now; a downgrade is paid with the default card when it starts
         PaymentMethod? card = null;
@@ -373,6 +458,16 @@ public class SubscriptionService(
             }
         }
 
+        var offices = new List<Space>();
+        if (package.PrivateOfficeCount > 0)
+        {
+            offices = await deskService.PickChosenOfficesAsync(package.VenueId, old.Id, startDate, endDate, model.OfficeIds, package.PrivateOfficeCount);
+            if (offices.Count == 0)
+            {
+                return ServiceResult.Fail(OfficeChoiceError(package.PrivateOfficeCount));
+            }
+        }
+
         string? reference = null;
         if (card is not null)
         {
@@ -400,17 +495,18 @@ public class SubscriptionService(
         }
 
         var status = isUpgrade ? SubscriptionStatus.Active : SubscriptionStatus.Scheduled;
-        var subscription = FromPackage(companyId, package, commissionRate, startDate, endDate, model.AutoRenew, status);
+        var subscription = FromPackage(companyId, package, option, commissionRate, startDate, endDate, model.AutoRenew, status);
         subscription.PreviousSubscriptionId = old.Id;
         db.Subscriptions.Add(subscription);
         AddAllocations(subscription, desks);
+        AddAllocations(subscription, offices);
         old.AutoRenew = false;
 
         if (isUpgrade)
         {
             old.Status = SubscriptionStatus.Cancelled;
 
-            // Past days keep their desks
+            // Past days keep their desks and offices
             var allocations = await db.DeskAllocations.Where(a => a.SubscriptionId == old.Id && a.EndDate >= today).ToListAsync();
             foreach (var allocation in allocations)
             {
@@ -442,7 +538,7 @@ public class SubscriptionService(
                 Type = PaymentType.Subscription,
                 Status = PaymentStatus.Succeeded,
                 Amount = amount,
-                CommissionAmount = Math.Round(amount * commissionRate / 100, 2),
+                CommissionAmount = PaymentMath.Commission(amount, commissionRate),
                 PaymentMethodId = card.Id,
                 PayerUserId = userId,
                 CompanyId = companyId,
@@ -488,29 +584,33 @@ public class SubscriptionService(
         return ServiceResult.Success();
     }
 
-    public async Task<VenueSubscribersViewModel> GetVenueSubscribersAsync(Guid venueId, string? tab, bool isManager)
+    public async Task<VenueSubscribersViewModel> GetVenueSubscribersAsync(Guid venueId, string? tab, string? query, bool isManager)
     {
         var today = TurkeyTime.Today;
         tab = tab == "past" ? "past" : "current";
+        query = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
 
-        var subscriptions = await db.Subscriptions
+        var venueSubscriptions = db.Subscriptions.Where(s => s.VenueId == venueId);
+        if (query is not null)
+        {
+            var text = $"%{query}%";
+            venueSubscriptions = venueSubscriptions.Where(s => EF.Functions.ILike(s.Company.Name, text) || EF.Functions.ILike(s.PackageName, text));
+        }
+
+        var subscriptions = await venueSubscriptions
             .AsNoTracking()
             .Include(s => s.Company)
             .Include(s => s.Package)
             .Include(s => s.DeskAllocations).ThenInclude(a => a.Space).ThenInclude(d => d.Zone)
-            .Where(s => s.VenueId == venueId)
             .ToListAsync();
 
         var current = subscriptions.Where(s => IsCurrent(s, today)).OrderBy(s => s.StartDate).ToList();
         var past = subscriptions.Where(s => !IsCurrent(s, today)).OrderByDescending(s => s.EndDate).ToList();
 
-        return new VenueSubscribersViewModel
+        var items = new List<VenueSubscriptionItemViewModel>();
+        foreach (var s in tab == "past" ? past : current)
         {
-            Tab = tab,
-            CurrentCount = current.Count,
-            PastCount = past.Count,
-            IsManager = isManager,
-            Items = (tab == "past" ? past : current).Select(s => new VenueSubscriptionItemViewModel
+            var item = new VenueSubscriptionItemViewModel
             {
                 Id = s.Id,
                 CompanyName = s.Company.Name,
@@ -521,7 +621,7 @@ public class SubscriptionService(
                 Status = s.Status,
                 AutoRenew = s.AutoRenew,
                 MeetingRoomHoursPerMonth = s.MeetingRoomHoursPerMonth,
-                PrivateOfficeHoursPerMonth = s.PrivateOfficeHoursPerMonth,
+                PrivateOfficeCount = s.PrivateOfficeCount,
                 DeskCount = s.DeskCount,
                 // Current desks only; past rows show the last ones
                 Desks = s.DeskAllocations
@@ -535,12 +635,35 @@ public class SubscriptionService(
                         ZoneName = a.Space.Zone?.Name
                     })
                     .ToList()
-            }).ToList()
+            };
+
+            // Meeting room hours, same as the company dashboard
+            var roomHours = s.MeetingRoomHoursPerMonth;
+            if (roomHours > 0)
+            {
+                // Past rows show their last month
+                var day = today > s.EndDate ? s.EndDate : today;
+                var (monthStart, monthEnd) = SubscriptionMonth.Get(s.StartDate, day);
+                item.RoomHoursTotal = roomHours;
+                item.RoomHoursUsed = await GetUsedHoursAsync(s.Id, SpaceType.MeetingRoom, monthStart, monthEnd);
+            }
+
+            items.Add(item);
+        }
+
+        return new VenueSubscribersViewModel
+        {
+            Tab = tab,
+            Query = query,
+            CurrentCount = current.Count,
+            PastCount = past.Count,
+            IsManager = isManager,
+            Items = items
         };
     }
 
-    // New subscription with the package's values copied
-    public static Subscription FromPackage(Guid companyId, Package package, decimal commissionRate,
+    // New subscription with the package's values and the chosen month option copied
+    public static Subscription FromPackage(Guid companyId, Package package, PackagePrice option, decimal commissionRate,
         DateOnly startDate, DateOnly endDate, bool autoRenew, SubscriptionStatus status)
     {
         return new Subscription
@@ -549,11 +672,11 @@ public class SubscriptionService(
             VenueId = package.VenueId,
             PackageId = package.Id,
             PackageName = package.Name,
-            DurationMonths = package.DurationMonths,
-            Price = package.Price,
+            DurationMonths = option.Months,
+            Price = option.Price,
             CommissionRate = commissionRate,
             MeetingRoomHoursPerMonth = package.MeetingRoomHoursPerMonth,
-            PrivateOfficeHoursPerMonth = package.PrivateOfficeHoursPerMonth,
+            PrivateOfficeCount = package.PrivateOfficeCount,
             DeskCount = package.DeskCount,
             StartDate = startDate,
             EndDate = endDate,
@@ -562,9 +685,9 @@ public class SubscriptionService(
         };
     }
 
-    private void AddAllocations(Subscription subscription, List<Space> desks)
+    private void AddAllocations(Subscription subscription, List<Space> spaces)
     {
-        foreach (var desk in desks)
+        foreach (var desk in spaces)
         {
             db.DeskAllocations.Add(new DeskAllocation
             {
@@ -599,6 +722,11 @@ public class SubscriptionService(
         return db.Subscriptions.AnyAsync(s => s.PreviousSubscriptionId == subscriptionId && s.Status == SubscriptionStatus.Scheduled);
     }
 
+    private static bool IsSameOption(Subscription subscription, Package package, PackagePrice option)
+    {
+        return package.Id == subscription.PackageId && option.Months == subscription.DurationMonths;
+    }
+
     // A higher monthly price is an upgrade
     private static bool IsUpgrade(Subscription subscription, decimal price, int durationMonths)
     {
@@ -610,7 +738,7 @@ public class SubscriptionService(
     {
         var usedMonths = SubscriptionMonth.Index(subscription.StartDate, today) + 1;
         var unstartedMonths = Math.Max(0, subscription.DurationMonths - usedMonths);
-        return Math.Round(subscription.Price * unstartedMonths / subscription.DurationMonths, 2);
+        return PaymentMath.Share(subscription.Price, unstartedMonths, subscription.DurationMonths);
     }
 
     private async Task NotifyChangeAsync(Subscription old, Subscription subscription, Package package)
@@ -619,10 +747,7 @@ public class SubscriptionService(
             ? $"{old.PackageName} → {package.Name} at {package.Venue.Name}, {subscription.StartDate:dd.MM.yyyy} - {subscription.EndDate:dd.MM.yyyy}."
             : $"{package.Name} at {package.Venue.Name} starts on {subscription.StartDate:dd.MM.yyyy}.";
 
-        var admins = await db.CompanyMemberships
-            .Where(m => m.CompanyId == old.CompanyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
-            .Select(m => m.UserId)
-            .ToListAsync();
+        var admins = await db.CompanyMemberships.AdminIds(old.CompanyId).ToListAsync();
         foreach (var adminId in admins)
         {
             notificationService.Add(adminId, "Package changed", text);
@@ -639,20 +764,92 @@ public class SubscriptionService(
         }
     }
 
+    public async Task<VenueCompanySubscriptionViewModel?> GetVenueSubscriptionAsync(Guid companyId, Guid venueId)
+    {
+        var today = TurkeyTime.Today;
+        var subscriptions = await db.Subscriptions
+            .AsNoTracking()
+            .Where(s => s.CompanyId == companyId && s.VenueId == venueId)
+            .OrderBy(s => s.StartDate)
+            .ToListAsync();
+
+        var current = subscriptions.Where(s => IsCurrent(s, today)).ToList();
+        var subscription = current.FirstOrDefault(s => s.Status != SubscriptionStatus.Scheduled) ?? current.FirstOrDefault();
+        if (subscription is null)
+        {
+            return null;
+        }
+
+        var scheduled = current.FirstOrDefault(s => s.Status == SubscriptionStatus.Scheduled && s.Id != subscription.Id);
+        return new VenueCompanySubscriptionViewModel
+        {
+            SubscriptionId = subscription.Id,
+            PackageId = subscription.PackageId,
+            Months = subscription.DurationMonths,
+            PackageName = subscription.PackageName,
+            DeskCount = subscription.DeskCount,
+            EndDate = subscription.EndDate,
+            AutoRenew = subscription.AutoRenew,
+            // Same rule as the subscriptions page
+            CanChangePackage = subscription.Status == SubscriptionStatus.Active && subscription.StartDate <= today && scheduled is null,
+            ScheduledPackageId = scheduled?.PackageId,
+            ScheduledMonths = scheduled?.DurationMonths,
+            ScheduledStartDate = scheduled?.StartDate
+        };
+    }
+
+    // The package values saved on the subscription
+    private static CatalogPackageViewModel ToCatalogPackage(Subscription subscription)
+    {
+        return new CatalogPackageViewModel
+        {
+            Id = subscription.PackageId,
+            Name = subscription.PackageName,
+            Color = subscription.Package.Color,
+            DeskCount = subscription.DeskCount,
+            MeetingRoomHoursPerMonth = subscription.MeetingRoomHoursPerMonth,
+            PrivateOfficeCount = subscription.PrivateOfficeCount,
+            Prices = new List<PackagePriceOptionViewModel>
+            {
+                new PackagePriceOptionViewModel
+                {
+                    Months = subscription.DurationMonths,
+                    Price = subscription.Price,
+                    MonthlyPrice = Math.Round(subscription.Price / subscription.DurationMonths, 2)
+                }
+            }
+        };
+    }
+
     private static bool IsCurrent(Subscription subscription, DateOnly today)
     {
         return subscription.EndDate >= today
-            && (subscription.Status == SubscriptionStatus.Active
-                || subscription.Status == SubscriptionStatus.GracePeriod
-                || subscription.Status == SubscriptionStatus.Scheduled);
+            && SubscriptionStatuses.Holding.Contains(subscription.Status);
     }
 
-    private Task<bool> HasCurrentAsync(Guid companyId, Guid venueId)
+    // A company has one subscription per venue; the changed subscription and its scheduled next one don't count
+    private async Task<string?> GetVenueRuleErrorAsync(Guid companyId, Package package, Guid? changedSubscriptionId)
     {
         var today = TurkeyTime.Today;
-        return db.Subscriptions.AnyAsync(s => s.CompanyId == companyId && s.VenueId == venueId && s.EndDate >= today
-            && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod
-                || s.Status == SubscriptionStatus.Scheduled));
+        var current = await db.Subscriptions
+            .Where(s => s.CompanyId == companyId && s.VenueId == package.VenueId && s.EndDate >= today
+                && SubscriptionStatuses.Holding.Contains(s.Status))
+            .ToListAsync();
+
+        if (current.Any(s => changedSubscriptionId is null
+            || (s.Id != changedSubscriptionId && s.PreviousSubscriptionId != changedSubscriptionId)))
+        {
+            return "Your company already has a subscription at this venue.";
+        }
+
+        return null;
+    }
+
+    private static string OfficeChoiceError(int officeCount)
+    {
+        return officeCount == 1
+            ? "Please choose a free private office."
+            : $"Please choose {officeCount} free private offices.";
     }
 
     // Active package of a live venue
@@ -660,20 +857,28 @@ public class SubscriptionService(
     {
         return db.Packages
             .Include(p => p.Venue)
+            .Include(p => p.Prices)
             .FirstOrDefaultAsync(p => p.Id == packageId && p.IsActive
                 && p.Venue.Status == VenueStatus.Active && p.Venue.PublishedAt != null);
     }
 
-    private async Task<string?> GetBlockedReasonAsync(Guid companyId, Package package, List<DeskZoneOptionViewModel> zones)
+    private async Task<string?> GetBlockedReasonAsync(Guid companyId, Package package, List<DeskZoneOptionViewModel> zones,
+        List<SpaceOptionViewModel> offices, DateOnly startDate, DateOnly endDate)
     {
-        if (await HasCurrentAsync(companyId, package.VenueId))
+        var ruleError = await GetVenueRuleErrorAsync(companyId, package, null);
+        if (ruleError is not null)
         {
-            return "Your company already has a subscription at this venue.";
+            return ruleError;
         }
 
         if (package.DeskCount > 0 && zones.Count == 0)
         {
             return "There are not enough free desks in one zone for this package right now.";
+        }
+
+        if (package.PrivateOfficeCount > 0 && offices.Count < package.PrivateOfficeCount)
+        {
+            return "There are not enough free private offices for this package right now.";
         }
 
         return null;
@@ -716,10 +921,7 @@ public class SubscriptionService(
     {
         var dates = $"{subscription.StartDate:dd.MM.yyyy} - {subscription.EndDate:dd.MM.yyyy}";
 
-        var admins = await db.CompanyMemberships
-            .Where(m => m.CompanyId == subscription.CompanyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
-            .Select(m => m.UserId)
-            .ToListAsync();
+        var admins = await db.CompanyMemberships.AdminIds(subscription.CompanyId).ToListAsync();
         foreach (var adminId in admins)
         {
             notificationService.Add(adminId, "Subscription started", $"{package.Name} at {package.Venue.Name}, {dates}.");
@@ -753,7 +955,7 @@ public class SubscriptionService(
             GraceUntil = subscription.Status == SubscriptionStatus.GracePeriod ? subscription.GraceUntil : null,
             AutoRenew = subscription.AutoRenew,
             MeetingRoomHoursPerMonth = subscription.MeetingRoomHoursPerMonth,
-            PrivateOfficeHoursPerMonth = subscription.PrivateOfficeHoursPerMonth,
+            PrivateOfficeCount = subscription.PrivateOfficeCount,
             DeskCount = subscription.DeskCount
         };
     }

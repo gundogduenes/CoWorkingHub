@@ -25,4 +25,7 @@ public class ProfileViewModel
 
     // Display only: number of signed-in devices
     public int ActiveSessionCount { get; set; }
+
+    // Display only: what the delete dialog lists
+    public AccountDeleteSummaryViewModel DeleteSummary { get; set; } = new();
 }

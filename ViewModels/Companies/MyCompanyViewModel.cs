@@ -13,5 +13,7 @@ public class MyCompanyViewModel
     public DateTime? JoinedAt { get; set; }
 
     public bool CanAddCompany { get; set; }
+    // Why a user without a company can't add one (admin or venue staff), otherwise null
+    public string? BlockedReason { get; set; }
     public int PendingInvitationCount { get; set; }
 }

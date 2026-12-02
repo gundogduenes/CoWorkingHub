@@ -36,7 +36,35 @@ public class UserService(AppDbContext db, IAuthService authService, IBookingServ
             .Distinct()
             .CountAsync();
 
+        profile.DeleteSummary = await GetDeleteSummaryAsync(userId);
         return profile;
+    }
+
+    // Same rules as DeleteAccountAsync
+    private async Task<AccountDeleteSummaryViewModel> GetDeleteSummaryAsync(Guid userId)
+    {
+        var now = DateTime.UtcNow;
+        var summary = new AccountDeleteSummaryViewModel();
+
+        var bookings = db.Bookings.Where(b => b.UserId == userId && b.Status == BookingStatus.Confirmed && b.StartAt > now);
+        summary.UpcomingBookingCount = await bookings.CountAsync();
+        summary.RefundTotal = await bookings.SumAsync(b => b.ChargedAmount);
+
+        var memberships = await db.CompanyMemberships
+            .Where(m => m.UserId == userId && m.EndedAt == null)
+            .Select(m => new { m.Role, m.Company.Name, m.Company.ClosedAt })
+            .ToListAsync();
+        summary.ManagedCompanyName = memberships.FirstOrDefault(m => m.Role == CompanyRole.Admin && m.ClosedAt == null)?.Name;
+        summary.CompanyName = memberships.FirstOrDefault(m => m.Role != CompanyRole.Admin)?.Name;
+
+        var staffRoles = await db.VenueStaff
+            .Where(s => s.UserId == userId && s.IsActive)
+            .Select(s => new { s.Role, s.Venue.Name })
+            .ToListAsync();
+        summary.ManagedVenueName = staffRoles.FirstOrDefault(s => s.Role == VenueStaffRole.Manager)?.Name;
+        summary.StaffVenueNames = staffRoles.Where(s => s.Role != VenueStaffRole.Manager).Select(s => s.Name).ToList();
+
+        return summary;
     }
 
     public async Task<ServiceResult> UpdateProfileAsync(Guid userId, ProfileViewModel model)
@@ -57,6 +85,31 @@ public class UserService(AppDbContext db, IAuthService authService, IBookingServ
         return ServiceResult.Success();
     }
 
+    public async Task<string?> GetDeleteBlockedReasonAsync(Guid userId)
+    {
+        if (await db.Users.AnyAsync(u => u.Id == userId && u.IsSystemAdmin))
+        {
+            return "The system administrator account cannot be deleted.";
+        }
+
+        // A company or venue cannot be left without a manager.
+        var isCompanyAdmin = await db.CompanyMemberships.ActiveMembership().AnyAsync(m =>
+            m.UserId == userId && m.Role == CompanyRole.Admin);
+        if (isCompanyAdmin)
+        {
+            return "You cannot delete your account because you are a company manager. Please transfer the manager role or close the company first.";
+        }
+
+        var isVenueManager = await db.VenueStaff.AnyAsync(s =>
+            s.UserId == userId && s.IsActive && s.Role == VenueStaffRole.Manager);
+        if (isVenueManager)
+        {
+            return "You cannot delete your account because you are a venue manager. Please transfer the manager role first.";
+        }
+
+        return null;
+    }
+
     public async Task<ServiceResult> DeleteAccountAsync(Guid userId)
     {
         var user = await db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.DeletedAt == null);
@@ -65,24 +118,10 @@ public class UserService(AppDbContext db, IAuthService authService, IBookingServ
             return ServiceResult.Fail("User not found.");
         }
 
-        if (user.IsSystemAdmin)
+        var blockedReason = await GetDeleteBlockedReasonAsync(userId);
+        if (blockedReason is not null)
         {
-            return ServiceResult.Fail("The system administrator account cannot be deleted.");
-        }
-
-        // A company or venue cannot be left without a manager.
-        var isCompanyAdmin = await db.CompanyMemberships.AnyAsync(m =>
-            m.UserId == userId && m.EndedAt == null && m.Role == CompanyRole.Admin && m.Company.ClosedAt == null);
-        if (isCompanyAdmin)
-        {
-            return ServiceResult.Fail("You cannot delete your account because you are a company manager. Please transfer the manager role or close the company first.");
-        }
-
-        var isVenueManager = await db.VenueStaff.AnyAsync(s =>
-            s.UserId == userId && s.IsActive && s.Role == VenueStaffRole.Manager);
-        if (isVenueManager)
-        {
-            return ServiceResult.Fail("You cannot delete your account because you are a venue manager. Please transfer the manager role first.");
+            return ServiceResult.Fail(blockedReason);
         }
 
         // Upcoming bookings are cancelled with a full refund

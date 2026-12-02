@@ -22,22 +22,22 @@
                         <span class="small text-secondary text-truncate d-block">@email</span>
                     </div>
                 </div>
-                <nav class="nav nav-pills flex-lg-column flex-nowrap gap-1" aria-label="My account">
+                <nav class="nav nav-pills flex-lg-column flex-nowrap gap-1" aria-label="My account" data-scroll-active>
                     @* Admin only sees Account Settings *@
                     @if (!User.IsInRole("Admin"))
                     {
-                        <a asp-area="" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar3" aria-hidden="true"></i>My Bookings</a>
+                        <a asp-area="" asp-controller="Bookings" asp-action="Index" class="nav-link @Active("Bookings")"><i class="bi bi-calendar3" aria-hidden="true"></i>My bookings</a>
                         <a asp-area="" asp-controller="Notifications" asp-action="Index" class="nav-link @Active("Notifications")"><i class="bi bi-bell" aria-hidden="true"></i>Notifications</a>
-                        <a asp-area="" asp-controller="PaymentMethods" asp-action="Index" class="nav-link @Active("PaymentMethods")"><i class="bi bi-credit-card" aria-hidden="true"></i>Saved Cards</a>
-                        <a asp-area="" asp-controller="MyCompany" asp-action="Index" class="nav-link @Active("MyCompany")"><i class="bi bi-briefcase" aria-hidden="true"></i>My Company</a>
-                        <a asp-area="" asp-controller="Invitations" asp-action="Index" class="nav-link @Active("Invitations")"><i class="bi bi-envelope" aria-hidden="true"></i>My Invitations</a>
+                        <a asp-area="" asp-controller="PaymentMethods" asp-action="Index" class="nav-link @Active("PaymentMethods")"><i class="bi bi-credit-card" aria-hidden="true"></i>Saved cards</a>
+                        <a asp-area="" asp-controller="MyCompany" asp-action="Index" class="nav-link @Active("MyCompany")"><i class="bi bi-briefcase" aria-hidden="true"></i>My company</a>
+                        <a asp-area="" asp-controller="Invitations" asp-action="Index" class="nav-link @Active("Invitations")"><i class="bi bi-envelope" aria-hidden="true"></i>My invitations</a>
                     }
-                    <a asp-area="" asp-controller="Account" asp-action="Profile" class="nav-link @Active("Account", "Profile")"><i class="bi bi-gear" aria-hidden="true"></i>Account Settings</a>
+                    <a asp-area="" asp-controller="Account" asp-action="Profile" class="nav-link @Active("Account", "Profile")"><i class="bi bi-gear" aria-hidden="true"></i>Account settings</a>
 
                     @if (!User.IsInRole("Admin"))
                     {
                         <span class="nav-label d-none d-lg-block">Own a venue?</span>
-                        <a asp-area="" asp-controller="VenueApplications" asp-action="Index" class="nav-link @Active("VenueApplications")"><i class="bi bi-shop" aria-hidden="true"></i>My Venue Applications</a>
+                        <a asp-area="" asp-controller="VenueApplications" asp-action="Index" class="nav-link @Active("VenueApplications")"><i class="bi bi-shop" aria-hidden="true"></i>My venue applications</a>
                     }
                 </nav>
             </div>

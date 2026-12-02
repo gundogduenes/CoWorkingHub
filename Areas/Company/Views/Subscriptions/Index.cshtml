@@ -2,18 +2,30 @@
 @{
     ViewData["Title"] = "Subscriptions";
 
-    string Months(int months) => months == 1 ? "1 month" : $"{months} months";
     string Period(CompanySubscriptionItemViewModel s) => $"{s.StartDate:d MMM yyyy} - {s.EndDate:d MMM yyyy}";
-    var bars = new List<(string Label, string Icon, int Used, int Total)>();
+    var activeCount = Model.Current.Count(s => s.Status != SubscriptionStatus.Scheduled);
+    var scheduledCount = Model.Current.Count - activeCount;
+    var tiles = new List<(string Label, string Icon, int Used, int Total)>();
 }
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    @if (activeCount > 0)
+    {
+        <span class="badge rounded-pill bg-success-subtle text-success-emphasis">@activeCount active</span>
+    }
+    @if (scheduledCount > 0)
+    {
+        <span class="badge rounded-pill bg-info-subtle text-info-emphasis">@scheduledCount scheduled</span>
+    }
+    <a asp-area="" asp-controller="Venues" asp-action="Index" class="btn btn-primary ms-auto"><i class="bi bi-search me-1" aria-hidden="true"></i>Find venues</a>
+</div>
 
 @if (Model.Current.Count == 0 && Model.Past.Count == 0)
 {
     <div class="card border-0 rounded-4 shadow-sm">
         <div class="card-body p-5 text-center">
             <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-3">No subscriptions.</h2>
-            <a asp-area="" asp-controller="Venues" asp-action="Index" class="btn btn-primary"><i class="bi bi-search me-1" aria-hidden="true"></i>Find venues</a>
+            <h2 class="h5 mb-0">No subscriptions</h2>
         </div>
     </div>
 }
@@ -23,100 +35,133 @@
     <div class="row g-4 mb-4">
         @foreach (var item in Model.Current)
         {
-            bars.Clear();
-            if (item.MeetingRoomHoursPerMonth > 0)
-            {
-                bars.Add(("Meeting room", "bi-easel", item.MeetingRoomHoursUsed, item.MeetingRoomHoursPerMonth));
-            }
-            if (item.PrivateOfficeHoursPerMonth > 0)
-            {
-                bars.Add(("Private office", "bi-door-closed", item.PrivateOfficeHoursUsed, item.PrivateOfficeHoursPerMonth));
-            }
+            var scheduled = item.Status == SubscriptionStatus.Scheduled;
+            // Auto renew is locked while a package change waits after this one
+            var hasNext = !scheduled && Model.Current.Any(s => s.Status == SubscriptionStatus.Scheduled && s.VenueId == item.VenueId);
+            tiles.Clear();
+            tiles.Add(("Room", "bi-easel", item.MeetingRoomHoursUsed, item.MeetingRoomHoursPerMonth));
 
-            <div class="col-xl-6">
-                <div class="card package-card border-0 rounded-4 shadow-sm h-100 overflow-hidden" style="--package-color: @item.Color">
-                    <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
-                        <div class="me-auto min-w-0">
-                            <h2 class="h5 mb-0 text-truncate"><a asp-area="" asp-controller="Venues" asp-action="Details" asp-route-id="@item.VenueId" class="link-body-emphasis text-decoration-none">@item.VenueName</a></h2>
-                            <span class="small text-secondary">@item.PackageName · @Period(item)</span>
+            <div class="col-md-6 col-xl-4">
+                <div class="package-plan package-plan-compact h-100 d-flex flex-column" style="--package-color: @item.Color">
+                    <div class="package-plan-top p-3">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="package-dot flex-shrink-0"></span>
+                            <h2 class="h5 mb-0 me-auto text-break">@item.PackageName</h2>
+                            <partial name="_SubscriptionStatusBadge" model="item.Status" />
+                            @if (item.CanChangePackage || item.CanCancelScheduled)
+                            {
+                                <div class="dropdown flex-shrink-0">
+                                    <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Subscription options">
+                                        <i class="bi bi-three-dots" aria-hidden="true"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        @if (item.CanChangePackage)
+                                        {
+                                            <li><a asp-action="Change" asp-route-id="@item.Id" class="dropdown-item"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Change package</a></li>
+                                        }
+                                        @if (item.CanCancelScheduled)
+                                        {
+                                            <li>
+                                                <form asp-action="CancelScheduled" method="post"
+                                                      data-confirm-danger data-confirm-title="Cancel package" data-confirm="@item.PackageName will not start on @item.StartDate.ToString("d MMM yyyy").">
+                                                    <input type="hidden" name="id" value="@item.Id" />
+                                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancel</button>
+                                                </form>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
                         </div>
-                        <partial name="_SubscriptionStatusBadge" model="item.Status" />
-                        @if (item.CanChangePackage || item.CanCancelScheduled)
-                        {
-                            <div class="dropdown flex-shrink-0">
-                                <button type="button" class="btn btn-light btn-sm icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Subscription options">
-                                    <i class="bi bi-three-dots" aria-hidden="true"></i>
-                                </button>
-                                <ul class="dropdown-menu dropdown-menu-end">
-                                    @if (item.CanChangePackage)
-                                    {
-                                        <li><a asp-action="Change" asp-route-id="@item.Id" class="dropdown-item"><i class="bi bi-arrow-left-right me-2" aria-hidden="true"></i>Change package</a></li>
-                                    }
-                                    @if (item.CanCancelScheduled)
-                                    {
-                                        <li>
-                                            <form asp-action="CancelScheduled" method="post"
-                                                  data-confirm-danger data-confirm-title="Cancel package" data-confirm="@item.PackageName will not start on @item.StartDate.ToString("d MMM yyyy").">
-                                                <input type="hidden" name="id" value="@item.Id" />
-                                                <button type="submit" class="dropdown-item text-danger"><i class="bi bi-x-circle me-2" aria-hidden="true"></i>Cancel</button>
-                                            </form>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        }
+                        <a asp-area="" asp-controller="Venues" asp-action="Details" asp-route-id="@item.VenueId" class="small link-secondary text-decoration-none"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@item.VenueName</a>
+                        <span class="small text-secondary"> · @Period(item)</span>
+                        <div class="d-flex align-items-baseline gap-1 mt-3">
+                            <strong class="package-plan-price">₺@((item.Price / Math.Max(item.DurationMonths, 1)).ToString("#,0.##"))</strong>
+                            <span class="text-secondary">/ month</span>
+                        </div>
+                        <span class="small text-secondary">@(item.DurationMonths == 1 ? "1 month" : $"₺{item.Price.ToString("#,0.##")} for {item.DurationMonths} months")</span>
                     </div>
-                    <div class="card-body p-4">
-                        @if (bars.Count > 0)
-                        {
-                            <span class="small text-secondary d-block mb-2">This month</span>
-                            <ul class="list-unstyled d-grid gap-3 mb-0">
-                                @foreach (var bar in bars)
-                                {
-                                    var percent = Math.Min(100, bar.Used * 100 / bar.Total);
-                                    <li>
-                                        <div class="d-flex justify-content-between small mb-1">
-                                            <span><i class="bi @bar.Icon text-secondary me-1" aria-hidden="true"></i>@bar.Label</span>
-                                            <span><strong>@bar.Used</strong> <span class="text-secondary">/ @bar.Total h used</span></span>
-                                        </div>
-                                        <div class="progress hours-bar" role="progressbar" aria-label="@bar.Label" aria-valuenow="@bar.Used" aria-valuemin="0" aria-valuemax="@bar.Total">
-                                            <div class="progress-bar" style="width: @percent%"></div>
-                                        </div>
-                                    </li>
-                                }
-                            </ul>
-                        }
-                        @if (item.Desks.Count > 0)
-                        {
-                            <div class="@(bars.Count > 0 ? "mt-4" : null)">
-                                <span class="small text-secondary d-block mb-2"><i class="bi bi-person-workspace me-1" aria-hidden="true"></i>@item.Desks.Count @(item.Desks.Count == 1 ? "desk" : "desks")</span>
-                                <div class="d-flex flex-wrap gap-1">
-                                    @foreach (var desk in item.Desks)
-                                    {
-                                        <span class="badge rounded-pill bg-soft text-body fw-medium">@desk</span>
-                                    }
+                    <div class="p-3 flex-grow-1">
+                        <div class="row g-2">
+                            <div class="col-4">
+                                <div class="bg-alt rounded-3 p-2 h-100">
+                                    <span class="small text-secondary d-block text-truncate"><i class="bi bi-person-workspace me-1 d-none d-sm-inline" aria-hidden="true"></i>Desks</span>
+                                    <strong class="fs-5">@item.DeskCount</strong>
                                 </div>
                             </div>
+                            @foreach (var tile in tiles)
+                            {
+                                <div class="col-4">
+                                    <div class="bg-alt rounded-3 p-2 h-100">
+                                        <span class="small text-secondary d-block text-truncate"><i class="bi @tile.Icon me-1 d-none d-sm-inline" aria-hidden="true"></i>@tile.Label</span>
+                                        @if (scheduled || tile.Total == 0)
+                                        {
+                                            <strong class="fs-5">@tile.Total</strong>
+                                            @if (tile.Total > 0)
+                                            {
+                                                <span class="small text-secondary">h</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            var left = Math.Max(0, tile.Total - tile.Used);
+                                            <strong class="fs-5">@left</strong>
+                                            <span class="small text-secondary">/ @tile.Total h</span>
+                                            <div class="progress meter-bar mt-2" role="progressbar" aria-label="@tile.Label hours left" aria-valuenow="@left" aria-valuemin="0" aria-valuemax="@tile.Total">
+                                                <div class="progress-bar" style="width: @(left * 100 / tile.Total)%; background-color: var(--package-color)"></div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            <div class="col-4">
+                                <div class="bg-alt rounded-3 p-2 h-100">
+                                    <span class="small text-secondary d-block text-truncate"><i class="bi bi-door-closed me-1 d-none d-sm-inline" aria-hidden="true"></i>Offices</span>
+                                    <strong class="fs-5">@item.PrivateOfficeCount</strong>
+                                </div>
+                            </div>
+                        </div>
+                        @if (item.Desks.Count > 0)
+                        {
+                            <div class="d-flex flex-wrap gap-1 mt-3">
+                                @foreach (var desk in item.Desks)
+                                {
+                                    <span class="badge rounded-pill bg-soft text-body fw-medium"><i class="bi bi-person-workspace me-1" aria-hidden="true"></i>@desk</span>
+                                }
+                            </div>
+                        }
+                        @if (item.Offices.Count > 0)
+                        {
+                            <div class="d-flex flex-wrap gap-1 mt-3">
+                                @foreach (var office in item.Offices)
+                                {
+                                    <span class="badge rounded-pill bg-soft text-body fw-medium"><i class="bi bi-door-closed me-1" aria-hidden="true"></i>@office</span>
+                                }
+                            </div>
                         }
                     </div>
-                    <div class="card-footer bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+                    <div class="border-top px-3 py-3 d-flex flex-wrap align-items-center gap-2">
                         @if (item.GraceUntil is DateOnly graceUntil)
                         {
                             <span class="small text-warning-emphasis me-auto">
                                 <i class="bi bi-exclamation-circle me-1" aria-hidden="true"></i>Payment failed, retrying until @graceUntil.ToString("d MMM") · <a asp-controller="Cards" asp-action="Index" class="link-body-emphasis">Update card</a>
                             </span>
                         }
-                        else if (item.Status == SubscriptionStatus.Scheduled)
+                        else if (scheduled)
                         {
-                            <span class="small text-secondary me-auto">₺@item.Price.ToString("#,0.##") on @item.StartDate.ToString("d MMM yyyy")</span>
+                            <span class="small text-secondary me-auto"><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>Starts @item.StartDate.ToString("d MMM yyyy")</span>
+                        }
+                        else if (item.AutoRenew)
+                        {
+                            <span class="small text-secondary me-auto"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Renews @item.EndDate.ToString("d MMM yyyy")</span>
                         }
                         else
                         {
-                            <span class="small text-secondary me-auto">₺@item.Price.ToString("#,0.##") / @Months(item.DurationMonths)</span>
+                            <span class="small text-secondary me-auto"><i class="bi bi-calendar-x me-1" aria-hidden="true"></i>Ends @item.EndDate.ToString("d MMM yyyy")</span>
                         }
                         <form asp-action="AutoRenew" method="post" class="form-check form-switch mb-0">
                             <input type="hidden" name="id" value="@item.Id" />
-                            <input class="form-check-input" type="checkbox" role="switch" id="auto-@item.Id" name="enabled" value="true" checked="@item.AutoRenew" data-submit-on-change />
+                            <input class="form-check-input" type="checkbox" role="switch" id="auto-@item.Id" name="enabled" value="true" checked="@item.AutoRenew" disabled="@hasNext" data-submit-on-change />
                             <input type="hidden" name="enabled" value="false" />
                             <label class="form-check-label small" for="auto-@item.Id">Auto renew</label>
                         </form>
@@ -129,36 +174,23 @@
 
 @if (Model.Past.Count > 0)
 {
-    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
-        <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
-            <h2 class="h5 mb-0 me-1">Past</h2>
+    <div class="card border-0 rounded-4 shadow-sm">
+        <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+            <h2 class="h5 mb-0 me-1">History</h2>
             <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Past.Count</span>
         </div>
-        <div class="table-responsive">
-            <table class="table align-middle text-nowrap mb-0">
-                <thead>
-                    <tr class="small text-secondary">
-                        <th class="ps-4 fw-medium">Venue</th>
-                        <th class="fw-medium">Period</th>
-                        <th class="fw-medium">Price</th>
-                        <th class="pe-4 fw-medium">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Past)
-                    {
-                        <tr>
-                            <td class="ps-4">
-                                <strong class="d-block">@item.VenueName</strong>
-                                <span class="small d-inline-flex align-items-center gap-1"><span class="package-dot" style="--package-color: @item.Color"></span>@item.PackageName</span>
-                            </td>
-                            <td>@Period(item)</td>
-                            <td>₺@item.Price.ToString("#,0.##")</td>
-                            <td class="pe-4"><partial name="_SubscriptionStatusBadge" model="item.Status" /></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="card-body p-3 p-sm-4 d-flex flex-column gap-2">
+            @foreach (var item in Model.Past)
+            {
+                <div class="live-row d-flex align-items-center gap-3 p-3 rounded-3">
+                    <span class="avatar avatar-soft"><span class="package-dot package-dot-lg" style="--package-color: @item.Color"></span></span>
+                    <span class="flex-grow-1 min-w-0">
+                        <strong class="d-block small text-truncate">@item.PackageName · @item.VenueName</strong>
+                        <span class="d-block small text-secondary text-truncate">@Period(item) · ₺@item.Price.ToString("#,0.##")</span>
+                    </span>
+                    <partial name="_SubscriptionStatusBadge" model="item.Status" />
+                </div>
+            }
         </div>
     </div>
 }

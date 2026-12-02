@@ -13,6 +13,16 @@ public class BookingFormViewModel
     public int MinBookingHours { get; set; }
     public int? MaxBookingHours { get; set; }
 
+    // Private offices are rented by the month from the chosen day
+    public decimal MonthlyPrice { get; set; }
+    public List<RentMonthOptionViewModel> MonthOptions { get; set; } = new();
+
+    // Desks are booked from a pool; the system picks a free desk on booking
+    public bool IsDeskPool { get; set; }
+    public string FirstDeskName { get; set; } = string.Empty;
+    public string LastDeskName { get; set; } = string.Empty;
+    public int DeskCount { get; set; }
+
     public Guid VenueId { get; set; }
     public string VenueName { get; set; } = string.Empty;
     public string Address { get; set; } = string.Empty;
@@ -42,6 +52,7 @@ public class BookingFormViewModel
     // Values sent back after a failed post
     public int? StartHour { get; set; }
     public int Hours { get; set; } = 1;
+    public int Months { get; set; } = 1;
     public bool PayWithCompany { get; set; }
     public Guid? PaymentMethodId { get; set; }
     public AddCardViewModel? NewCard { get; set; }

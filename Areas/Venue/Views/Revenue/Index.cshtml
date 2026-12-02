@@ -1,0 +1,280 @@
+﻿@model VenueRevenueViewModel
+@{
+    ViewData["Title"] = "Revenue";
+
+    var periods = new (string Key, string Text)[]
+    {
+        ("month", "This month"),
+        ("last-month", "Last month"),
+        ("3-months", "3 months"),
+        ("year", "This year")
+    };
+
+    string Money(decimal value) => (value < 0 ? "-₺" : "₺") + Math.Abs(value).ToString("#,0.##");
+    // Bar width as a share of the biggest value in the group
+    string Width(decimal value, decimal max) => max <= 0 ? "0%" : $"{Math.Round(value * 100 / max)}%";
+
+    var sources = new (string Text, decimal Value, string Bar)[]
+    {
+        ("Individual bookings", Model.IndividualBookings, ""),
+        ("Company bookings", Model.CompanyBookings, ""),
+        ("Company packages", Model.CompanyPackages, "is-navy")
+    };
+    var sourceMax = sources.Max(s => s.Value);
+
+    var types = new (string Text, decimal Value, string Icon)[]
+    {
+        ("Desks", Model.DeskRevenue, "bi-person-workspace"),
+        ("Meeting rooms", Model.MeetingRoomRevenue, "bi-easel"),
+        ("Private offices", Model.PrivateOfficeRevenue, "bi-door-closed")
+    };
+    var typeMax = types.Max(t => t.Value);
+}
+
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <nav class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3" aria-label="Period">
+        @foreach (var period in periods)
+        {
+            <a asp-action="Index" asp-route-period="@period.Key" class="nav-link @(Model.Period == period.Key ? "active" : null)"
+               aria-current="@(Model.Period == period.Key ? "page" : null)">@period.Text</a>
+        }
+    </nav>
+</div>
+
+<div class="row g-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Gross revenue</span>
+                    <span class="icon-box mb-0"><i class="bi bi-cash-stack" aria-hidden="true"></i></span>
+                </div>
+                <div class="kpi-value text-primary">@Money(Model.Gross)</div>
+                <div class="small mt-2">
+                    @if (Model.ChangePercent is int change)
+                    {
+                        <span class="fw-semibold @(change >= 0 ? "text-success-emphasis" : "text-danger-emphasis")"><i class="bi @(change >= 0 ? "bi-arrow-up-short" : "bi-arrow-down-short")" aria-hidden="true"></i>@Math.Abs(change)%</span>
+                        <span class="text-secondary">vs @Model.PreviousLabel</span>
+                    }
+                    else
+                    {
+                        <span class="text-secondary">Bookings + packages</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Net earnings</span>
+                    <span class="icon-box mb-0"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+                </div>
+                <div class="kpi-value">@Money(Model.Net)</div>
+                <div class="small text-secondary mt-2">After refunds and commission</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Commission</span>
+                    <span class="icon-box mb-0"><i class="bi bi-percent" aria-hidden="true"></i></span>
+                </div>
+                <div class="kpi-value">@Money(Model.Commission)</div>
+                <div class="small text-secondary mt-2">Platform fee</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <span class="kpi-label">Refunds</span>
+                    <span class="icon-box mb-0"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></span>
+                </div>
+                <div class="kpi-value">@Money(Model.Refunds)</div>
+                <div class="small text-secondary mt-2"><strong class="text-body">@Model.RefundCount</strong> @(Model.RefundCount == 1 ? "cancellation" : "cancellations")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* Bookings and packages side by side *@
+<div class="card border-0 rounded-4 shadow-sm mt-4">
+    <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+        <h2 class="h5 mb-0 me-auto">@(Model.Period is "month" or "last-month" ? "Revenue by day" : "Revenue by month")</h2>
+        <span class="small d-inline-flex align-items-center gap-3">
+            <span><i class="bi bi-square-fill text-primary me-1" aria-hidden="true"></i>Bookings</span>
+            <span><i class="bi bi-square-fill chart-key-navy me-1" aria-hidden="true"></i>Packages</span>
+        </span>
+    </div>
+    <div class="card-body p-4">
+        <div class="chart-box">
+            <canvas data-chart data-label="Bookings" data-money="true" data-labels="@Json.Serialize(Model.ChartLabels).ToString()"
+                    data-values="@Json.Serialize(Model.ChartBookings).ToString()" data-net-values="@Json.Serialize(Model.ChartBookingsNet).ToString()"
+                    data-second-label="Packages" data-second-values="@Json.Serialize(Model.ChartPackages).ToString()" data-second-net-values="@Json.Serialize(Model.ChartPackagesNet).ToString()"
+                    role="img" aria-label="Revenue from bookings and packages"></canvas>
+        </div>
+        <div class="d-flex justify-content-end mt-3">
+            <div class="form-check form-switch small mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="afterCommission" data-after-commission>
+                <label class="form-check-label" for="afterCommission">After commission</label>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mt-0">
+    @* Where the money comes from *@
+    <div class="col-xl-5">
+        <div class="card border-0 rounded-4 shadow-sm h-100">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Where it comes from</h2>
+            </div>
+            <div class="card-body p-4 d-grid gap-3">
+                <span class="kpi-label">Source</span>
+                @foreach (var source in sources)
+                {
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span>@source.Text</span>
+                            <strong>@Money(source.Value)</strong>
+                        </div>
+                        <div class="share-bar"><span class="@source.Bar" style="width: @Width(source.Value, sourceMax)"></span></div>
+                    </div>
+                }
+                <span class="kpi-label border-top pt-3">Space type</span>
+                @foreach (var type in types)
+                {
+                    <div>
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span><i class="bi @type.Icon text-secondary me-1" aria-hidden="true"></i>@type.Text</span>
+                            <strong>@Money(type.Value)</strong>
+                        </div>
+                        <div class="share-bar"><span style="width: @Width(type.Value, typeMax)"></span></div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Spaces that earned the most *@
+    <div class="col-xl-7">
+        <div class="card border-0 rounded-4 shadow-sm h-100 overflow-hidden">
+            <div class="card-header bg-transparent px-4 py-3">
+                <h2 class="h5 mb-0">Top spaces</h2>
+            </div>
+            @if (Model.TopSpaces.Count == 0)
+            {
+                <div class="card-body p-4">
+                    <p class="text-secondary small bg-alt rounded-3 text-center p-4 mb-0">No bookings in this period</p>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle text-nowrap mb-0 panel-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Space</th>
+                                <th>Bookings</th>
+                                <th>Hours</th>
+                                <th class="text-end pe-4">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var space in Model.TopSpaces)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <strong class="small d-block">@space.Name</strong>
+                                        @if (space.ZoneName is not null)
+                                        {
+                                            <span class="small text-secondary">@space.ZoneName</span>
+                                        }
+                                    </td>
+                                    <td>@space.BookingCount</td>
+                                    <td>@space.Hours</td>
+                                    <td class="text-end pe-4 fw-semibold">@Money(space.Revenue)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@* Every payment in the period; pages load without reloading (script.js) *@
+<div class="card border-0 rounded-4 shadow-sm overflow-hidden mt-4 ajax-part" data-ajax-part>
+    <div class="card-header bg-transparent px-4 py-3 d-flex align-items-center gap-2">
+        <h2 class="h5 mb-0 me-1">Payments</h2>
+        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.PaymentCount</span>
+    </div>
+    @if (Model.Payments.Count == 0)
+    {
+        <div class="card-body p-4">
+            <p class="text-secondary small bg-alt rounded-3 text-center p-4 mb-0">No payments in this period</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                <thead>
+                    <tr>
+                        <th class="ps-4">Date</th>
+                        <th>From</th>
+                        <th>Type</th>
+                        <th class="text-end">Paid</th>
+                        <th class="text-end">Commission</th>
+                        <th class="text-end pe-4">Net</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Model.Payments)
+                    {
+                        var isRefund = payment.Type == "Refund";
+                        var badgeClass = payment.Type switch
+                        {
+                            "Package" => "bg-dark-subtle text-dark-emphasis",
+                            "Refund" => "bg-danger-subtle text-danger-emphasis",
+                            _ => "bg-primary-subtle text-primary-emphasis"
+                        };
+                        <tr>
+                            <td class="ps-4 small">@payment.Date.ToString("d MMM, HH:mm")</td>
+                            <td>
+                                <strong class="small d-block">@payment.Name</strong>
+                                @if (payment.CompanyName is not null)
+                                {
+                                    <span class="small text-secondary">@payment.CompanyName</span>
+                                }
+                            </td>
+                            <td><span class="badge rounded-pill @badgeClass">@payment.Type</span></td>
+                            <td class="text-end @(isRefund ? "text-danger" : null)">@Money(payment.Paid)</td>
+                            <td class="text-end text-secondary">@Money(payment.Commission)</td>
+                            <td class="text-end pe-4 fw-semibold @(isRefund ? "text-danger" : null)">@Money(payment.Net)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card-footer bg-transparent px-4 py-3 d-flex justify-content-between align-items-center gap-3">
+            <span class="small text-secondary">@Model.PaymentCount @(Model.PaymentCount == 1 ? "payment" : "payments")</span>
+            @if (Model.TotalPages > 1)
+            {
+                <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
+            }
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
+}

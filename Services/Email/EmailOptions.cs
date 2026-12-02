@@ -9,4 +9,6 @@ public class EmailOptions
     public string? Password { get; set; }
     public string FromEmail { get; set; } = "no-reply@coworkinghub.com";
     public string FromName { get; set; } = "CoWorkingHub";
+    // Contact page messages go here
+    public string ContactToEmail { get; set; } = "info@coworkinghub.com";
 }

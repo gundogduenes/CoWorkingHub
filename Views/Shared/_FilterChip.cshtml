@@ -1,0 +1,8 @@
+﻿@model (string? Label, string Value, string? ClearUrl)
+
+@* An active filter; the x removes only this filter. Label is optional: "Search: abc" or just "İstanbul" *@
+<a href="@Model.ClearUrl" class="filter-chip">
+    <span class="text-truncate">@(Model.Label is null ? Model.Value : $"{Model.Label}: {Model.Value}")</span>
+    <i class="bi bi-x" aria-hidden="true"></i>
+    <span class="visually-hidden">Remove filter</span>
+</a>

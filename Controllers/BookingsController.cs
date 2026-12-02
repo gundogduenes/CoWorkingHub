@@ -1,5 +1,7 @@
 ﻿using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Bookings;
+using CoWorkingHub.Services.CheckIns;
+using CoWorkingHub.Services.Reviews;
 using CoWorkingHub.ViewModels.Bookings;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +11,7 @@ namespace CoWorkingHub.Controllers;
 
 // Bookings of the signed-in user.
 [Authorize]
-public class BookingsController(IBookingService bookingService) : Controller
+public class BookingsController(IBookingService bookingService, ICheckInService checkInService, IReviewService reviewService) : Controller
 {
     // The admin cannot act as a customer.
     public override void OnActionExecuting(ActionExecutingContext context)
@@ -23,7 +25,15 @@ public class BookingsController(IBookingService bookingService) : Controller
     [HttpGet]
     public async Task<IActionResult> Index(string? tab)
     {
-        return View(await bookingService.GetMineAsync(User.GetUserId(), tab));
+        var userId = User.GetUserId();
+        var model = await bookingService.GetMineAsync(userId, tab);
+        await reviewService.SetBookingReviewsAsync(model.Items);
+
+        // The check-in box on the next booking card
+        model.CheckIn = await checkInService.GetPageAsync(userId);
+        model.CheckInOpensAt = model.NextBooking?.StartAt - CheckInService.EarlyCheckIn;
+
+        return View(model);
     }
 
     [HttpGet]
@@ -74,6 +84,7 @@ public class BookingsController(IBookingService bookingService) : Controller
 
         model.StartHour = request.StartHour;
         model.Hours = request.Hours;
+        model.Months = request.Months;
         model.PayWithCompany = request.PayWithCompany && model.Company is not null;
         if (!request.PayWithCompany)
         {
@@ -100,7 +111,31 @@ public class BookingsController(IBookingService bookingService) : Controller
             return NotFound();
         }
 
+        await reviewService.SetBookingReviewsAsync(new List<BookingListItemViewModel> { model });
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Review(Guid id, int rating, string? comment, string? returnUrl)
+    {
+        var result = await reviewService.AddVenueReviewAsync(User.GetUserId(), id, rating, comment);
+        if (result.Succeeded)
+        {
+            TempData["Success"] = "Thanks for your review.";
+        }
+        else
+        {
+            TempData["Error"] = result.Error;
+        }
+
+        // The venue page form comes back to the venue page
+        if (Url.IsLocalUrl(returnUrl))
+        {
+            return LocalRedirect(returnUrl);
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [HttpPost]

@@ -13,7 +13,8 @@ public class VenueSearchViewModel
 
     public DateOnly? Date { get; set; }
 
-    public SpaceType? Type { get; set; }
+    // Empty = any type
+    public List<SpaceType> Types { get; set; } = new();
 
     public int? People { get; set; }
 
@@ -23,4 +24,7 @@ public class VenueSearchViewModel
     public VenueSort Sort { get; set; } = VenueSort.Newest;
 
     public int Page { get; set; } = 1;
+
+    // "map" = list next to the map (pages on large screens, one swipe row on small ones); "grid" or empty = cards with pages
+    public string? View { get; set; }
 }

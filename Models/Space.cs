@@ -15,6 +15,7 @@ public class Space
     public SpaceType Type { get; set; }
     public int Capacity { get; set; }
     public decimal HourlyPrice { get; set; }
+    public decimal? MonthlyPrice { get; set; } // private offices only: they are rented by the month
     public CustomerAccess Access { get; set; } = CustomerAccess.Everyone;
     public int MinBookingHours { get; set; } = 1;
     public int? MaxBookingHours { get; set; } // null: no limit, only working hours apply

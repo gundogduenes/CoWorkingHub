@@ -1,0 +1,27 @@
+﻿@model (ReviewSummaryViewModel Summary, int[] StarCounts, int? Rating, string? LinkUrl)
+
+@* Big average on the left, one bar per star on the right; a bar filters the list below (script.js ajax tabs),
+   or opens LinkUrl with the rating when it is set (admin venue details) *@
+<div class="row g-4 align-items-center">
+    <div class="col-sm-4 text-center">
+        <span class="rating-score d-block mb-2">@Model.Summary.AverageRating.ToString("0.0")<span class="rating-score-max">/ 5</span></span>
+        <span class="fs-5"><partial name="_RatingStars" model="Model.Summary.AverageRating" /></span>
+        <span class="small text-secondary d-block mt-1">@Model.Summary.ReviewCount @(Model.Summary.ReviewCount == 1 ? "review" : "reviews")</span>
+    </div>
+    <div class="col-sm-8 d-grid gap-1 rating-filters @(Model.Rating is not null ? "is-filtered" : null)">
+        @for (var star = 5; star >= 1; star--)
+        {
+            var count = Model.StarCounts[star - 1];
+            var percent = Model.Summary.ReviewCount == 0 ? 0 : count * 100 / Model.Summary.ReviewCount;
+            var href = Model.LinkUrl is null ? $"{Context.Request.Path}?rating={star}" : $"{Model.LinkUrl}&rating={star}";
+            <a href="@href" @Html.Raw(Model.LinkUrl is null ? "data-ajax-tab" : "") class="rating-filter small @(Model.Rating == star ? "active" : null)"
+               aria-label="Show @star star reviews" aria-current="@(Model.Rating == star ? "true" : null)">
+                <span class="rating-bar-label">@star <i class="bi bi-star-fill" aria-hidden="true"></i></span>
+                <span class="progress flex-fill rating-bar" aria-hidden="true">
+                    <span class="progress-bar" style="width: @percent%"></span>
+                </span>
+                <span class="text-secondary rating-bar-count">@count</span>
+            </a>
+        }
+    </div>
+</div>

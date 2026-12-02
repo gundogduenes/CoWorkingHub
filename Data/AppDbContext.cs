@@ -14,6 +14,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     // Venues
     public DbSet<VenueApplication> VenueApplications => Set<VenueApplication>();
     public DbSet<Venue> Venues => Set<Venue>();
+    public DbSet<Amenity> Amenities => Set<Amenity>();
     public DbSet<WorkingHour> WorkingHours => Set<WorkingHour>();
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<Space> Spaces => Set<Space>();
@@ -28,12 +29,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     // Packages and subscriptions
     public DbSet<Package> Packages => Set<Package>();
+    public DbSet<PackagePrice> PackagePrices => Set<PackagePrice>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<DeskAllocation> DeskAllocations => Set<DeskAllocation>();
 
     // Bookings and check-ins
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<CheckIn> CheckIns => Set<CheckIn>();
+    public DbSet<BookingActivity> BookingActivities => Set<BookingActivity>();
+
+    // Reviews
+    public DbSet<VenueReview> VenueReviews => Set<VenueReview>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     // Payments
     public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();

@@ -1,7 +1,8 @@
 ﻿using CoWorkingHub.Data;
-using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Models;
 using CoWorkingHub.Services.Kiosks;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.ViewModels.CheckIns;
 using CoWorkingHub.ViewModels.VenuePanel;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,7 @@ public class CheckInService(
     IKioskScreenService kioskScreenService) : ICheckInService
 {
     // A booking can be checked in this early
-    private static readonly TimeSpan EarlyCheckIn = TimeSpan.FromMinutes(15);
+    public static readonly TimeSpan EarlyCheckIn = TimeSpan.FromMinutes(15);
 
     public async Task<CheckInPageViewModel> GetPageAsync(Guid userId)
     {
@@ -42,7 +43,7 @@ public class CheckInService(
             return ServiceResult.Fail("Please scan the QR code again.");
         }
 
-        return await CheckInAtKioskAsync(userId, kiosk);
+        return await CheckInAtKioskAsync(userId, kiosk, null);
     }
 
     public async Task<ServiceResult> BreakAsync(Guid userId, Guid kioskId)
@@ -59,6 +60,7 @@ public class CheckInService(
         }
 
         open.BreakStartedAt = DateTime.UtcNow;
+        AddActivity(open, BookingActivityType.BreakStarted, kioskId, null, null, open.BreakStartedAt.Value);
         await db.SaveChangesAsync();
 
         return ServiceResult.Success();
@@ -77,7 +79,7 @@ public class CheckInService(
             return ServiceResult.Fail("You are not on a break.");
         }
 
-        EndBreak(open, DateTime.UtcNow);
+        EndBreak(open, DateTime.UtcNow, kioskId, null);
         await db.SaveChangesAsync();
 
         return ServiceResult.Success();
@@ -96,7 +98,7 @@ public class CheckInService(
             return ServiceResult.Fail("You are on a break. Please come back inside first.");
         }
 
-        CheckOut(open, DateTime.UtcNow, false);
+        CheckOut(open, DateTime.UtcNow, false, kioskId, null);
         await db.SaveChangesAsync();
 
         return ServiceResult.Success();
@@ -106,8 +108,7 @@ public class CheckInService(
     {
         var today = TurkeyTime.Today;
         var day = date is null || date > today ? today : date.Value;
-        var from = TurkeyTime.ToUtc(day, 0);
-        var to = TurkeyTime.ToUtc(day, 24);
+        var (from, to) = TurkeyTime.DayRange(day);
 
         var checkIns = await VenueCheckIns(venueId)
             .Where(c => c.CheckedInAt >= from && c.CheckedInAt < to)
@@ -130,7 +131,7 @@ public class CheckInService(
         };
     }
 
-    public async Task<ServiceResult> ManualCheckInAsync(Guid venueId, ManualCheckInViewModel model)
+    public async Task<ServiceResult> ManualCheckInAsync(Guid venueId, Guid staffUserId, ManualCheckInViewModel model)
     {
         var kiosk = await kioskService.FindByManualCodeAsync(model.Code, venueId);
         if (kiosk is null)
@@ -145,12 +146,12 @@ public class CheckInService(
             return ServiceResult.Fail("No customer has this email.");
         }
 
-        var result = await CheckInAtKioskAsync(user.Id, kiosk);
+        var result = await CheckInAtKioskAsync(user.Id, kiosk, staffUserId);
         await kioskScreenService.ShowScanAsync(kiosk, user.Id, CheckInAction.In, result);
         return result;
     }
 
-    public async Task<ServiceResult> StaffCheckOutAsync(Guid venueId, Guid checkInId)
+    public async Task<ServiceResult> StaffCheckOutAsync(Guid venueId, Guid staffUserId, Guid checkInId)
     {
         var checkIn = await db.CheckIns.FirstOrDefaultAsync(c => c.Id == checkInId && c.VenueId == venueId && c.CheckedOutAt == null);
         if (checkIn is null)
@@ -158,7 +159,7 @@ public class CheckInService(
             return ServiceResult.Fail("This person is not inside.");
         }
 
-        CheckOut(checkIn, DateTime.UtcNow, false);
+        CheckOut(checkIn, DateTime.UtcNow, false, null, staffUserId);
         await db.SaveChangesAsync();
 
         return ServiceResult.Success();
@@ -179,20 +180,21 @@ public class CheckInService(
 
         foreach (var checkIn in checkIns)
         {
-            var endAt = checkIn.Booking is not null
+            // An office rental lasts months, so its day ends when the venue closes
+            var endAt = checkIn.Booking is not null && checkIn.Booking.RentalMonths is null
                 ? checkIn.Booking.EndAt
                 : await GetClosingTimeAsync(checkIn.VenueId, DateOnly.FromDateTime(TurkeyTime.ToLocal(checkIn.CheckedInAt)));
 
             if (now >= endAt)
             {
-                CheckOut(checkIn, endAt > checkIn.CheckedInAt ? endAt : checkIn.CheckedInAt, true);
+                CheckOut(checkIn, endAt > checkIn.CheckedInAt ? endAt : checkIn.CheckedInAt, true, null, null);
             }
         }
 
         await db.SaveChangesAsync();
     }
 
-    private async Task<ServiceResult> CheckInAtKioskAsync(Guid userId, KioskDevice kiosk)
+    private async Task<ServiceResult> CheckInAtKioskAsync(Guid userId, KioskDevice kiosk, Guid? staffUserId)
     {
         await using var transaction = await db.Database.BeginTransactionAsync();
 
@@ -213,6 +215,7 @@ public class CheckInService(
 
         reason.KioskDeviceId = kiosk.Id;
         db.CheckIns.Add(reason);
+        AddActivity(reason, BookingActivityType.CheckedIn, kiosk.Id, staffUserId, null, reason.CheckedInAt);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -228,17 +231,29 @@ public class CheckInService(
                 && b.StartAt <= now + EarlyCheckIn && b.EndAt > now)
             .OrderBy(b => b.StartAt)
             .FirstOrDefaultAsync();
+        var today = TurkeyTime.Today;
+        if (booking is not null && booking.RentalMonths is not null)
+        {
+            // A rented office can be used every day while the venue is open
+            var opensAt = await GetOpeningTimeAsync(venueId, today);
+            var closesAt = await GetClosingTimeAsync(venueId, today);
+            if (opensAt is null || now < opensAt || now >= closesAt)
+            {
+                return (null, "The venue is closed now.");
+            }
+        }
+
         if (booking is not null)
         {
             return (new CheckIn { VenueId = venueId, UserId = userId, BookingId = booking.Id, CompanyId = booking.CompanyId }, null);
         }
 
-        var today = TurkeyTime.Today;
+        // Companies the user is an active member of (runs as a subquery)
+        var companyIds = db.CompanyMemberships.ActiveMembership().Where(m => m.UserId == userId).Select(m => m.CompanyId);
         var subscription = await db.Subscriptions
             .Where(s => s.VenueId == venueId && s.StartDate <= today && s.EndDate >= today
-                && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.GracePeriod)
-                && db.CompanyMemberships.Any(m => m.UserId == userId && m.CompanyId == s.CompanyId
-                    && m.EndedAt == null && m.Company.ClosedAt == null))
+                && SubscriptionStatuses.Running.Contains(s.Status)
+                && companyIds.Contains(s.CompanyId))
             .FirstOrDefaultAsync();
         if (subscription is null)
         {
@@ -318,7 +333,7 @@ public class CheckInService(
     private async Task<DateTime> GetClosingTimeAsync(Guid venueId, DateOnly day)
     {
         var hours = await db.WorkingHours.FirstOrDefaultAsync(h => h.VenueId == venueId && h.DayOfWeek == day.DayOfWeek);
-        if (hours is null || hours.IsClosed || hours.CloseTime >= new TimeOnly(23, 59))
+        if (hours is null || hours.IsClosed || hours.CloseTime == WorkingHourTime.Midnight)
         {
             return TurkeyTime.ToUtc(day, 24);
         }
@@ -326,26 +341,49 @@ public class CheckInService(
         return TurkeyTime.ToUtc(day, hours.CloseTime);
     }
 
-    private static void EndBreak(CheckIn checkIn, DateTime at)
+    private void EndBreak(CheckIn checkIn, DateTime at, Guid? kioskId, Guid? staffUserId)
     {
         if (checkIn.BreakStartedAt is null)
         {
             return;
         }
 
+        var minutes = 0;
         if (at > checkIn.BreakStartedAt)
         {
-            checkIn.TotalBreakMinutes += (int)(at - checkIn.BreakStartedAt.Value).TotalMinutes;
+            minutes = (int)(at - checkIn.BreakStartedAt.Value).TotalMinutes;
+            checkIn.TotalBreakMinutes += minutes;
         }
 
         checkIn.BreakStartedAt = null;
+        AddActivity(checkIn, BookingActivityType.BreakEnded, kioskId, staffUserId, $"{minutes} min", at);
     }
 
-    private static void CheckOut(CheckIn checkIn, DateTime at, bool auto)
+    private void CheckOut(CheckIn checkIn, DateTime at, bool auto, Guid? kioskId, Guid? staffUserId)
     {
-        EndBreak(checkIn, at);
+        EndBreak(checkIn, at, kioskId, staffUserId);
         checkIn.CheckedOutAt = at;
         checkIn.AutoCheckedOut = auto;
+        AddActivity(checkIn, auto ? BookingActivityType.AutoCheckedOut : BookingActivityType.CheckedOut, kioskId, staffUserId, null, at);
+    }
+
+    // Only check-ins of a booking get a timeline; subscription check-ins don't
+    private void AddActivity(CheckIn checkIn, BookingActivityType type, Guid? kioskId, Guid? staffUserId, string? note, DateTime at)
+    {
+        if (checkIn.BookingId is null)
+        {
+            return;
+        }
+
+        db.BookingActivities.Add(new BookingActivity
+        {
+            BookingId = checkIn.BookingId.Value,
+            Type = type,
+            KioskDeviceId = kioskId,
+            StaffUserId = staffUserId,
+            Note = note,
+            CreatedAt = at
+        });
     }
 
     private static string GetSource(CheckIn checkIn)
@@ -354,6 +392,11 @@ public class CheckInService(
         {
             var start = TurkeyTime.ToLocal(checkIn.Booking.StartAt);
             var end = TurkeyTime.ToLocal(checkIn.Booking.EndAt);
+            if (checkIn.Booking.RentalMonths is not null)
+            {
+                return $"{checkIn.Booking.Space.Name} · rented until {end.AddDays(-1):d MMM}";
+            }
+
             return $"{checkIn.Booking.Space.Name} · {start:HH:mm}-{end:HH:mm}";
         }
 

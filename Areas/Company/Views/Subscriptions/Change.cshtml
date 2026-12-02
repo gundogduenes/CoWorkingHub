@@ -1,71 +1,138 @@
 ﻿@model ChangePackageViewModel
 @{
-    ViewData["Title"] = "Change Package";
+    ViewData["Title"] = "Change package";
 
     string Months(int months) => months == 1 ? "1 month" : $"{months} months";
+
+    // One tab per month count like the venue page; the current plan sits in the tab of its months
+    var current = Model.CurrentPackage;
+    var currentPrice = current.Prices[0];
+    var monthTabs = Model.Options.SelectMany(o => o.Months).Select(m => m.Months).Append(currentPrice.Months).Distinct().OrderBy(m => m).ToList();
+    var activeGroup = monthTabs.IndexOf(currentPrice.Months);
 }
 
-<a asp-action="Index" class="btn btn-link link-secondary text-decoration-none px-0 mb-3">
-    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Subscriptions
-</a>
-
-<div class="bg-soft rounded-4 p-3 mb-4 d-flex flex-wrap align-items-center gap-2">
-    <span class="package-dot package-dot-lg" style="--package-color: @Model.CurrentColor"></span>
-    <strong>@Model.CurrentPackageName</strong>
-    <span class="small text-secondary me-auto">@Model.VenueName · ends @Model.CurrentEndDate.ToString("d MMM yyyy")</span>
-    <span class="badge rounded-pill bg-white text-body">Current</span>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-light btn-sm d-inline-flex align-items-center gap-1">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i>Subscriptions
+    </a>
 </div>
 
-@if (Model.Options.Count == 0)
-{
-    <div class="card border-0 rounded-4 shadow-sm">
-        <div class="card-body p-5 text-center">
-            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-box-seam" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-3">No other packages.</h2>
-            <a asp-action="Index" class="btn btn-primary">Back to subscriptions</a>
-        </div>
-    </div>
-}
-else
-{
-    <div class="row g-3">
-        @foreach (var option in Model.Options)
-        {
-            var package = option.Package;
-
-            <div class="col-md-6 col-xxl-4">
-                <div class="card package-card border-0 rounded-4 shadow-sm h-100 overflow-hidden" style="--package-color: @package.Color">
-                    <div class="card-body p-4 d-flex flex-column">
-                        <div class="d-flex align-items-start gap-2 mb-2">
-                            <h3 class="h5 mb-0 me-auto text-break">@package.Name</h3>
-                            @if (option.IsUpgrade)
-                            {
-                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="bi bi-arrow-up me-1" aria-hidden="true"></i>Upgrade</span>
-                            }
-                            else
-                            {
-                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis"><i class="bi bi-arrow-down me-1" aria-hidden="true"></i>Downgrade</span>
-                            }
-                        </div>
-                        @if (!string.IsNullOrWhiteSpace(package.Description))
-                        {
-                            <p class="small text-secondary text-pre-line mb-3">@package.Description</p>
-                        }
-                        <div class="mb-3">
-                            <strong class="h3 mb-0">₺@package.Price.ToString("#,0.##")</strong><span class="small text-secondary"> / @Months(package.DurationMonths)</span>
-                        </div>
-                        <div class="mb-4">
-                            <partial name="_PackageEntitlements" model="(package.DeskCount, package.MeetingRoomHoursPerMonth, package.PrivateOfficeHoursPerMonth)" />
-                        </div>
-                        <div class="d-flex align-items-center gap-2 border-top pt-3 mt-auto">
-                            <span class="small fw-semibold me-auto">
-                                @(option.IsUpgrade ? $"₺{option.AmountDue:#,0.##} now" : $"Starts {option.StartDate:d MMM yyyy}")
-                            </span>
-                            <a asp-action="ChangeConfirm" asp-route-id="@Model.SubscriptionId" asp-route-packageId="@package.Id" class="btn btn-primary btn-sm">Choose</a>
-                        </div>
-                    </div>
+<div class="card border-0 rounded-4 shadow-sm">
+    <div class="card-body p-4">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 mb-4">
+            <div>
+                <h2 class="h4 mb-1">Packages</h2>
+                <span class="small text-secondary"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>@Model.VenueName</span>
+            </div>
+            @if (monthTabs.Count > 1)
+            {
+                <div class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3" role="tablist" data-scroll-active>
+                    @for (var i = 0; i < monthTabs.Count; i++)
+                    {
+                        var months = monthTabs[i];
+                        <button type="button" class="nav-link flex-fill text-nowrap @(i == activeGroup ? "active" : null)" id="months-@months-tab" data-bs-toggle="pill" data-bs-target="#months-@months"
+                                role="tab" aria-controls="months-@months" aria-selected="@(i == activeGroup ? "true" : "false")">
+                            @Months(months)
+                        </button>
+                    }
                 </div>
+            }
+        </div>
+
+        @if (Model.Options.Count == 0)
+        {
+            <div class="alert alert-light border d-flex align-items-center gap-2 small">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>This venue has no other packages.
             </div>
         }
+
+        <div class="tab-content">
+            @for (var i = 0; i < monthTabs.Count; i++)
+            {
+                var months = monthTabs[i];
+                var tabPackages = Model.Options.Where(o => o.Months.Any(m => m.Months == months)).Select(o => o.Package).ToList();
+                if (months == currentPrice.Months)
+                {
+                    tabPackages.Insert(0, current);
+                }
+                <div class="tab-pane fade @(i == activeGroup ? "show active" : null)" id="months-@months" role="tabpanel" aria-labelledby="months-@months-tab">
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4 justify-content-center">
+                        @foreach (var package in tabPackages)
+                        {
+                            // The current plan uses its bought price; the others the option of this tab
+                            var isCurrent = package == current;
+                            var option = isCurrent ? null : Model.Options.First(o => o.Package.Id == package.Id).Months.First(m => m.Months == months);
+                            <div class="col">
+                                <div class="package-plan h-100 d-flex flex-column @(isCurrent ? "is-current" : null)" style="--package-color: @package.Color">
+                                    <div class="package-plan-top p-4">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <span class="package-dot flex-shrink-0"></span>
+                                            <h3 class="h5 mb-0 me-auto text-break">@package.Name</h3>
+                                            @if (isCurrent)
+                                            {
+                                                <span class="package-current-badge"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Your plan</span>
+                                            }
+                                            else if (option!.IsUpgrade)
+                                            {
+                                                <span class="badge rounded-pill bg-success-subtle text-success-emphasis"><i class="bi bi-arrow-up me-1" aria-hidden="true"></i>Upgrade</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis"><i class="bi bi-arrow-down me-1" aria-hidden="true"></i>Downgrade</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(package.Description))
+                                        {
+                                            <p class="small text-secondary line-clamp-2 mb-0">@package.Description</p>
+                                        }
+                                        <div class="mt-4">
+                                            @if (isCurrent)
+                                            {
+                                                <partial name="_PackagePrice" model="(currentPrice.MonthlyPrice, currentPrice.Price, currentPrice.Months, (decimal?)null, 0)" />
+                                            }
+                                            else
+                                            {
+                                                <partial name="_PackagePrice" model="(option!.MonthlyPrice, option.Price, option.Months, option.OriginalPrice, option.DiscountPercent)" />
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="p-4 d-flex flex-column flex-grow-1">
+                                        <div class="mb-4">
+                                            <partial name="_PackageEntitlements" model="(package.DeskCount, package.MeetingRoomHoursPerMonth, package.PrivateOfficeCount)" />
+                                        </div>
+                                        @if (isCurrent)
+                                        {
+                                            <div class="package-current-box mt-auto">
+                                                <strong class="d-flex align-items-center gap-2 small"><i class="bi bi-check-circle-fill package-current-icon" aria-hidden="true"></i>Current plan</strong>
+                                                <span class="small text-secondary d-block mt-1">
+                                                    <i class="bi @(Model.CurrentAutoRenew ? "bi-arrow-repeat" : "bi-calendar-x") me-1" aria-hidden="true"></i>@(Model.CurrentAutoRenew ? "Renews" : "Ends") @Model.CurrentEndDate.ToString("d MMM yyyy")
+                                                </span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            @* Upgrade is paid now, downgrade starts after the current package *@
+                                            <span class="small text-secondary mt-auto mb-2">
+                                                @if (option!.IsUpgrade)
+                                                {
+                                                    <i class="bi bi-lightning-charge me-1" aria-hidden="true"></i>@($"Starts today · ₺{option.AmountDue:#,0.##} now")
+                                                }
+                                                else
+                                                {
+                                                    <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>@($"Starts {option.StartDate:d MMM yyyy}")
+                                                }
+                                            </span>
+                                            <a asp-action="ChangeConfirm" asp-route-id="@Model.SubscriptionId" asp-route-packageId="@package.Id" asp-route-months="@months" class="btn package-btn w-100">
+                                                <i class="bi @(option.IsUpgrade ? "bi-arrow-up-circle" : "bi-arrow-down-circle") me-1" aria-hidden="true"></i>@(option.IsUpgrade ? "Upgrade" : "Downgrade")
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
     </div>
-}
+</div>

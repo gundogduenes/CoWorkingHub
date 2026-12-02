@@ -1,12 +1,8 @@
 ﻿namespace CoWorkingHub.Services.Payments;
 
 // Test provider: checks cards like a real one but moves no money.
-// 4000 0000 0000 0002 is always declined, 4000 0000 0000 9995 has insufficient funds.
 public class FakePaymentProvider : IPaymentProvider
 {
-    private const string DeclinedCard = "4000000000000002";
-    private const string NoFundsCard = "4000000000009995";
-
     public Task<CardTokenResult> TokenizeAsync(string cardNumber, int expMonth, int expYear, string cvc)
     {
         var digits = new string(cardNumber.Where(char.IsDigit).ToArray());
@@ -32,15 +28,7 @@ public class FakePaymentProvider : IPaymentProvider
             return Task.FromResult(CardTokenResult.Fail("This card has expired."));
         }
 
-        // The test cards keep their behaviour in the token
-        var prefix = digits switch
-        {
-            DeclinedCard => "tok_declined_",
-            NoFundsCard => "tok_nofunds_",
-            _ => "tok_"
-        };
-
-        var token = prefix + Guid.NewGuid().ToString("N");
+        var token = "tok_" + Guid.NewGuid().ToString("N");
         return Task.FromResult(new CardTokenResult(true, token, brand, digits[^4..], null));
     }
 
@@ -49,16 +37,6 @@ public class FakePaymentProvider : IPaymentProvider
         if (amount <= 0)
         {
             return Task.FromResult(ProviderResult.Fail("The amount is not valid."));
-        }
-
-        if (token.StartsWith("tok_declined_"))
-        {
-            return Task.FromResult(ProviderResult.Fail("The card was declined."));
-        }
-
-        if (token.StartsWith("tok_nofunds_"))
-        {
-            return Task.FromResult(ProviderResult.Fail("The card has insufficient funds."));
         }
 
         return Task.FromResult(new ProviderResult(true, "ch_" + Guid.NewGuid().ToString("N"), null));

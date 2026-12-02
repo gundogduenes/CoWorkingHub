@@ -1,6 +1,7 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Amenities;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Locations;
 using CoWorkingHub.Services.Venues;
@@ -9,9 +10,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoWorkingHub.Services.VenueApplications;
 
-public class VenueApplicationService(AppDbContext db, ILocationService locationService, IPhotoStorage photoStorage)
+public class VenueApplicationService(AppDbContext db, ILocationService locationService, IPhotoStorage photoStorage,
+    IAmenityService amenityService)
     : IVenueApplicationService
 {
+    public const int MinPhotos = 3;
     public const int MaxPhotos = 15;
 
     public async Task<string?> GetApplyBlockedReasonAsync(Guid userId)
@@ -23,8 +26,8 @@ public class VenueApplicationService(AppDbContext db, ILocationService locationS
         }
 
         // A user cannot be a company employee and venue staff at the same time.
-        var isCompanyMember = await db.CompanyMemberships.AnyAsync(m =>
-            m.UserId == userId && m.EndedAt == null && m.Company.ClosedAt == null);
+        var isCompanyMember = await db.CompanyMemberships.ActiveMembership().AnyAsync(m =>
+            m.UserId == userId);
         if (isCompanyMember)
         {
             return "Company employees cannot apply for a venue. Please leave your company first.";
@@ -89,7 +92,9 @@ public class VenueApplicationService(AppDbContext db, ILocationService locationS
                 District = a.District,
                 Phone = a.Phone,
                 Email = a.Email,
-                Amenities = a.Amenities,
+                AmenityIds = a.Amenities.Select(x => x.Id).ToList(),
+                Latitude = a.Latitude,
+                Longitude = a.Longitude,
                 SharedDeskCount = a.SharedDeskCount,
                 PrivateOfficeCount = a.PrivateOfficeCount,
                 MeetingRoomCount = a.MeetingRoomCount,
@@ -117,6 +122,7 @@ public class VenueApplicationService(AppDbContext db, ILocationService locationS
     public async Task<ServiceResult> UpdateAsync(Guid userId, Guid applicationId, VenueApplicationFormViewModel model)
     {
         var application = await db.VenueApplications
+            .Include(a => a.Amenities)
             .FirstOrDefaultAsync(a => a.Id == applicationId && a.ApplicantId == userId);
         if (application is null)
         {
@@ -141,10 +147,15 @@ public class VenueApplicationService(AppDbContext db, ILocationService locationS
             return ServiceResult.Fail("Please choose a valid city and district.");
         }
 
-        var amenities = model.Amenities.Distinct().ToList();
-        if (amenities.Any(a => !VenueAmenities.All.Contains(a)))
+        var amenities = await amenityService.GetChosenAsync(model.AmenityIds);
+        if (amenities is null)
         {
             return ServiceResult.Fail("Please choose amenities from the list.");
+        }
+
+        if ((model.Latitude is null) != (model.Longitude is null))
+        {
+            return ServiceResult.Fail("Please pick the location on the map again.");
         }
 
         var removedPhotos = application.PhotoUrls.Intersect(model.RemovePhotoUrls).ToList();
@@ -156,9 +167,9 @@ public class VenueApplicationService(AppDbContext db, ILocationService locationS
             return ServiceResult.Fail($"You can add at most {MaxPhotos} photos.");
         }
 
-        if (model.Submit && photoCount == 0)
+        if (model.Submit && photoCount < MinPhotos)
         {
-            return ServiceResult.Fail("Please add at least one photo before submitting.");
+            return ServiceResult.Fail($"Please add at least {MinPhotos} photos before submitting.");
         }
 
         if (model.Submit && model.SharedDeskCount + model.PrivateOfficeCount + model.MeetingRoomCount == 0)
@@ -192,6 +203,8 @@ public class VenueApplicationService(AppDbContext db, ILocationService locationS
             application.Phone = model.Phone.Trim();
             application.Email = model.Email.Trim();
             application.Amenities = amenities;
+            application.Latitude = model.Latitude is null ? null : Math.Round(model.Latitude.Value, 6);
+            application.Longitude = model.Longitude is null ? null : Math.Round(model.Longitude.Value, 6);
             application.SharedDeskCount = model.SharedDeskCount;
             application.PrivateOfficeCount = model.PrivateOfficeCount;
             application.MeetingRoomCount = model.MeetingRoomCount;

@@ -58,7 +58,7 @@ public class SubscriptionRenewalService(
         var today = TurkeyTime.Today;
         var subscriptions = await db.Subscriptions
             .Include(s => s.Venue)
-            .Include(s => s.Package)
+            .Include(s => s.Package).ThenInclude(p => p.Prices)
             .Where(s => s.Status == SubscriptionStatus.Active && s.EndDate < today)
             .ToListAsync();
 
@@ -97,13 +97,24 @@ public class SubscriptionRenewalService(
             return "the package is no longer offered.";
         }
 
+        // Renews for the same months at today's price
+        var option = package.Prices.FirstOrDefault(p => p.Months == old.DurationMonths);
+        if (option is null)
+        {
+            return $"the package is no longer offered for {old.DurationMonths} months.";
+        }
+
         var startDate = old.EndDate.AddDays(1);
-        var endDate = SubscriptionMonth.GetEndDate(startDate, package.DurationMonths);
+        var endDate = SubscriptionMonth.GetEndDate(startDate, option.Months);
+
+        if (package.DeskCount > 0 || package.PrivateOfficeCount > 0)
+        {
+            await deskService.LockSpacesAsync(package.VenueId);
+        }
 
         var desks = new List<Space>();
         if (package.DeskCount > 0)
         {
-            await deskService.LockDesksAsync(package.VenueId);
             desks = await deskService.PickKeepingDesksAsync(package.VenueId, old.Id, startDate, endDate, package.DeskCount);
             if (desks.Count == 0)
             {
@@ -120,13 +131,24 @@ public class SubscriptionRenewalService(
             }
         }
 
+        // The same offices again when they are still free
+        var offices = new List<Space>();
+        if (package.PrivateOfficeCount > 0)
+        {
+            offices = await deskService.PickOfficesAsync(package.VenueId, old.Id, startDate, endDate, package.PrivateOfficeCount);
+            if (offices.Count == 0)
+            {
+                return "there are not enough free private offices.";
+            }
+        }
+
         var commissionRate = await db.PlatformSettings.Select(s => s.SubscriptionCommissionRate).FirstAsync();
-        var subscription = SubscriptionService.FromPackage(old.CompanyId, package, commissionRate,
+        var subscription = SubscriptionService.FromPackage(old.CompanyId, package, option, commissionRate,
             startDate, endDate, true, SubscriptionStatus.Scheduled);
         subscription.PreviousSubscriptionId = old.Id;
         db.Subscriptions.Add(subscription);
 
-        foreach (var desk in desks)
+        foreach (var desk in desks.Concat(offices))
         {
             db.DeskAllocations.Add(new DeskAllocation
             {
@@ -148,13 +170,15 @@ public class SubscriptionRenewalService(
         var todayStart = TurkeyTime.ToUtc(today, 0);
         var subscriptions = await db.Subscriptions
             .Include(s => s.Venue)
+            .Include(s => s.Company)
             .Where(s => s.Status == SubscriptionStatus.GracePeriod)
             .Where(s => !db.Payments.Any(p => p.SubscriptionId == s.Id && p.Status == PaymentStatus.Failed && p.CreatedAt >= todayStart))
             .ToListAsync();
 
         foreach (var subscription in subscriptions)
         {
-            if (subscription.GraceUntil is null || subscription.GraceUntil < today)
+            // A closed company is never charged
+            if (subscription.GraceUntil is null || subscription.GraceUntil < today || subscription.Company.ClosedAt is not null)
             {
                 subscription.Status = SubscriptionStatus.Expired;
                 await db.SaveChangesAsync();
@@ -174,7 +198,7 @@ public class SubscriptionRenewalService(
         var today = TurkeyTime.Today;
         var subscriptions = await db.Subscriptions
             .Include(s => s.Venue)
-            .Where(s => s.Status == SubscriptionStatus.Scheduled && s.StartDate <= today)
+            .Where(s => s.Status == SubscriptionStatus.Scheduled && s.StartDate <= today && s.Company.ClosedAt == null)
             .ToListAsync();
 
         foreach (var subscription in subscriptions)
@@ -211,7 +235,7 @@ public class SubscriptionRenewalService(
         if (charge.Succeeded)
         {
             payment.Status = PaymentStatus.Succeeded;
-            payment.CommissionAmount = Math.Round(subscription.Price * subscription.CommissionRate / 100, 2);
+            payment.CommissionAmount = PaymentMath.Commission(subscription.Price, subscription.CommissionRate);
             payment.ProviderReference = charge.Reference;
             subscription.Status = SubscriptionStatus.Active;
             subscription.GraceUntil = null;
@@ -239,16 +263,12 @@ public class SubscriptionRenewalService(
     private Task<bool> HasScheduledNextAsync(Guid subscriptionId)
     {
         return db.Subscriptions.AnyAsync(s => s.PreviousSubscriptionId == subscriptionId
-            && (s.Status == SubscriptionStatus.Scheduled || s.Status == SubscriptionStatus.Active
-                || s.Status == SubscriptionStatus.GracePeriod));
+            && SubscriptionStatuses.Holding.Contains(s.Status));
     }
 
     private async Task NotifyAdminsAsync(Guid companyId, string title, string text)
     {
-        var admins = await db.CompanyMemberships
-            .Where(m => m.CompanyId == companyId && m.EndedAt == null && m.Role == CompanyRole.Admin)
-            .Select(m => m.UserId)
-            .ToListAsync();
+        var admins = await db.CompanyMemberships.AdminIds(companyId).ToListAsync();
         foreach (var adminId in admins)
         {
             notificationService.Add(adminId, title, text);

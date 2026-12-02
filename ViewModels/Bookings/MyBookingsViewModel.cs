@@ -1,4 +1,6 @@
-﻿namespace CoWorkingHub.ViewModels.Bookings;
+﻿using CoWorkingHub.ViewModels.CheckIns;
+
+namespace CoWorkingHub.ViewModels.Bookings;
 
 public class MyBookingsViewModel
 {
@@ -10,4 +12,13 @@ public class MyBookingsViewModel
     public int CancelledCount { get; set; }
 
     public List<BookingListItemViewModel> Items { get; set; } = new();
+
+    // Ongoing or next upcoming booking, null if none
+    public BookingListItemViewModel? NextBooking { get; set; }
+
+    // Inside, on a break or outside
+    public CheckInPageViewModel CheckIn { get; set; } = new();
+
+    // Check-in opens a little before the next booking starts
+    public DateTime? CheckInOpensAt { get; set; }
 }

@@ -3,6 +3,7 @@ using CoWorkingHub.Data;
 using CoWorkingHub.Hubs;
 using CoWorkingHub.Middleware;
 using CoWorkingHub.Models;
+using CoWorkingHub.Services.Amenities;
 using CoWorkingHub.Services.Auth;
 using CoWorkingHub.Services.Bookings;
 using CoWorkingHub.Services.Catalog;
@@ -12,9 +13,12 @@ using CoWorkingHub.Services.Email;
 using CoWorkingHub.Services.Files;
 using CoWorkingHub.Services.Kiosks;
 using CoWorkingHub.Services.Locations;
+using CoWorkingHub.Services.Maps;
 using CoWorkingHub.Services.Notifications;
 using CoWorkingHub.Services.Payments;
 using CoWorkingHub.Services.Reports;
+using CoWorkingHub.Services.Contact;
+using CoWorkingHub.Services.Reviews;
 using CoWorkingHub.Services.Settings;
 using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.Services.Users;
@@ -50,7 +54,7 @@ builder.Services
         options.Cookie.SameSite = SameSiteMode.Lax;
         options.LoginPath = "/Account/Login";
         options.LogoutPath = "/Account/Logout";
-        options.AccessDeniedPath = "/Account/AccessDenied";
+        options.AccessDeniedPath = "/Error/403";
         options.ExpireTimeSpan = AuthDefaults.AccessCookieLifetime;
         options.SlidingExpiration = false;
 
@@ -62,6 +66,15 @@ builder.Services
             {
                 context.RejectPrincipal();
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return;
+            }
+
+            // Roles changed (for example venue staff access was removed): rewrite the cookie, same expiry
+            var changed = await authService.GetChangedPrincipalAsync(context.Principal);
+            if (changed is not null)
+            {
+                context.ReplacePrincipal(changed);
+                await context.HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, changed, context.Properties);
             }
         };
     });
@@ -92,6 +105,9 @@ builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email
 builder.Services.AddSingleton<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<ILinkService, LinkService>();
 
+// Google Maps (key and Map ID from User Secrets or .env)
+builder.Services.Configure<GoogleMapsOptions>(builder.Configuration.GetSection("GoogleMaps"));
+
 // Application services
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
@@ -108,14 +124,20 @@ builder.Services.AddScoped<IZoneService, ZoneService>();
 builder.Services.AddScoped<ISpaceService, SpaceService>();
 builder.Services.AddScoped<IStaffService, StaffService>();
 builder.Services.AddScoped<IVenueAdminService, VenueAdminService>();
+builder.Services.AddScoped<IAmenityService, AmenityService>();
 builder.Services.AddScoped<ICatalogService, CatalogService>();
+builder.Services.AddScoped<ISpaceAvailabilityService, SpaceAvailabilityService>();
 builder.Services.AddSingleton<IPaymentProvider, FakePaymentProvider>();
 builder.Services.AddScoped<IPaymentMethodService, PaymentMethodService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<ICorporateBookingService, CorporateBookingService>();
 builder.Services.AddScoped<IVenueBookingService, VenueBookingService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IContactService, ContactService>();
+builder.Services.AddScoped<IBookingEmailService, BookingEmailService>();
 builder.Services.AddScoped<IRevenueService, RevenueService>();
+builder.Services.AddScoped<IVenueRevenueService, VenueRevenueService>();
 builder.Services.AddScoped<ICompanyService, CompanyService>();
 builder.Services.AddScoped<IInvitationService, InvitationService>();
 builder.Services.AddScoped<ICompanyAdminService, CompanyAdminService>();
@@ -123,7 +145,7 @@ builder.Services.AddScoped<IPackageService, PackageService>();
 builder.Services.AddScoped<IDeskAllocationService, DeskAllocationService>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
 builder.Services.AddScoped<ISubscriptionRenewalService, SubscriptionRenewalService>();
-builder.Services.AddHostedService<BookingReminderService>();
+builder.Services.AddHostedService<BookingReminderWorker>();
 builder.Services.AddHostedService<SubscriptionRenewalWorker>();
 builder.Services.AddScoped<IKioskService, KioskService>();
 builder.Services.AddScoped<IKioskScreenService, KioskScreenService>();
@@ -139,16 +161,21 @@ using (var scope = app.Services.CreateScope())
     await db.Database.MigrateAsync();
 }
 
-// Seed data: platform settings and the admin user
+// Seed data: platform settings, amenities and the admin user
 await DbSeeder.SeedAsync(app.Services);
+
+// Sample venues, companies and bookings (Development only)
+await SampleDataSeeder.SeedAsync(app.Services);
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseExceptionHandler("/Error/500");
     app.UseHsts();
 }
+
+// 404 and other error codes show the error page (the address stays the same)
+app.UseStatusCodePagesWithReExecute("/Error/{0}");
 
 app.UseHttpsRedirection();
 
@@ -168,7 +195,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Panels: /Admin
+// Panels: /Admin, /Venue, /Company
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}")

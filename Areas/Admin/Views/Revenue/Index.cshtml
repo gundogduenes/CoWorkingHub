@@ -2,151 +2,201 @@
 @{
     ViewData["Title"] = "Revenue";
 
-    var stats = new (string Label, decimal Value, string Icon)[]
+    string Money(decimal amount) => $"₺{amount:#,0.##}";
+
+    var stats = new (string Label, decimal Value, string Note, string Icon, string Css)[]
     {
-        ("Net revenue", Model.NetAmount, "bi-cash-stack"),
-        ("Commission", Model.CommissionAmount, "bi-percent"),
-        ("Venue share", Model.VenueAmount, "bi-shop"),
-        ("Refunds", Model.RefundAmount, "bi-arrow-counterclockwise")
+        ("Net revenue", Model.NetAmount, "Gross minus refunds", "bi-cash-stack", ""),
+        ("Commission", Model.CommissionAmount, "Platform share", "bi-percent", ""),
+        ("Venue share", Model.VenueAmount, "Paid to venues", "bi-shop", ""),
+        ("Refunds", Model.RefundAmount, "Cancelled bookings", "bi-arrow-counterclockwise", "")
     };
+
+    // Chart: every venue by commission, highest first; the box scrolls when there are many
+    var chartVenues = Model.Venues.OrderByDescending(v => v.CommissionAmount).ToList();
+    var chartHeight = 50 + chartVenues.Count * 36;
 }
 
-@section Styles {
-    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
-}
-
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <form asp-area="Admin" asp-controller="Revenue" asp-action="Index" method="get" class="d-flex flex-wrap align-items-center gap-2">
-        <div class="input-group input-group-sm revenue-date">
-            <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
-            <input type="text" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" aria-label="From" data-date-filter />
-        </div>
-        <span class="small text-secondary">to</span>
-        <div class="input-group input-group-sm revenue-date">
-            <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
-            <input type="text" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" aria-label="To" data-date-filter />
-        </div>
-        <button type="submit" class="btn btn-dark btn-sm">Apply</button>
-    </form>
-    <span class="small text-secondary"><i class="bi bi-receipt me-1" aria-hidden="true"></i>@Model.BookingCount bookings · @Model.SubscriptionCount subscriptions</span>
+@* Date range *@
+<div class="card border-0 rounded-4 shadow-sm mb-4">
+    <div class="card-body p-3">
+        <form asp-area="Admin" asp-controller="Revenue" asp-action="Index" method="get" class="row g-2 align-items-center">
+            <div class="col-6 col-md-auto">
+                <div class="input-group revenue-date">
+                    <span class="input-group-text bg-white"><i class="bi bi-calendar3" aria-hidden="true"></i></span>
+                    <input type="text" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control" aria-label="From" data-date-filter />
+                </div>
+            </div>
+            <div class="col-6 col-md-auto">
+                <div class="input-group revenue-date">
+                    <span class="input-group-text bg-white">to</span>
+                    <input type="text" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control" aria-label="To" data-date-filter />
+                </div>
+            </div>
+            <div class="col-12 col-md-auto">
+                <button type="submit" class="btn btn-primary w-100">Apply</button>
+            </div>
+            <div class="col-12 col-md-auto ms-md-auto d-flex flex-wrap gap-2">
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.BookingCount bookings</span>
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.SubscriptionCount subscriptions</span>
+            </div>
+        </form>
+    </div>
 </div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 g-lg-4 mb-4">
     @foreach (var stat in stats)
     {
-        <div class="col-6 col-xl-3">
+        <div class="col-sm-6 col-xl-3">
             <div class="card border-0 rounded-4 shadow-sm h-100">
                 <div class="card-body p-4">
-                    <span class="icon-box"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
-                    <strong class="d-block h3 mb-0">₺@stat.Value.ToString("#,0.##")</strong>
-                    <span class="small text-secondary">@stat.Label</span>
+                    <div class="d-flex justify-content-between align-items-start">
+                        <span class="kpi-label">@stat.Label</span>
+                        <span class="icon-box mb-0"><i class="bi @stat.Icon" aria-hidden="true"></i></span>
+                    </div>
+                    <div class="kpi-value @stat.Css">@Money(stat.Value)</div>
+                    <span class="small text-secondary">@stat.Note</span>
                 </div>
             </div>
         </div>
     }
 </div>
 
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
-    <div class="card-header bg-transparent px-4 py-3">
-        <h2 class="h5 mb-0">Sources</h2>
+@if (chartVenues.Count > 0)
+{
+    <div class="card border-0 rounded-4 shadow-sm mb-4">
+        <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
+            <h2 class="h5 mb-0 me-auto">Commission by venue</h2>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@chartVenues.Count venues</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="chart-scroll">
+                <div class="chart-box" style="height: @(chartHeight)px;">
+                    <canvas data-chart data-horizontal="true" data-money="true" data-label="Commission"
+                            data-labels="@Json.Serialize(chartVenues.Select(v => v.VenueName)).ToString()"
+                            data-values="@Json.Serialize(chartVenues.Select(v => v.CommissionAmount)).ToString()"
+                            role="img" aria-label="Commission by venue"></canvas>
+                </div>
+            </div>
+        </div>
     </div>
-    <div class="table-responsive">
-        <table class="table align-middle text-nowrap mb-0">
-            <thead>
-                <tr class="small text-secondary">
-                    <th class="ps-4 fw-medium">Source</th>
-                    <th class="fw-medium text-end">Count</th>
-                    <th class="fw-medium text-end">Amount</th>
-                    <th class="pe-4 fw-medium text-end">Commission</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="ps-4"><i class="bi bi-calendar3 text-secondary me-2" aria-hidden="true"></i>Bookings</td>
-                    <td class="text-end">@Model.BookingCount</td>
-                    <td class="text-end">₺@Model.BookingAmount.ToString("#,0.##")</td>
-                    <td class="pe-4 text-end">₺@Model.BookingCommission.ToString("#,0.##")</td>
-                </tr>
-                <tr>
-                    <td class="ps-4"><i class="bi bi-box-seam text-secondary me-2" aria-hidden="true"></i>Subscriptions</td>
-                    <td class="text-end">@Model.SubscriptionCount</td>
-                    <td class="text-end">₺@Model.SubscriptionAmount.ToString("#,0.##")</td>
-                    <td class="pe-4 text-end">₺@Model.SubscriptionCommission.ToString("#,0.##")</td>
-                </tr>
-            </tbody>
-            <tfoot class="fw-semibold">
-                <tr>
-                    <td class="ps-4">Total</td>
-                    <td></td>
-                    <td class="text-end">₺@Model.NetAmount.ToString("#,0.##")</td>
-                    <td class="pe-4 text-end">₺@Model.CommissionAmount.ToString("#,0.##")</td>
-                </tr>
-            </tfoot>
-        </table>
-    </div>
-</div>
+}
 
 <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
     <div class="card-header bg-transparent px-4 py-3 d-flex flex-wrap align-items-center gap-2">
-        <h2 class="h5 mb-0 me-1">Venues</h2>
-        <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Venues.Count</span>
+        <h2 class="h5 mb-0 me-auto">Details</h2>
+        <nav class="nav nav-pills segmented-tabs flex-nowrap overflow-x-auto p-1 rounded-3" role="tablist" aria-label="Revenue details">
+            <button type="button" class="nav-link text-nowrap d-flex align-items-center gap-2 active" data-bs-toggle="pill" data-bs-target="#revenue-venues" role="tab" aria-controls="revenue-venues" aria-selected="true">
+                <i class="bi bi-buildings d-none d-sm-inline" aria-hidden="true"></i>By venue
+                <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Venues.Count</span>
+            </button>
+            <button type="button" class="nav-link text-nowrap d-flex align-items-center gap-2" data-bs-toggle="pill" data-bs-target="#revenue-sources" role="tab" aria-controls="revenue-sources" aria-selected="false">
+                <i class="bi bi-diagram-3 d-none d-sm-inline" aria-hidden="true"></i>Sources
+            </button>
+        </nav>
     </div>
-    @if (Model.Venues.Count == 0)
-    {
-        <div class="card-body text-center py-5">
-            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
-            <h3 class="h5 mb-0">No revenue in this period</h3>
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="revenue-venues" role="tabpanel">
+            @if (Model.Venues.Count == 0)
+            {
+                <div class="card-body p-5 text-center">
+                    <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+                    <h2 class="h5 mb-0">No revenue in this period</h2>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Venue</th>
+                                <th class="text-end">Bookings</th>
+                                <th class="text-end">Subscriptions</th>
+                                <th class="text-end">Gross</th>
+                                <th class="text-end">Refunds</th>
+                                <th class="text-end">Net</th>
+                                <th class="pe-4 text-end">Commission</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var venue in Model.Venues)
+                            {
+                                <tr>
+                                    <td class="ps-4">
+                                        <a asp-area="Admin" asp-controller="Venues" asp-action="Details" asp-route-id="@venue.VenueId" class="d-block small fw-semibold link-body-emphasis text-decoration-none">@venue.VenueName</a>
+                                        <span class="small text-secondary">@venue.City</span>
+                                    </td>
+                                    <td class="small text-end">@venue.BookingCount</td>
+                                    <td class="small text-end">@Money(venue.SubscriptionAmount) · @venue.SubscriptionCount</td>
+                                    <td class="small text-end">@Money(venue.GrossAmount)</td>
+                                    <td class="small text-end text-secondary">@Money(venue.RefundAmount)</td>
+                                    <td class="small text-end fw-semibold">@Money(venue.NetAmount)</td>
+                                    <td class="pe-4 small text-end text-primary fw-semibold">@Money(venue.CommissionAmount)</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot class="fw-semibold">
+                            <tr>
+                                <td class="ps-4 small">Total</td>
+                                <td class="small text-end">@Model.BookingCount</td>
+                                <td class="small text-end">@Money(Model.SubscriptionAmount) · @Model.SubscriptionCount</td>
+                                <td class="small text-end">@Money(Model.GrossAmount)</td>
+                                <td class="small text-end text-secondary">@Money(Model.RefundAmount)</td>
+                                <td class="small text-end">@Money(Model.NetAmount)</td>
+                                <td class="pe-4 small text-end text-primary">@Money(Model.CommissionAmount)</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            }
         </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-nowrap mb-0">
-                <thead>
-                    <tr class="small text-secondary">
-                        <th class="ps-4 fw-medium">Venue</th>
-                        <th class="fw-medium text-end">Bookings</th>
-                        <th class="fw-medium text-end">Subscriptions</th>
-                        <th class="fw-medium text-end">Gross</th>
-                        <th class="fw-medium text-end">Refunds</th>
-                        <th class="fw-medium text-end">Net</th>
-                        <th class="pe-4 fw-medium text-end">Commission</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var venue in Model.Venues)
-                    {
+        <div class="tab-pane fade" id="revenue-sources" role="tabpanel">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                    <thead>
                         <tr>
-                            <td class="ps-4">
-                                <a asp-area="Admin" asp-controller="Venues" asp-action="Details" asp-route-id="@venue.VenueId" class="fw-semibold link-body-emphasis text-decoration-none d-block">@venue.VenueName</a>
-                                <span class="small text-secondary">@venue.City</span>
-                            </td>
-                            <td class="text-end">@venue.BookingCount</td>
-                            <td class="text-end">₺@venue.SubscriptionAmount.ToString("#,0.##") · @venue.SubscriptionCount</td>
-                            <td class="text-end">₺@venue.GrossAmount.ToString("#,0.##")</td>
-                            <td class="text-end text-secondary">₺@venue.RefundAmount.ToString("#,0.##")</td>
-                            <td class="text-end fw-semibold">₺@venue.NetAmount.ToString("#,0.##")</td>
-                            <td class="pe-4 text-end">₺@venue.CommissionAmount.ToString("#,0.##")</td>
+                            <th class="ps-4">Source</th>
+                            <th class="text-end">Count</th>
+                            <th class="text-end">Amount</th>
+                            <th class="pe-4 text-end">Commission</th>
                         </tr>
-                    }
-                </tbody>
-                <tfoot class="fw-semibold">
-                    <tr>
-                        <td class="ps-4">Total</td>
-                        <td class="text-end">@Model.BookingCount</td>
-                        <td class="text-end">₺@Model.SubscriptionAmount.ToString("#,0.##") · @Model.SubscriptionCount</td>
-                        <td class="text-end">₺@Model.GrossAmount.ToString("#,0.##")</td>
-                        <td class="text-end text-secondary">₺@Model.RefundAmount.ToString("#,0.##")</td>
-                        <td class="text-end">₺@Model.NetAmount.ToString("#,0.##")</td>
-                        <td class="pe-4 text-end">₺@Model.CommissionAmount.ToString("#,0.##")</td>
-                    </tr>
-                </tfoot>
-            </table>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="ps-4 small"><i class="bi bi-calendar3 text-secondary me-2" aria-hidden="true"></i>Bookings</td>
+                            <td class="small text-end">@Model.BookingCount</td>
+                            <td class="small text-end">@Money(Model.BookingAmount)</td>
+                            <td class="pe-4 small text-end text-primary fw-semibold">@Money(Model.BookingCommission)</td>
+                        </tr>
+                        <tr>
+                            <td class="ps-4 small"><i class="bi bi-box-seam text-secondary me-2" aria-hidden="true"></i>Subscriptions</td>
+                            <td class="small text-end">@Model.SubscriptionCount</td>
+                            <td class="small text-end">@Money(Model.SubscriptionAmount)</td>
+                            <td class="pe-4 small text-end text-primary fw-semibold">@Money(Model.SubscriptionCommission)</td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="fw-semibold">
+                        <tr>
+                            <td class="ps-4 small">Total</td>
+                            <td></td>
+                            <td class="small text-end">@Money(Model.NetAmount)</td>
+                            <td class="pe-4 small text-end text-primary">@Money(Model.CommissionAmount)</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
-    }
+    </div>
 </div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/lib/flatpickr/flatpickr.min.css" />
+}
 
 @section Scripts {
     <script src="~/lib/flatpickr/flatpickr.min.js"></script>
     <script src="~/js/date-filter.js" asp-append-version="true"></script>
+    <script src="~/lib/chartjs/chart.umd.js"></script>
+    <script src="~/js/charts.js" asp-append-version="true"></script>
 }

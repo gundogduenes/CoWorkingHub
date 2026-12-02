@@ -1,5 +1,6 @@
 ﻿using CoWorkingHub.Data;
 using CoWorkingHub.Models.Enums;
+using CoWorkingHub.Services.Subscriptions;
 using CoWorkingHub.ViewModels.Admin;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,8 +12,7 @@ public class RevenueService(AppDbContext db) : IRevenueService
 
     public async Task<AdminRevenueViewModel> GetRevenueAsync(DateOnly from, DateOnly to)
     {
-        var start = TurkeyTime.ToUtc(from, 0);
-        var end = TurkeyTime.ToUtc(to, 24);
+        var (start, end) = TurkeyTime.DayRange(from, to);
 
         var payments = await db.Payments
             .Where(p => p.Status == PaymentStatus.Succeeded && p.CreatedAt >= start && p.CreatedAt < end)
@@ -77,17 +77,46 @@ public class RevenueService(AppDbContext db) : IRevenueService
     public async Task<AdminDashboardViewModel> GetDashboardAsync()
     {
         var today = TurkeyTime.Today;
-        var monthStart = TurkeyTime.ToUtc(new DateOnly(today.Year, today.Month, 1), 0);
+        var thisMonth = TurkeyTime.StartOfMonth(today);
+        var monthStart = TurkeyTime.ToUtc(thisMonth, 0);
+        var lastMonthStart = TurkeyTime.ToUtc(thisMonth.AddMonths(-1), 0);
         var chartStartDay = today.AddDays(-(ChartDays - 1));
         var chartStart = TurkeyTime.ToUtc(chartStartDay, 0);
-        var from = monthStart < chartStart ? monthStart : chartStart;
+        var from = lastMonthStart < chartStart ? lastMonthStart : chartStart;
 
         var model = new AdminDashboardViewModel
         {
+            VenueCount = await db.Venues.CountAsync(),
             LiveVenueCount = await db.Venues.CountAsync(v => v.Status == VenueStatus.Active && v.PublishedAt != null),
-            PendingApplicationCount = await db.VenueApplications.CountAsync(a => a.Status == ApplicationStatus.Pending),
-            UserCount = await db.Users.CountAsync(u => !u.IsSystemAdmin && u.DeletedAt == null)
+            OfflineVenueCount = await db.Venues.CountAsync(v => v.Status == VenueStatus.Inactive),
+            SuspendedVenueCount = await db.Venues.CountAsync(v => v.Status == VenueStatus.Suspended),
+            CompanyCount = await db.Companies.CountAsync(c => c.ClosedAt == null),
+            CompaniesWithPackageCount = await db.Companies.CountAsync(c => c.ClosedAt == null
+                && c.Subscriptions.Any(s => s.StartDate <= today && s.EndDate >= today
+                    && SubscriptionStatuses.Running.Contains(s.Status))),
+            PendingApplicationCount = await db.VenueApplications.CountAsync(a => a.Status == ApplicationStatus.Pending)
         };
+
+        model.PendingApplications = await db.VenueApplications
+            .Where(a => a.Status == ApplicationStatus.Pending)
+            .OrderByDescending(a => a.SubmittedAt)
+            .Take(3)
+            .Select(a => new ApplicationListItemViewModel
+            {
+                Id = a.Id,
+                Name = a.Name,
+                City = a.City,
+                SubmittedAt = a.SubmittedAt
+            })
+            .ToListAsync();
+        foreach (var item in model.PendingApplications)
+        {
+            item.SubmittedAt = item.SubmittedAt is null ? null : TurkeyTime.ToLocal(item.SubmittedAt.Value);
+        }
+
+        // Same numbers as the revenue page for this month
+        var revenue = await GetRevenueAsync(thisMonth, today);
+        model.TopVenues = revenue.Venues.Take(3).ToList();
 
         // Commission after refunds
         var payments = await db.Payments
@@ -95,15 +124,15 @@ public class RevenueService(AppDbContext db) : IRevenueService
             .Select(p => new { p.CreatedAt, p.Type, p.CommissionAmount })
             .ToListAsync();
         var commissions = payments
-            .Select(p => new { p.CreatedAt, p.Type, Amount = p.Type == PaymentType.Refund ? -p.CommissionAmount : p.CommissionAmount })
+            .Select(p => new { p.CreatedAt, Amount = p.Type == PaymentType.Refund ? -p.CommissionAmount : p.CommissionAmount })
             .ToList();
 
-        model.MonthBookingCount = commissions.Count(p => p.Type == PaymentType.Booking && p.CreatedAt >= monthStart);
         model.MonthCommission = commissions.Where(p => p.CreatedAt >= monthStart).Sum(p => p.Amount);
+        model.LastMonthCommission = commissions.Where(p => p.CreatedAt >= lastMonthStart && p.CreatedAt < monthStart).Sum(p => p.Amount);
 
         for (var day = chartStartDay; day <= today; day = day.AddDays(1))
         {
-            model.ChartLabels.Add(day.ToString("dd.MM"));
+            model.ChartLabels.Add(day.ToString("d MMM"));
             model.ChartCommission.Add(commissions.Where(p => DateOnly.FromDateTime(TurkeyTime.ToLocal(p.CreatedAt)) == day).Sum(p => p.Amount));
         }
 

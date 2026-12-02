@@ -1,21 +1,21 @@
-﻿@model (List<string> Urls, string? CoverUrl)
+﻿@model List<string>
+@{
+    var column = ViewData["PhotoColumn"] as string ?? "col-6 col-md-4";
+}
 
-@* Saved photos. Star: choose the cover. Cross: mark for removal, saved with the form *@
-<input type="hidden" name="CoverPhotoUrl" value="@Model.CoverUrl" data-cover-input>
-<div class="row g-3 mb-4">
-    @for (var i = 0; i < Model.Urls.Count; i++)
+@* Saved photos. Drag: change the order, the first one is the cover. Cross: mark for removal. Saved with the form *@
+<div class="row g-3 mb-4 photo-sort" data-photo-sort>
+    @for (var i = 0; i < Model.Count; i++)
     {
-        var url = Model.Urls[i];
-        <div class="col-6 col-md-4">
-            <div class="photo-tile @(url == Model.CoverUrl ? "is-cover" : null)" data-photo-tile>
+        var url = Model[i];
+        <div class="@column">
+            <div class="photo-tile">
+                <input type="hidden" name="PhotoOrder" value="@url">
                 <div class="ratio ratio-4x3 rounded-3 overflow-hidden">
-                    <img src="@url" alt="Photo @(i + 1)" class="object-fit-cover">
+                    <img src="@url" alt="Photo @(i + 1)" class="object-fit-cover" loading="lazy" decoding="async">
                 </div>
-                <button type="button" class="photo-tile-btn photo-tile-star" data-cover-url="@url" title="Make cover photo" aria-label="Make cover photo">
-                    <i class="bi bi-star" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i>
-                </button>
                 <input type="checkbox" class="visually-hidden" id="remove-photo-@i" name="RemovePhotoUrls" value="@url" data-remove-photo>
-                <label for="remove-photo-@i" class="photo-tile-btn photo-tile-remove" title="Remove or keep photo">
+                <label for="remove-photo-@i" class="photo-tile-btn photo-tile-remove" data-bs-toggle="tooltip" data-bs-title="Remove or keep photo">
                     <i class="bi bi-x-lg" aria-hidden="true"></i><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
                     <span class="visually-hidden">Remove photo @(i + 1)</span>
                 </label>

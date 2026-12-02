@@ -1,0 +1,44 @@
+﻿@{
+    Layout = "_Layout";
+
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    string? Active(string a) => action == a ? "active" : null;
+}
+
+@* Legal pages: one title for all of them on top, menu on the left, the page's text on the right *@
+<section class="glow-top pt-5 pb-3">
+    <div class="container">
+        <div class="page-intro">
+            <h1 class="display-title mb-2">Legal information</h1>
+            <p class="small text-secondary mb-0">Last updated: 20 November 2026</p>
+        </div>
+    </div>
+</section>
+
+<section class="pt-3 pb-5">
+    <div class="container">
+        <div class="row g-4">
+            <aside class="col-lg-3">
+                <div class="card border-0 rounded-4 shadow-sm p-3 side-nav">
+                    <nav class="nav nav-pills flex-lg-column flex-nowrap gap-1" aria-label="Legal" data-scroll-active>
+                        <a asp-area="" asp-controller="Home" asp-action="Privacy" class="nav-link @Active("Privacy")"><i class="bi bi-shield-check" aria-hidden="true"></i>Privacy notice</a>
+                        <a asp-area="" asp-controller="Home" asp-action="Cookies" class="nav-link @Active("Cookies")"><i class="bi bi-cookie" aria-hidden="true"></i>Cookie policy</a>
+                        <a asp-area="" asp-controller="Home" asp-action="Terms" class="nav-link @Active("Terms")"><i class="bi bi-file-earmark-text" aria-hidden="true"></i>Terms of use</a>
+                        <button type="button" class="nav-link text-start" data-cookie-manage><i class="bi bi-sliders" aria-hidden="true"></i>Cookie settings</button>
+                    </nav>
+                </div>
+            </aside>
+
+            <div class="col-lg-9">
+                <article class="card border-0 rounded-4 shadow-sm p-4 p-md-5 legal-content">
+                    <h2 class="legal-title">@ViewData["Title"]</h2>
+                    @RenderBody()
+                </article>
+            </div>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

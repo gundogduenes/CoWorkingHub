@@ -16,8 +16,17 @@ public class VenueConfiguration : IEntityTypeConfiguration<Venue>
         builder.Property(x => x.Phone).HasMaxLength(100);
         builder.Property(x => x.Email).HasMaxLength(100);
         builder.Property(x => x.TimeZoneId).HasMaxLength(100);
+        builder.Property(x => x.WifiName).HasMaxLength(100);
+        builder.Property(x => x.WifiPassword).HasMaxLength(100);
         builder.Property(x => x.SuspensionReason).HasMaxLength(1000);
         builder.Property(x => x.PhotoUrls).HasJsonListConversion();
-        builder.Property(x => x.Amenities).HasJsonListConversion();
+
+        // Many-to-many: the VenueAmenities join table has only VenueId and AmenityId
+        builder.HasMany(x => x.Amenities)
+            .WithMany()
+            .UsingEntity(
+                "VenueAmenities",
+                r => r.HasOne(typeof(Amenity)).WithMany().HasForeignKey("AmenityId"),
+                l => l.HasOne(typeof(Venue)).WithMany().HasForeignKey("VenueId"));
     }
 }
