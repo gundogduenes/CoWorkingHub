@@ -12,4 +12,7 @@ public class VenueCheckInsViewModel
     public List<CheckInItemViewModel> Inside { get; set; } = new();
 
     public List<CheckInItemViewModel> Items { get; set; } = new();
+    public int TotalCount { get; set; }
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 }

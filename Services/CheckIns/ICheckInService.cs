@@ -17,7 +17,7 @@ public interface ICheckInService
     // Not allowed during a break
     Task<ServiceResult> CheckOutAsync(Guid userId, Guid kioskId);
 
-    Task<VenueCheckInsViewModel> GetVenueListAsync(Guid venueId, DateOnly? date);
+    Task<VenueCheckInsViewModel> GetVenueListAsync(Guid venueId, DateOnly? date, int page);
 
     // Staff checks a customer in with the code on the kiosk screen
     Task<ServiceResult> ManualCheckInAsync(Guid venueId, Guid staffUserId, ManualCheckInViewModel model);

@@ -8,7 +8,7 @@ public class RevenueController(IRevenueService revenueService) : AdminBaseContro
 {
     // Default range: this month until today
     [HttpGet]
-    public async Task<IActionResult> Index(DateOnly? from, DateOnly? to)
+    public async Task<IActionResult> Index(DateOnly? from, DateOnly? to, int page = 1)
     {
         var today = TurkeyTime.Today;
         var start = from ?? TurkeyTime.StartOfMonth(today);
@@ -21,6 +21,6 @@ public class RevenueController(IRevenueService revenueService) : AdminBaseContro
             end = today;
         }
 
-        return View(await revenueService.GetRevenueAsync(start, end));
+        return View(await revenueService.GetRevenueAsync(start, end, page));
     }
 }

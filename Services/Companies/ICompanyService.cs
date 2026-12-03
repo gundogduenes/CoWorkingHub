@@ -17,7 +17,7 @@ public interface ICompanyService
 
     Task<CompanyDashboardViewModel?> GetDashboardAsync(Guid companyId, Guid? venueId);
 
-    Task<CompanyMembersViewModel> GetMembersAsync(Guid userId, Guid companyId);
+    Task<CompanyMembersViewModel> GetMembersAsync(Guid userId, Guid companyId, int page);
 
     // Company-paid bookings of a month (default: this month)
     Task<CompanySpendingViewModel> GetSpendingAsync(Guid companyId, DateOnly? month);

@@ -8,8 +8,9 @@ namespace CoWorkingHub.Services.Venues;
 public class VenueAdminService(AppDbContext db) : IVenueAdminService
 {
     private const string NotFound = "Venue not found.";
+    private const int PageSize = 20;
 
-    public async Task<AdminVenueIndexViewModel> GetListAsync(VenueStatus? status, string? query)
+    public async Task<AdminVenueIndexViewModel> GetListAsync(VenueStatus? status, string? query, int page)
     {
         var venues = db.Venues.AsQueryable();
         if (!string.IsNullOrWhiteSpace(query))
@@ -29,8 +30,14 @@ public class VenueAdminService(AppDbContext db) : IVenueAdminService
             venues = venues.Where(v => v.Status == status);
         }
 
+        var totalCount = await venues.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         var items = await venues
             .OrderBy(v => v.Name)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
             .Select(v => new AdminVenueListItemViewModel
             {
                 Id = v.Id,
@@ -55,7 +62,9 @@ public class VenueAdminService(AppDbContext db) : IVenueAdminService
             ActiveCount = counts.FirstOrDefault(c => c.Status == VenueStatus.Active)?.Count ?? 0,
             InactiveCount = counts.FirstOrDefault(c => c.Status == VenueStatus.Inactive)?.Count ?? 0,
             SuspendedCount = counts.FirstOrDefault(c => c.Status == VenueStatus.Suspended)?.Count ?? 0,
-            Items = items
+            Items = items,
+            Page = page,
+            TotalPages = totalPages
         };
     }
 

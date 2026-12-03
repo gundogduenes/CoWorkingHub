@@ -8,9 +8,9 @@ namespace CoWorkingHub.Areas.Venue.Controllers;
 public class CheckInsController(ICheckInService checkInService) : VenuePanelController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(DateOnly? date)
+    public async Task<IActionResult> Index(DateOnly? date, int page = 1)
     {
-        return View(await checkInService.GetVenueListAsync(CurrentVenue.Id, date));
+        return View(await checkInService.GetVenueListAsync(CurrentVenue.Id, date, page));
     }
 
     [HttpPost]

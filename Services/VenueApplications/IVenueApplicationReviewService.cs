@@ -10,7 +10,7 @@ public interface IVenueApplicationReviewService
     Task<int> CountPendingAsync();
 
     // null = all
-    Task<ApplicationIndexViewModel> GetListAsync(ApplicationStatus? status);
+    Task<ApplicationIndexViewModel> GetListAsync(ApplicationStatus? status, int page);
 
     Task<ApplicationDetailsViewModel?> GetDetailsAsync(Guid applicationId);
 

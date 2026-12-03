@@ -9,9 +9,9 @@ public class SubscribersController(ISubscriptionService subscriptionService, IDe
     : VenuePanelController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? tab, string? query)
+    public async Task<IActionResult> Index(string? tab, string? query, int page = 1)
     {
-        return View(await subscriptionService.GetVenueSubscribersAsync(CurrentVenue.Id, tab, query, CurrentVenue.IsManager));
+        return View(await subscriptionService.GetVenueSubscribersAsync(CurrentVenue.Id, tab, query, CurrentVenue.IsManager, page));
     }
 
     // Desks for the change desk dialog

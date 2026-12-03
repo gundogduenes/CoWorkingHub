@@ -8,9 +8,9 @@ namespace CoWorkingHub.Areas.Company.Controllers;
 public class MembersController(ICompanyService companyService) : CompanyPanelController
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1)
     {
-        return View(await companyService.GetMembersAsync(User.GetUserId(), CompanyId));
+        return View(await companyService.GetMembersAsync(User.GetUserId(), CompanyId, page));
     }
 
     [HttpPost]

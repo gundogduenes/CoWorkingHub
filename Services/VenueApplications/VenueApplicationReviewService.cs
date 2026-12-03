@@ -12,12 +12,14 @@ namespace CoWorkingHub.Services.VenueApplications;
 public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoStorage,
     INotificationService notificationService, IEmailSender emailSender, ILinkService linkService) : IVenueApplicationReviewService
 {
+    private const int PageSize = 20;
+
     public async Task<int> CountPendingAsync()
     {
         return await db.VenueApplications.CountAsync(a => a.Status == ApplicationStatus.Pending);
     }
 
-    public async Task<ApplicationIndexViewModel> GetListAsync(ApplicationStatus? status)
+    public async Task<ApplicationIndexViewModel> GetListAsync(ApplicationStatus? status, int page)
     {
         var query = db.VenueApplications.Where(a => a.Status != ApplicationStatus.Draft);
         if (status is not null)
@@ -25,9 +27,15 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
             query = query.Where(a => a.Status == status);
         }
 
+        var totalCount = await query.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         var items = await query
             .OrderBy(a => a.Status != ApplicationStatus.Pending)
             .ThenByDescending(a => a.SubmittedAt)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
             .Select(a => new ApplicationListItemViewModel
             {
                 Id = a.Id,
@@ -45,7 +53,9 @@ public class VenueApplicationReviewService(AppDbContext db, IPhotoStorage photoS
         {
             Status = status,
             PendingCount = await CountPendingAsync(),
-            Items = items
+            Items = items,
+            Page = page,
+            TotalPages = totalPages
         };
     }
 

@@ -163,4 +163,11 @@
             </div>
         }
     </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="mt-3">
+            <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
+        </div>
+    }
 </div>

@@ -11,9 +11,9 @@ namespace CoWorkingHub.Areas.Admin.Controllers;
 public class VenuesController(IVenueAdminService venueAdminService, IReviewService reviewService) : AdminBaseController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(VenueStatus? status, string? query)
+    public async Task<IActionResult> Index(VenueStatus? status, string? query, int page = 1)
     {
-        return View(await venueAdminService.GetListAsync(status, query));
+        return View(await venueAdminService.GetListAsync(status, query, page));
     }
 
     [HttpGet]

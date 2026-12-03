@@ -12,6 +12,8 @@ public class MyBookingsViewModel
     public int CancelledCount { get; set; }
 
     public List<BookingListItemViewModel> Items { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 
     // Ongoing or next upcoming booking, null if none
     public BookingListItemViewModel? NextBooking { get; set; }

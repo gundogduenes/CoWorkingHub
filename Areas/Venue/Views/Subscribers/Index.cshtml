@@ -48,118 +48,126 @@
 </div>
 
 @* Tabs load the list without reloading the page (script.js) *@
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden ajax-part" data-ajax-part>
-    @if (Model.Items.Count == 0)
-    {
-        <div class="card-body p-5 text-center">
-            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-buildings" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-0">No subscribers</h2>
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-nowrap mb-0 panel-table table-stack">
-                <thead>
-                    <tr>
-                        <th class="ps-4">Company</th>
-                        <th>Package</th>
-                        <th>Period</th>
-                        <th>Desks / offices</th>
-                        <th>Room hours</th>
-                        <th class="pe-4">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Items)
-                    {
-                        var period = $"{item.StartDate:d MMM yyyy} - {item.EndDate:d MMM yyyy}";
-
+<div class="ajax-part" data-ajax-part>
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="card-body p-5 text-center">
+                <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                <h2 class="h5 mb-0">No subscribers</h2>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-nowrap mb-0 panel-table table-stack">
+                    <thead>
                         <tr>
-                            <td class="ps-4">
-                                <div class="d-flex align-items-center gap-3">
-                                    <span class="avatar"><i class="bi bi-buildings" aria-hidden="true"></i></span>
-                                    <strong class="small">@item.CompanyName</strong>
-                                </div>
-                            </td>
-                            <td class="small" data-label="Package">
-                                <span class="d-inline-flex align-items-center gap-2"><span class="package-dot" style="--package-color: @item.Color"></span>@item.PackageName</span>
-                            </td>
-                            <td class="small" data-label="Period">
-                                @(item.Status == SubscriptionStatus.Scheduled ? $"Starts {item.StartDate:d MMM yyyy}" : period)
-                            </td>
-                            <td data-label="Desks / offices">
-                                @if (item.Desks.Count == 0)
-                                {
-                                    <span class="text-secondary">-</span>
-                                }
-                                else
-                                {
-                                    @* Desks grouped by zone *@
-                                    <div>
-                                        @foreach (var zoneDesks in item.Desks.GroupBy(d => d.ZoneName))
-                                        {
-                                            <span class="small text-secondary d-block mb-1">@(zoneDesks.Key ?? "Other spaces")</span>
-                                            <div class="d-flex flex-wrap gap-1 mb-1">
-                                                @foreach (var desk in zoneDesks)
-                                                {
-                                                    if (canChangeDesk)
+                            <th class="ps-4">Company</th>
+                            <th>Package</th>
+                            <th>Period</th>
+                            <th>Desks / offices</th>
+                            <th>Room hours</th>
+                            <th class="pe-4">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            var period = $"{item.StartDate:d MMM yyyy} - {item.EndDate:d MMM yyyy}";
+
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar"><i class="bi bi-buildings" aria-hidden="true"></i></span>
+                                        <strong class="small">@item.CompanyName</strong>
+                                    </div>
+                                </td>
+                                <td class="small" data-label="Package">
+                                    <span class="d-inline-flex align-items-center gap-2"><span class="package-dot" style="--package-color: @item.Color"></span>@item.PackageName</span>
+                                </td>
+                                <td class="small" data-label="Period">
+                                    @(item.Status == SubscriptionStatus.Scheduled ? $"Starts {item.StartDate:d MMM yyyy}" : period)
+                                </td>
+                                <td data-label="Desks / offices">
+                                    @if (item.Desks.Count == 0)
+                                    {
+                                        <span class="text-secondary">-</span>
+                                    }
+                                    else
+                                    {
+                                        @* Desks grouped by zone *@
+                                        <div>
+                                            @foreach (var zoneDesks in item.Desks.GroupBy(d => d.ZoneName))
+                                            {
+                                                <span class="small text-secondary d-block mb-1">@(zoneDesks.Key ?? "Other spaces")</span>
+                                                <div class="d-flex flex-wrap gap-1 mb-1">
+                                                    @foreach (var desk in zoneDesks)
                                                     {
-                                                        <form asp-action="ChangeDesk" method="post" data-confirm-title="Change desk" data-confirm-button="Change desk"
-                                                              data-confirm="@desk.SpaceName@(desk.ZoneName is null ? null : $" · {desk.ZoneName}") · @item.CompanyName · @period. The company is notified.">
-                                                            <input type="hidden" name="AllocationId" value="@desk.AllocationId" />
-                                                            <input type="hidden" name="Tab" value="@Model.Tab" />
-                                                            <input type="hidden" name="Query" value="@Model.Query" />
-                                                            <template data-confirm-fields>
-                                                                <label for="newDesk" class="form-label">Move @desk.SpaceName to</label>
-                                                                <select id="newDesk" name="SpaceId" class="form-select" required
-                                                                        data-options-url="@Url.Action("FreeDesks", new { id = desk.AllocationId })" data-choose-text="Choose a free desk" data-empty-text="No free desk for this period"></select>
-                                                            </template>
-                                                            <button type="submit" class="badge rounded-pill bg-soft text-body fw-medium border-0 desk-chip" data-bs-toggle="tooltip" data-bs-title="Change desk">
-                                                                @desk.SpaceName<i class="bi bi-arrow-left-right ms-1 text-secondary" aria-hidden="true"></i>
-                                                            </button>
-                                                        </form>
+                                                        if (canChangeDesk)
+                                                        {
+                                                            <form asp-action="ChangeDesk" method="post" data-confirm-title="Change desk" data-confirm-button="Change desk"
+                                                                  data-confirm="@desk.SpaceName@(desk.ZoneName is null ? null : $" · {desk.ZoneName}") · @item.CompanyName · @period. The company is notified.">
+                                                                <input type="hidden" name="AllocationId" value="@desk.AllocationId" />
+                                                                <input type="hidden" name="Tab" value="@Model.Tab" />
+                                                                <input type="hidden" name="Query" value="@Model.Query" />
+                                                                <template data-confirm-fields>
+                                                                    <label for="newDesk" class="form-label">Move @desk.SpaceName to</label>
+                                                                    <select id="newDesk" name="SpaceId" class="form-select" required
+                                                                            data-options-url="@Url.Action("FreeDesks", new { id = desk.AllocationId })" data-choose-text="Choose a free desk" data-empty-text="No free desk for this period"></select>
+                                                                </template>
+                                                                <button type="submit" class="badge rounded-pill bg-soft text-body fw-medium border-0 desk-chip" data-bs-toggle="tooltip" data-bs-title="Change desk">
+                                                                    @desk.SpaceName<i class="bi bi-arrow-left-right ms-1 text-secondary" aria-hidden="true"></i>
+                                                                </button>
+                                                            </form>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge rounded-pill bg-soft text-body fw-medium">@desk.SpaceName</span>
+                                                        }
                                                     }
-                                                    else
-                                                    {
-                                                        <span class="badge rounded-pill bg-soft text-body fw-medium">@desk.SpaceName</span>
-                                                    }
-                                                }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </td>
+                                <td data-label="Room hours">
+                                    @if (item.RoomHoursTotal is null || item.Status == SubscriptionStatus.Scheduled)
+                                    {
+                                        <span class="text-secondary">-</span>
+                                    }
+                                    else
+                                    {
+                                        // More than the total counts as full
+                                        var roomPercent = Math.Min(100, item.RoomHoursUsed * 100 / item.RoomHoursTotal.Value);
+                                        <div class="d-flex align-items-center gap-2 small">
+                                            <div class="progress meter-bar meter-bar-short" role="progressbar" aria-label="Room hours used" aria-valuenow="@item.RoomHoursUsed" aria-valuemin="0" aria-valuemax="@item.RoomHoursTotal">
+                                                <div class="progress-bar" style="width: @roomPercent%"></div>
                                             </div>
+                                            <span class="text-nowrap">@item.RoomHoursUsed / @item.RoomHoursTotal h</span>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="pe-4" data-label="Status">
+                                    <div>
+                                        <partial name="_SubscriptionStatusBadge" model="item.Status" />
+                                        @if (item.AutoRenew)
+                                        {
+                                            <span class="d-block small text-secondary mt-1"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Auto renew</span>
                                         }
                                     </div>
-                                }
-                            </td>
-                            <td data-label="Room hours">
-                                @if (item.RoomHoursTotal is null || item.Status == SubscriptionStatus.Scheduled)
-                                {
-                                    <span class="text-secondary">-</span>
-                                }
-                                else
-                                {
-                                    // More than the total counts as full
-                                    var roomPercent = Math.Min(100, item.RoomHoursUsed * 100 / item.RoomHoursTotal.Value);
-                                    <div class="d-flex align-items-center gap-2 small">
-                                        <div class="progress meter-bar meter-bar-short" role="progressbar" aria-label="Room hours used" aria-valuenow="@item.RoomHoursUsed" aria-valuemin="0" aria-valuemax="@item.RoomHoursTotal">
-                                            <div class="progress-bar" style="width: @roomPercent%"></div>
-                                        </div>
-                                        <span class="text-nowrap">@item.RoomHoursUsed / @item.RoomHoursTotal h</span>
-                                    </div>
-                                }
-                            </td>
-                            <td class="pe-4" data-label="Status">
-                                <div>
-                                    <partial name="_SubscriptionStatusBadge" model="item.Status" />
-                                    @if (item.AutoRenew)
-                                    {
-                                        <span class="d-block small text-secondary mt-1"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Auto renew</span>
-                                    }
-                                </div>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="mt-3">
+            <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
         </div>
     }
 </div>

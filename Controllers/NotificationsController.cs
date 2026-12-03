@@ -10,9 +10,9 @@ namespace CoWorkingHub.Controllers;
 public class NotificationsController(INotificationService notificationService) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(int page = 1)
     {
-        return View(await notificationService.GetAndMarkReadAsync(User.GetUserId()));
+        return View(await notificationService.GetAndMarkReadAsync(User.GetUserId(), page));
     }
 
     // Called when the header dropdown is opened

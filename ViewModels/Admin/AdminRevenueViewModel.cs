@@ -20,4 +20,9 @@ public class AdminRevenueViewModel
     public decimal SubscriptionCommission { get; set; }
 
     public List<AdminRevenueVenueItemViewModel> Venues { get; set; } = new();
+
+    // Venues on the current page of the table
+    public List<AdminRevenueVenueItemViewModel> PageVenues { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 }

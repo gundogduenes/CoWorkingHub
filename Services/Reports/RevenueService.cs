@@ -9,8 +9,9 @@ namespace CoWorkingHub.Services.Reports;
 public class RevenueService(AppDbContext db) : IRevenueService
 {
     private const int ChartDays = 30;
+    private const int PageSize = 20;
 
-    public async Task<AdminRevenueViewModel> GetRevenueAsync(DateOnly from, DateOnly to)
+    public async Task<AdminRevenueViewModel> GetRevenueAsync(DateOnly from, DateOnly to, int page)
     {
         var (start, end) = TurkeyTime.DayRange(from, to);
 
@@ -71,6 +72,14 @@ public class RevenueService(AppDbContext db) : IRevenueService
         model.BookingAmount = model.NetAmount - model.SubscriptionAmount;
         model.BookingCommission = model.CommissionAmount - model.SubscriptionCommission;
 
+        // The table shows one page of venues; totals and the chart use all of them
+        model.TotalPages = Math.Max(1, (int)Math.Ceiling(venues.Count / (double)PageSize));
+        model.Page = Math.Clamp(page, 1, model.TotalPages);
+        model.PageVenues = venues
+            .Skip((model.Page - 1) * PageSize)
+            .Take(PageSize)
+            .ToList();
+
         return model;
     }
 
@@ -115,7 +124,7 @@ public class RevenueService(AppDbContext db) : IRevenueService
         }
 
         // Same numbers as the revenue page for this month
-        var revenue = await GetRevenueAsync(thisMonth, today);
+        var revenue = await GetRevenueAsync(thisMonth, today, 1);
         model.TopVenues = revenue.Venues.Take(3).ToList();
 
         // Commission after refunds

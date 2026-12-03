@@ -19,6 +19,7 @@ public class SubscriptionService(
     INotificationService notificationService) : ISubscriptionService
 {
     private const string NotFound = "Subscription not found.";
+    private const int PageSize = 20;
 
     public async Task<CompanySubscriptionsViewModel> GetCompanyListAsync(Guid companyId)
     {
@@ -584,7 +585,7 @@ public class SubscriptionService(
         return ServiceResult.Success();
     }
 
-    public async Task<VenueSubscribersViewModel> GetVenueSubscribersAsync(Guid venueId, string? tab, string? query, bool isManager)
+    public async Task<VenueSubscribersViewModel> GetVenueSubscribersAsync(Guid venueId, string? tab, string? query, bool isManager, int page)
     {
         var today = TurkeyTime.Today;
         tab = tab == "past" ? "past" : "current";
@@ -607,8 +608,12 @@ public class SubscriptionService(
         var current = subscriptions.Where(s => IsCurrent(s, today)).OrderBy(s => s.StartDate).ToList();
         var past = subscriptions.Where(s => !IsCurrent(s, today)).OrderByDescending(s => s.EndDate).ToList();
 
+        var tabList = tab == "past" ? past : current;
+        var totalPages = Math.Max(1, (int)Math.Ceiling(tabList.Count / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         var items = new List<VenueSubscriptionItemViewModel>();
-        foreach (var s in tab == "past" ? past : current)
+        foreach (var s in tabList.Skip((page - 1) * PageSize).Take(PageSize))
         {
             var item = new VenueSubscriptionItemViewModel
             {
@@ -658,7 +663,9 @@ public class SubscriptionService(
             CurrentCount = current.Count,
             PastCount = past.Count,
             IsManager = isManager,
-            Items = items
+            Items = items,
+            Page = page,
+            TotalPages = totalPages
         };
     }
 

@@ -13,6 +13,7 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
 {
     private const string NotFound = "Member not found.";
     private const string LastAdmin = "A company needs at least one admin.";
+    private const int PageSize = 20;
 
     public async Task<MyCompanyViewModel> GetMineAsync(Guid userId)
     {
@@ -322,7 +323,7 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
         return model;
     }
 
-    public async Task<CompanyMembersViewModel> GetMembersAsync(Guid userId, Guid companyId)
+    public async Task<CompanyMembersViewModel> GetMembersAsync(Guid userId, Guid companyId, int page)
     {
         // Same rule as the spending page: bookings made this month
         var today = TurkeyTime.Today;
@@ -330,11 +331,18 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
         var from = TurkeyTime.ToUtc(thisMonth, 0);
         var to = TurkeyTime.ToUtc(thisMonth.AddMonths(1), 0);
 
-        var members = await ActiveMemberships()
-            .Where(m => m.CompanyId == companyId)
+        var companyMembers = ActiveMemberships().Where(m => m.CompanyId == companyId);
+        var totalCount = await companyMembers.CountAsync();
+        var adminCount = await companyMembers.CountAsync(m => m.Role == CompanyRole.Admin);
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        var members = await companyMembers
             .OrderBy(m => m.Role)
             .ThenBy(m => m.User.FirstName)
             .ThenBy(m => m.User.LastName)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
             .Select(m => new CompanyMemberViewModel
             {
                 Id = m.Id,
@@ -353,7 +361,14 @@ public class CompanyService(AppDbContext db, INotificationService notificationSe
             .ToListAsync();
 
         members.ForEach(m => m.JoinedAt = TurkeyTime.ToLocal(m.JoinedAt));
-        return new CompanyMembersViewModel { Items = members };
+        return new CompanyMembersViewModel
+        {
+            Items = members,
+            AdminCount = adminCount,
+            EmployeeCount = totalCount - adminCount,
+            Page = page,
+            TotalPages = totalPages
+        };
     }
 
     public async Task<CompanySpendingViewModel> GetSpendingAsync(Guid companyId, DateOnly? month)

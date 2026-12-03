@@ -17,6 +17,8 @@ public class CheckInService(
     // A booking can be checked in this early
     public static readonly TimeSpan EarlyCheckIn = TimeSpan.FromMinutes(15);
 
+    private const int PageSize = 20;
+
     public async Task<CheckInPageViewModel> GetPageAsync(Guid userId)
     {
         var model = new CheckInPageViewModel();
@@ -104,15 +106,21 @@ public class CheckInService(
         return ServiceResult.Success();
     }
 
-    public async Task<VenueCheckInsViewModel> GetVenueListAsync(Guid venueId, DateOnly? date)
+    public async Task<VenueCheckInsViewModel> GetVenueListAsync(Guid venueId, DateOnly? date, int page)
     {
         var today = TurkeyTime.Today;
         var day = date is null || date > today ? today : date.Value;
         var (from, to) = TurkeyTime.DayRange(day);
 
-        var checkIns = await VenueCheckIns(venueId)
-            .Where(c => c.CheckedInAt >= from && c.CheckedInAt < to)
+        var dayCheckIns = VenueCheckIns(venueId).Where(c => c.CheckedInAt >= from && c.CheckedInAt < to);
+        var totalCount = await dayCheckIns.CountAsync();
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        var checkIns = await dayCheckIns
             .OrderByDescending(c => c.CheckedInAt)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
             .ToListAsync();
 
         var inside = day == today
@@ -127,7 +135,10 @@ public class CheckInService(
             InsideCount = inside.Count(c => c.BreakStartedAt == null),
             OnBreakCount = inside.Count(c => c.BreakStartedAt != null),
             Inside = inside.Select(ToItem).ToList(),
-            Items = checkIns.Select(ToItem).ToList()
+            Items = checkIns.Select(ToItem).ToList(),
+            TotalCount = totalCount,
+            Page = page,
+            TotalPages = totalPages
         };
     }
 

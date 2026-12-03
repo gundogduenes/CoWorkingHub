@@ -11,9 +11,9 @@ namespace CoWorkingHub.Areas.Admin.Controllers;
 public class ApplicationsController(IVenueApplicationReviewService reviewService) : AdminBaseController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(ApplicationStatus? status)
+    public async Task<IActionResult> Index(ApplicationStatus? status, int page = 1)
     {
-        return View(await reviewService.GetListAsync(status));
+        return View(await reviewService.GetListAsync(status, page));
     }
 
     [HttpGet]

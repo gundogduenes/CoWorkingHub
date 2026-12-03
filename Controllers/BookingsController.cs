@@ -23,10 +23,10 @@ public class BookingsController(IBookingService bookingService, ICheckInService 
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? tab)
+    public async Task<IActionResult> Index(string? tab, int page = 1)
     {
         var userId = User.GetUserId();
-        var model = await bookingService.GetMineAsync(userId, tab);
+        var model = await bookingService.GetMineAsync(userId, tab, page);
         await reviewService.SetBookingReviewsAsync(model.Items);
 
         // The check-in box on the next booking card

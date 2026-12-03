@@ -7,9 +7,9 @@ namespace CoWorkingHub.Areas.Admin.Controllers;
 public class CompaniesController(ICompanyAdminService companyAdminService) : AdminBaseController
 {
     [HttpGet]
-    public async Task<IActionResult> Index(string? status, string? query)
+    public async Task<IActionResult> Index(string? status, string? query, int page = 1)
     {
-        return View(await companyAdminService.GetListAsync(status, query));
+        return View(await companyAdminService.GetListAsync(status, query, page));
     }
 
     [HttpGet]

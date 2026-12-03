@@ -23,6 +23,8 @@ public class BookingService(
     // A private office is rented for 1 to 12 months
     public const int MaxRentalMonths = 12;
 
+    private const int PageSize = 20;
+
     private const string NotFound = "Booking not found.";
 
     public async Task<BookingFormViewModel?> GetFormAsync(Guid userId, Guid spaceId, DateOnly? date)
@@ -461,7 +463,7 @@ public class BookingService(
         return (ServiceResult.Success(), booking.Id);
     }
 
-    public async Task<MyBookingsViewModel> GetMineAsync(Guid userId, string? tab)
+    public async Task<MyBookingsViewModel> GetMineAsync(Guid userId, string? tab, int page)
     {
         var now = DateTime.UtcNow;
         var mine = db.Bookings.Where(b => b.UserId == userId);
@@ -478,13 +480,27 @@ public class BookingService(
             _ => upcoming.OrderBy(b => b.StartAt)
         };
 
+        var upcomingCount = await upcoming.CountAsync();
+        var pastCount = await past.CountAsync();
+        var cancelledCount = await cancelled.CountAsync();
+        var totalCount = tab switch
+        {
+            "past" => pastCount,
+            "cancelled" => cancelledCount,
+            _ => upcomingCount
+        };
+        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
         return new MyBookingsViewModel
         {
             Tab = tab,
-            UpcomingCount = await upcoming.CountAsync(),
-            PastCount = await past.CountAsync(),
-            CancelledCount = await cancelled.CountAsync(),
-            Items = await ToListItemsAsync(query),
+            UpcomingCount = upcomingCount,
+            PastCount = pastCount,
+            CancelledCount = cancelledCount,
+            Items = await ToListItemsAsync(query.Skip((page - 1) * PageSize).Take(PageSize)),
+            Page = page,
+            TotalPages = totalPages,
 
             // The booking happening now, or else the next one; shown on every tab
             NextBooking = (await ToListItemsAsync(upcoming.OrderBy(b => b.StartAt).Take(1))).FirstOrDefault()

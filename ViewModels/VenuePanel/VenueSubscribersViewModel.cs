@@ -9,4 +9,6 @@ public class VenueSubscribersViewModel
     public int PastCount { get; set; }
     public bool IsManager { get; set; }
     public List<VenueSubscriptionItemViewModel> Items { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 }

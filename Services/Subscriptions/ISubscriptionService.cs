@@ -29,5 +29,5 @@ public interface ISubscriptionService
     // Venue page: the company's current package at the venue, null if none
     Task<VenueCompanySubscriptionViewModel?> GetVenueSubscriptionAsync(Guid companyId, Guid venueId);
 
-    Task<VenueSubscribersViewModel> GetVenueSubscribersAsync(Guid venueId, string? tab, string? query, bool isManager);
+    Task<VenueSubscribersViewModel> GetVenueSubscribersAsync(Guid venueId, string? tab, string? query, bool isManager, int page);
 }

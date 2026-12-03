@@ -16,4 +16,6 @@ public class AdminVenueIndexViewModel
     public int SuspendedCount { get; set; }
 
     public List<AdminVenueListItemViewModel> Items { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 }

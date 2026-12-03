@@ -146,7 +146,7 @@
                         <span class="kpi-label">Check-ins today</span>
                         <span class="icon-box mb-0"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i></span>
                     </div>
-                    <div class="kpi-value">@Model.Items.Count</div>
+                    <div class="kpi-value">@Model.TotalCount</div>
                 </div>
             </div>
         </div>
@@ -165,14 +165,14 @@
                 </button>
                 <button type="button" class="nav-link text-nowrap d-flex align-items-center gap-2" data-bs-toggle="pill" data-bs-target="#checkins-all" role="tab" aria-controls="checkins-all" aria-selected="false">
                     <i class="bi bi-list-ul d-none d-sm-inline" aria-hidden="true"></i>All
-                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.TotalCount</span>
                 </button>
             </nav>
         }
         else
         {
             <h2 class="h5 mb-0 me-1">Check-ins</h2>
-            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.Items.Count</span>
+            <span class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis">@Model.TotalCount</span>
         }
     </div>
 
@@ -212,34 +212,43 @@
         }
 
         <div class="tab-pane fade @(isToday ? null : "show active")" id="checkins-all" role="tabpanel">
-            @if (Model.Items.Count == 0)
-            {
-                <div class="card-body p-4 small text-secondary">No check-ins on this day</div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
-                        <thead>
-                            <tr>
-                                <th class="ps-4">Customer</th>
-                                <th>For</th>
-                                <th>In</th>
-                                <th>Out</th>
-                                <th>Break</th>
-                                <th>Status</th>
-                                <th class="pe-4"><span class="visually-hidden">Actions</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var item in Model.Items)
-                            {
-                                await CheckInRow(item);
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
+            @* Pages load without reloading (script.js) *@
+            <div class="ajax-part" data-ajax-part>
+                @if (Model.Items.Count == 0)
+                {
+                    <div class="card-body p-4 small text-secondary">No check-ins on this day</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Customer</th>
+                                    <th>For</th>
+                                    <th>In</th>
+                                    <th>Out</th>
+                                    <th>Break</th>
+                                    <th>Status</th>
+                                    <th class="pe-4"><span class="visually-hidden">Actions</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Items)
+                                {
+                                    await CheckInRow(item);
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                @if (Model.TotalPages > 1)
+                {
+                    <div class="card-footer bg-transparent px-4 py-3">
+                        <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
+                    </div>
+                }
+            </div>
         </div>
     </div>
 </div>

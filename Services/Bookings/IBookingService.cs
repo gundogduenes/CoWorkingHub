@@ -11,7 +11,7 @@ public interface IBookingService
     // Returns the new booking's id
     Task<(ServiceResult Result, Guid? BookingId)> CreateAsync(Guid userId, BookingRequestViewModel model);
 
-    Task<MyBookingsViewModel> GetMineAsync(Guid userId, string? tab);
+    Task<MyBookingsViewModel> GetMineAsync(Guid userId, string? tab, int page);
 
     Task<BookingDetailsViewModel?> GetDetailsAsync(Guid userId, Guid bookingId);
 

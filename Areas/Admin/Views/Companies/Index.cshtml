@@ -49,53 +49,61 @@
 </div>
 
 @* Tabs load the list without reloading the page (script.js) *@
-<div class="card border-0 rounded-4 shadow-sm overflow-hidden ajax-part" data-ajax-part>
-    @if (Model.Items.Count == 0)
-    {
-        <div class="card-body p-5 text-center">
-            <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
-            <h2 class="h5 mb-0">No companies here</h2>
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
-                <thead>
-                    <tr>
-                        <th class="ps-4">Company</th>
-                        <th>Admins</th>
-                        <th>Members</th>
-                        <th class="d-none d-md-table-cell">Created</th>
-                        <th>Status</th>
-                        <th class="pe-4"><span class="visually-hidden">Actions</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Items)
-                    {
-                        var initials = string.Concat(item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+<div class="ajax-part" data-ajax-part>
+    <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="card-body p-5 text-center">
+                <span class="icon-box icon-box-lg mx-auto"><i class="bi bi-briefcase" aria-hidden="true"></i></span>
+                <h2 class="h5 mb-0">No companies here</h2>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-hover align-middle text-nowrap mb-0 panel-table">
+                    <thead>
                         <tr>
-                            <td class="ps-4">
-                                <div class="d-flex align-items-center gap-3">
-                                    <span class="avatar avatar-soft">@initials</span>
-                                    <div>
-                                        <strong class="d-block small">@item.Name</strong>
-                                        <span class="small text-secondary">Tax no. @item.TaxNumber</span>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="small">@string.Join(", ", item.AdminNames)</td>
-                            <td class="small">@item.MemberCount</td>
-                            <td class="small d-none d-md-table-cell">@item.CreatedAt.ToString("d MMM yyyy")</td>
-                            <td><partial name="_CompanyStatusBadge" model="item.ClosedAt" /></td>
-                            <td class="pe-4 text-end">
-                                <a asp-area="Admin" asp-controller="Companies" asp-action="Details" asp-route-id="@item.Id" class="btn btn-light btn-sm">View</a>
-                            </td>
+                            <th class="ps-4">Company</th>
+                            <th>Admins</th>
+                            <th>Members</th>
+                            <th class="d-none d-md-table-cell">Created</th>
+                            <th>Status</th>
+                            <th class="pe-4"><span class="visually-hidden">Actions</span></th>
                         </tr>
-                    }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            var initials = string.Concat(item.Name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpper(p[0])));
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <span class="avatar avatar-soft">@initials</span>
+                                        <div>
+                                            <strong class="d-block small">@item.Name</strong>
+                                            <span class="small text-secondary">Tax no. @item.TaxNumber</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="small">@string.Join(", ", item.AdminNames)</td>
+                                <td class="small">@item.MemberCount</td>
+                                <td class="small d-none d-md-table-cell">@item.CreatedAt.ToString("d MMM yyyy")</td>
+                                <td><partial name="_CompanyStatusBadge" model="item.ClosedAt" /></td>
+                                <td class="pe-4 text-end">
+                                    <a asp-area="Admin" asp-controller="Companies" asp-action="Details" asp-route-id="@item.Id" class="btn btn-light btn-sm">View</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+    @if (Model.TotalPages > 1)
+    {
+        <div class="mt-3">
+            <partial name="_Pagination" model="(Model.Page, Model.TotalPages)" />
         </div>
     }
 </div>

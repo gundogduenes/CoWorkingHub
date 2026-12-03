@@ -6,7 +6,7 @@ namespace CoWorkingHub.Services.Reports;
 public interface IRevenueService
 {
     // Dates are Türkiye days, both inclusive
-    Task<AdminRevenueViewModel> GetRevenueAsync(DateOnly from, DateOnly to);
+    Task<AdminRevenueViewModel> GetRevenueAsync(DateOnly from, DateOnly to, int page);
 
     Task<AdminDashboardViewModel> GetDashboardAsync();
 }

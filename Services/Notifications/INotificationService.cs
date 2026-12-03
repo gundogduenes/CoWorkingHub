@@ -16,5 +16,5 @@ public interface INotificationService
     Task MarkAllReadAsync(Guid userId);
 
     // Latest notifications; marks them as read
-    Task<NotificationsIndexViewModel> GetAndMarkReadAsync(Guid userId);
+    Task<NotificationsIndexViewModel> GetAndMarkReadAsync(Guid userId, int page);
 }

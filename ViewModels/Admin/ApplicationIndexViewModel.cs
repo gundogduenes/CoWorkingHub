@@ -11,4 +11,6 @@ public class ApplicationIndexViewModel
     public int PendingCount { get; set; }
 
     public List<ApplicationListItemViewModel> Items { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 }

@@ -8,4 +8,6 @@ public class AdminCompanyIndexViewModel
     public int ActiveCount { get; set; }
     public int ClosedCount { get; set; }
     public List<AdminCompanyListItemViewModel> Items { get; set; } = new();
+    public int Page { get; set; } = 1;
+    public int TotalPages { get; set; } = 1;
 }

@@ -9,7 +9,9 @@ namespace CoWorkingHub.Services.Companies;
 
 public class CompanyAdminService(AppDbContext db) : ICompanyAdminService
 {
-    public async Task<AdminCompanyIndexViewModel> GetListAsync(string? status, string? query)
+    private const int PageSize = 20;
+
+    public async Task<AdminCompanyIndexViewModel> GetListAsync(string? status, string? query, int page)
     {
         var companies = db.Companies.AsQueryable();
         if (!string.IsNullOrWhiteSpace(query))
@@ -35,8 +37,14 @@ public class CompanyAdminService(AppDbContext db) : ICompanyAdminService
             companies = companies.Where(c => c.ClosedAt != null);
         }
 
+        var totalCount = await companies.CountAsync();
+        model.TotalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+        model.Page = Math.Clamp(page, 1, model.TotalPages);
+
         model.Items = await companies
             .OrderBy(c => c.Name)
+            .Skip((model.Page - 1) * PageSize)
+            .Take(PageSize)
             .Select(c => new AdminCompanyListItemViewModel
             {
                 Id = c.Id,
